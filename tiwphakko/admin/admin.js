@@ -1,6 +1,6 @@
 /* ติวภาค ก. — ระบบหลังบ้าน (เพิ่ม/ลบ/แก้ ข้อสอบ บทอ่าน บทความ คลิป YouTube ชุดข้อสอบ แล้วกดเผยแพร่ให้แอปดึงไปใช้) */
 'use strict';
-const ADMIN_VERSION = '1.1.0';
+const ADMIN_VERSION = '2.0.0';
 const { esc, sanitize, textToHtml, md, ytId, fnv, bytes, parseCSV, toCSV } = TL;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -17,7 +17,7 @@ let ST = null;                      // ที่เก็บข้อมูล (
 let D = { subjects: [], questions: [], passages: [], articles: [], videos: [], sets: [] };
 let META = { publishedVersion: 0, lastPublished: 0, editedAt: 0 };
 let CH = {};                        // จำนวนเอกสารย่อยของแต่ละกลุ่ม
-let TAB = 'questions';
+let TAB = 'home';
 const UI = { page: {}, q: {}, f: {}, sel: new Set() };
 
 /* ---------- ทั่วไป ---------- */
@@ -218,50 +218,95 @@ function buildContent(version) {
   return { manifest, json, warn, counts };
 }
 
-/* ---------- ส่วนหัว/แท็บ ---------- */
-const TABS = [['questions', 'ข้อสอบ'], ['passages', 'บทอ่าน'], ['articles', 'บทความ'], ['videos', 'คลิป YouTube'], ['sets', 'ชุดข้อสอบ'], ['subjects', 'หมวดเรื่อง'], ['io', 'นำเข้า/ส่งออก'], ['publish', 'เผยแพร่'], ['settings', 'ตั้งค่า']];
+/* ---------- เมนูข้าง ---------- */
+const TABS = [
+  ['home', 'หน้าแรก', '🏠'], ['questions', 'ข้อสอบ', '📝'], ['articles', 'บทความ', '📖'], ['videos', 'คลิป YouTube', '▶️'], ['sets', 'ชุดข้อสอบ', '⏱️'],
+  ['-', 'เพิ่มเติม'], ['passages', 'บทอ่าน', '📄'], ['subjects', 'หมวดวิชา', '🗂️'], ['io', 'นำเข้า / สำรอง', '📥'], ['settings', 'ตั้งค่า', '⚙️']];
+const pending = () => META.editedAt > META.lastPublished;
 function drawWho() {
-  const pend = META.editedAt > META.lastPublished;
-  $('#who').innerHTML = ST ? `<span class="pill ${pend ? 'warn' : 'ok'}" title="สถานะการเผยแพร่">${pend ? 'มีการแก้ไขที่ยังไม่เผยแพร่' : 'เผยแพร่ล่าสุดแล้ว'}</span>
-    <span class="mute">${esc(ST.kind === 'demo' ? 'โหมดทดลอง (เก็บในเบราว์เซอร์นี้)' : ST.email || '')}</span>` : '';
-  const pb = $('#tabs [data-tab=publish]'); if (pb) pb.classList.toggle('dot', pend);
+  $('#who').innerHTML = ST ? `<span class="avatar">${esc((ST.kind === 'demo' ? 'ท' : (ST.email || '?')[0]).toUpperCase())}</span><span>${esc(ST.kind === 'demo' ? 'โหมดทดลอง' : ST.email || '')}</span>` : '';
+  const pend = pending();
+  $('#pubbox').innerHTML = ST ? `<button class="pubbtn ${pend ? 'pend' : ''}" data-tab="publish">
+    <span class="pdot"></span><span><b>${pend ? 'มีงานรอเผยแพร่' : 'แอปได้เนื้อหาล่าสุดแล้ว'}</b><small>${pend ? 'กดเพื่อส่งให้ผู้ใช้แอป' : 'เวอร์ชัน ' + (META.publishedVersion || '-')}</small></span></button>` : '';
 }
 function drawTabs() {
-  const t = $('#tabs'); t.hidden = false;
-  t.innerHTML = TABS.map(([k, l]) => `<button data-tab="${k}" class="${k === TAB ? 'on' : ''}">${l}${D[k] ? ` <small>${D[k].length}</small>` : ''}</button>`).join('');
+  $('#side').hidden = false;
+  $('#tabs').innerHTML = TABS.map(([k, l, ic]) => k === '-' ? `<div class="navsec">${l}</div>` :
+    `<button data-tab="${k}" class="${k === TAB ? 'on' : ''}" ${k === TAB ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${ic}</span><span class="nl">${l}</span>${D[k] ? `<small>${D[k].length.toLocaleString()}</small>` : ''}</button>`).join('');
   drawWho();
 }
-$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { TAB = b.dataset.tab; UI.sel.clear(); render(); } });
+$('#side').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { go(b.dataset.tab); } });
+function go(tab, f) { TAB = tab; UI.sel.clear(); if (f) UI.f[tab] = Object.assign({}, f); render(); window.scrollTo(0, 0); }
 function render() {
   drawTabs();
-  ({ io: viewIO, publish: viewPublish, settings: viewSettings }[TAB] || viewList)(TAB);
+  ({ home: viewHome, io: viewIO, publish: viewPublish, settings: viewSettings }[TAB] || viewList)(TAB);
+}
+const head = (title, sub, action) => `<header class="ph"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${action || ''}</header>`;
+
+/* ---------- หน้าแรก ---------- */
+function viewHome() {
+  const subs = D.subjects.slice().sort(byOrder);
+  const pend = pending();
+  const card = s => {
+    const qs = D.questions.filter(q => q.subject === s.id), shown = qs.filter(q => q.status === 'published');
+    const free = shown.filter(q => !q.premium).length, prem = shown.length - free;
+    return `<button class="scard" data-gosub="${esc(s.id)}"><b>${esc(s.name)}</b><span class="num">${qs.length.toLocaleString()}</span><span class="mute">ข้อสอบ</span>
+      <span class="bar"><i style="width:${shown.length ? free / shown.length * 100 : 0}%"></i></span>
+      <span class="legend"><span><i class="free"></i>ฟรี ${free}</span><span><i class="prem"></i>สมาชิก ${prem}</span></span></button>`;
+  };
+  $('#main').innerHTML = head('สวัสดีครับ 👋', 'จัดการข้อสอบ บทความ และคลิปของแอป ติวภาค ก. ได้จากที่นี่') +
+    `<section class="status ${pend ? 'pend' : 'ok'}"><div class="sic">${pend ? '🟠' : '✅'}</div><div><b>${pend ? 'มีการแก้ไขที่ผู้ใช้แอปยังไม่เห็น' : 'ผู้ใช้แอปเห็นเนื้อหาล่าสุดแล้ว'}</b>
+      <p>${pend ? 'แก้ไขล่าสุด ' + fmtTime(META.editedAt) + ' · กด "เผยแพร่" เพื่อส่งเนื้อหาใหม่ให้แอป' : 'เผยแพร่เวอร์ชัน ' + (META.publishedVersion || '-') + ' เมื่อ ' + fmtTime(META.lastPublished)}</p></div>
+      ${pend ? '<button class="btn" data-tab="publish">เผยแพร่ตอนนี้</button>' : ''}</section>
+    <h2>เพิ่มเนื้อหาใหม่</h2><div class="quick">
+      <button class="qa" data-new="questions"><span>📝</span><b>ข้อสอบ</b><small>พิมพ์โจทย์ ตัวเลือก และเฉลย</small></button>
+      <button class="qa" data-new="articles"><span>📖</span><b>บทความ</b><small>เทคนิค/วิธีทำโจทย์</small></button>
+      <button class="qa" data-new="videos"><span>▶️</span><b>คลิป YouTube</b><small>วางลิงก์จาก YouTube</small></button>
+      <button class="qa" data-tab="io"><span>📥</span><b>นำเข้าไฟล์</b><small>Excel (CSV) หรือ JSON ทีละหลายข้อ</small></button></div>
+    <h2>ข้อสอบแต่ละวิชา</h2><div class="sgrid">${subs.map(card).join('')}</div>
+    <h2>ภาพรวม</h2><div class="kpis">
+      <button class="kpi" data-tab="articles"><span class="num">${D.articles.length}</span>บทความ</button>
+      <button class="kpi" data-tab="videos"><span class="num">${D.videos.length}</span>คลิป</button>
+      <button class="kpi" data-tab="sets"><span class="num">${D.sets.length}</span>ชุดข้อสอบ</button>
+      <button class="kpi" data-tab="passages"><span class="num">${D.passages.length}</span>บทอ่าน</button></div>`;
+  const m = $('#main');
+  m.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.tab) go(b.dataset.tab);
+    if (b.dataset.gosub) go('questions', { subject: b.dataset.gosub });
+    if (b.dataset.new) { go(b.dataset.new); edit(b.dataset.new, null); }
+  };
 }
 
 /* ---------- หน้ารายการ ---------- */
+const badge = x => `${x.premium ? '<span class="pill gold">👑 สมาชิก</span>' : '<span class="pill free">ฟรี</span>'}${x.status === 'published' ? '' : '<span class="pill mute">ซ่อนอยู่</span>'}`;
 const LIST = {
-  questions: {
-    noun: 'ข้อสอบ', cols: [['id', 'รหัส'], ['subject', 'เรื่อง'], ['topic', 'หัวข้อย่อย'], ['question', 'โจทย์'], ['answer', 'ตอบ']],
-    cell: (q, k) => k === 'subject' ? esc(subjName(q.subject)) : k === 'question' ? esc((q.question || q.question_html.replace(/<[^>]+>/g, ' ')).slice(0, 90)) : k === 'answer' ? LETTERS[q.answer] || '?' : esc(q[k]),
-    text: q => [q.id, q.topic, q.question, q.question_html, q.explanation, q.choices.join(' '), q.tags.join(' '), q.passage_id].join(' ')
-  },
-  passages: { noun: 'บทอ่าน', cols: [['id', 'รหัส'], ['subject', 'เรื่อง'], ['title', 'ชื่อ'], ['text', 'เนื้อหา'], ['used', 'ใช้ใน']],
-    cell: (p, k) => k === 'subject' ? esc(subjName(p.subject)) : k === 'text' ? esc(p.text.slice(0, 90)) : k === 'used' ? D.questions.filter(q => q.passage_id === p.id).length + ' ข้อ' : esc(p[k]),
+  questions: { noun: 'ข้อสอบ', title: 'ข้อสอบ', sub: 'ข้อสอบพร้อมเฉลยทั้งหมด แตะข้อที่ต้องการเพื่อแก้ไข',
+    row: q => `<div class="rt">${esc((q.question || q.question_html.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').slice(0, 160)) || '<span class="mute">(ไม่มีโจทย์)</span>'}</div>
+      <div class="rm"><span class="chip">${esc(subjName(q.subject))}</span>${q.topic ? `<span class="chip lite">${esc(q.topic)}</span>` : ''}<span class="mute">ตอบ ${LETTERS[q.answer] || '?'}</span>${q.passage_id ? '<span class="mute">· มีบทอ่าน</span>' : ''}<span class="id">${esc(q.id)}</span></div>`,
+    text: q => [q.id, q.topic, q.question, q.question_html, q.explanation, q.choices.join(' '), q.tags.join(' '), q.passage_id].join(' ') },
+  passages: { noun: 'บทอ่าน', title: 'บทอ่าน', sub: 'บทความยาวที่ใช้กับข้อสอบหลายข้อ เช่น อ่านแล้วตอบ 3 ข้อ (ในข้อสอบเลือก "บทอ่านที่ใช้ร่วม")',
+    row: p => `<div class="rt"><b>${esc(p.title || p.id)}</b> ${esc(p.text.slice(0, 120))}</div><div class="rm"><span class="chip">${esc(subjName(p.subject))}</span><span class="mute">ใช้ใน ${D.questions.filter(q => q.passage_id === p.id).length} ข้อ</span><span class="id">${esc(p.id)}</span></div>`,
     text: p => [p.id, p.title, p.text].join(' ') },
-  articles: { noun: 'บทความ', cols: [['id', 'รหัส'], ['subject', 'เรื่อง'], ['title', 'ชื่อบทความ'], ['summary', 'สรุป']],
-    cell: (a, k) => k === 'subject' ? esc(subjName(a.subject)) : esc(String(a[k]).slice(0, 90)), text: a => [a.id, a.title, a.summary, a.body_markdown].join(' ') },
-  videos: { noun: 'คลิป', cols: [['thumb', ''], ['subject', 'เรื่อง'], ['title', 'ชื่อคลิป'], ['url', 'ลิงก์']],
-    cell: (v, k) => k === 'thumb' ? (ytId(v.url) ? `<img class="thumb" alt="" loading="lazy" src="https://i.ytimg.com/vi/${ytId(v.url)}/default.jpg">` : '⚠️') : k === 'subject' ? esc(subjName(v.subject)) : k === 'url' ? `<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.url.slice(0, 45))}</a>` : esc(v[k]),
+  articles: { noun: 'บทความ', title: 'บทความ', sub: 'บทความสอนเทคนิคและวิธีทำโจทย์',
+    row: a => `<div class="rt"><b>${esc(a.title)}</b></div><div class="rs">${esc(a.summary.slice(0, 140))}</div><div class="rm"><span class="chip">${esc(subjName(a.subject))}</span><span class="id">${esc(a.id)}</span></div>`,
+    text: a => [a.id, a.title, a.summary, a.body_markdown].join(' ') },
+  videos: { noun: 'คลิป', title: 'คลิป YouTube', sub: 'คลิปติวที่แสดงในแอป วางลิงก์จาก YouTube ได้เลย',
+    row: v => `<div class="vrow">${ytId(v.url) ? `<img class="thumb" alt="" loading="lazy" src="https://i.ytimg.com/vi/${ytId(v.url)}/mqdefault.jpg">` : '<span class="thumb bad">⚠️</span>'}<div><div class="rt"><b>${esc(v.title)}</b></div><div class="rm"><span class="chip">${esc(subjName(v.subject))}</span><span class="mute">${esc(v.url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40))}</span></div></div></div>`,
     text: v => [v.id, v.title, v.description, v.url].join(' ') },
-  sets: { noun: 'ชุดข้อสอบ', cols: [['id', 'รหัส'], ['name', 'ชื่อชุด'], ['n', 'จำนวนข้อ'], ['minutes', 'นาที']],
-    cell: (s, k) => k === 'n' ? s.question_ids.length : esc(s[k]), text: s => [s.id, s.name, s.desc].join(' ') },
-  subjects: { noun: 'หมวดเรื่อง', cols: [['order', 'ลำดับ'], ['id', 'รหัส'], ['name', 'ชื่อเรื่อง'], ['n', 'ข้อสอบ']],
-    cell: (s, k) => k === 'n' ? D.questions.filter(q => q.subject === s.id).length : esc(s[k]), text: s => [s.id, s.name, s.tip].join(' ') }
+  sets: { noun: 'ชุดข้อสอบ', title: 'ชุดข้อสอบ', sub: 'ชุดข้อสอบจับเวลาเหมือนสอบจริง',
+    row: s => `<div class="rt"><b>${esc(s.name)}</b> <span class="mute">${esc(s.desc)}</span></div><div class="rm"><span class="chip">${s.question_ids.length} ข้อ</span><span class="chip lite">${s.minutes} นาที</span><span class="id">${esc(s.id)}</span></div>`,
+    text: s => [s.id, s.name, s.desc].join(' ') },
+  subjects: { noun: 'หมวดวิชา', title: 'หมวดวิชา', sub: 'วิชาที่แสดงในแอป รหัสวิชาต้องตรงกับคอลัมน์ subject ในไฟล์นำเข้า',
+    row: s => `<div class="rt"><b>${esc(s.name)}</b></div><div class="rs">${esc(s.tip.slice(0, 140))}</div><div class="rm"><span class="chip">${D.questions.filter(q => q.subject === s.id).length} ข้อ</span><span class="mute">ลำดับ ${esc(s.order)}</span><span class="id">${esc(s.id)}</span></div>`,
+    text: s => [s.id, s.name, s.tip].join(' ') }
 };
 const HAS_FLAGS = k => /^(questions|articles|videos|sets)$/.test(k);
 function filtered(kind) {
   const f = UI.f[kind] || {}, q = (UI.q[kind] || '').trim().toLowerCase();
   let list = D[kind].slice();
   if (f.subject) list = list.filter(x => (x.subject || '') === (f.subject === '_' ? '' : f.subject));
+  if (f.topic) list = list.filter(x => x.topic === f.topic);
   if (f.status) list = list.filter(x => x.status === f.status);
   if (f.premium) list = list.filter(x => !!x.premium === (f.premium === 'yes'));
   if (q) list = list.filter(x => LIST[kind].text(x).toLowerCase().includes(q));
@@ -271,43 +316,48 @@ function filtered(kind) {
 }
 function viewList(kind) {
   const L = LIST[kind], f = UI.f[kind] = UI.f[kind] || {};
-  const list = filtered(kind), per = 50, pages = Math.max(1, Math.ceil(list.length / per));
+  const list = filtered(kind), per = 40, pages = Math.max(1, Math.ceil(list.length / per));
   const page = UI.page[kind] = Math.min(UI.page[kind] || 0, pages - 1);
   const rows = list.slice(page * per, page * per + per);
-  const subjOpts = (v, general) => `<option value="">ทุกเรื่อง</option>${general ? `<option value="_" ${v === '_' ? 'selected' : ''}>ทั่วไป</option>` : ''}` + D.subjects.slice().sort(byOrder).map(s => `<option value="${esc(s.id)}" ${v === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
-  let h = `<div class="toolbar">
-    <button class="btn" data-act="new">+ เพิ่ม${L.noun}</button>
-    <input type="search" id="q" placeholder="ค้นหา…" value="${esc(UI.q[kind] || '')}" aria-label="ค้นหา">`;
-  if (kind !== 'subjects' && kind !== 'sets') h += `<select data-f="subject" aria-label="กรองตามเรื่อง">${subjOpts(f.subject, kind === 'articles' || kind === 'videos')}</select>`;
-  if (HAS_FLAGS(kind)) h += `<select data-f="status" aria-label="สถานะ"><option value="">ทุกสถานะ</option><option value="published" ${f.status === 'published' ? 'selected' : ''}>แสดงในแอป</option><option value="draft" ${f.status === 'draft' ? 'selected' : ''}>ซ่อน (ร่าง)</option></select>
-    <select data-f="premium" aria-label="สิทธิ์"><option value="">ฟรี + สมาชิก</option><option value="no" ${f.premium === 'no' ? 'selected' : ''}>เฉพาะฟรี</option><option value="yes" ${f.premium === 'yes' ? 'selected' : ''}>เฉพาะสมาชิก</option></select>`;
-  h += `<span class="mute">พบ ${list.length} รายการ</span></div>`;
-  if (kind === 'subjects') h += `<p class="mute small">หมวดเรื่องคือกลุ่มข้อสอบที่แสดงในแอป (คณิต เหตุผล ไทย อังกฤษ กฎหมาย) รหัสเรื่องต้องตรงกับคอลัมน์ subject ในไฟล์นำเข้า</p>`;
-  if (kind === 'passages') h += `<p class="mute small">บทอ่านคือบทความยาวที่ใช้กับข้อสอบหลายข้อ (เช่น อ่านบทความแล้วตอบ 3 ข้อ) แต่ละข้อเลือกบทอ่านในช่อง "บทอ่านที่ใช้ร่วม"</p>`;
-  if (HAS_FLAGS(kind)) h += `<div class="bulk" ${UI.sel.size ? '' : 'hidden'}><b>เลือก ${UI.sel.size} รายการ:</b>
-    <button class="btn sm" data-bulk="published">แสดงในแอป</button><button class="btn sm ghost" data-bulk="draft">ซ่อน</button>
-    <button class="btn sm ghost" data-bulk="free">ให้ใช้ฟรี</button><button class="btn sm ghost" data-bulk="premium">เฉพาะสมาชิก</button>
-    <button class="btn sm danger" data-bulk="delete">ลบ</button><button class="btn sm ghost" data-bulk="none">ยกเลิกที่เลือก</button></div>`;
-  else if (UI.sel.size) h += `<div class="bulk"><b>เลือก ${UI.sel.size} รายการ:</b> <button class="btn sm danger" data-bulk="delete">ลบ</button><button class="btn sm ghost" data-bulk="none">ยกเลิกที่เลือก</button></div>`;
-  if (!list.length) h += `<div class="empty">ยังไม่มี${L.noun}${D[kind].length ? 'ที่ตรงกับตัวกรอง' : ` · กด "+ เพิ่ม${L.noun}" หรือไปที่แท็บ "นำเข้า/ส่งออก"`}</div>`;
+  let h = head(L.title, L.sub, `<button class="btn" data-act="new">＋ เพิ่ม${L.noun}</button>`);
+  // แถบกรองตามวิชา
+  if (kind !== 'subjects' && kind !== 'sets') {
+    const base = D[kind];
+    const chip = (v, label, n) => `<button class="fchip ${(f.subject || '') === v ? 'on' : ''}" data-fs="${esc(v)}">${esc(label)} <small>${n}</small></button>`;
+    h += `<div class="fchips">${chip('', 'ทั้งหมด', base.length)}${D.subjects.slice().sort(byOrder).map(s => chip(s.id, s.name, base.filter(x => x.subject === s.id).length)).join('')}${kind === 'articles' || kind === 'videos' ? chip('_', 'ทั่วไป', base.filter(x => !x.subject).length) : ''}</div>`;
+  }
+  h += `<div class="toolbar"><div class="search"><span aria-hidden="true">🔍</span><input type="search" id="q" placeholder="ค้นหา${L.noun}…" value="${esc(UI.q[kind] || '')}" aria-label="ค้นหา"></div>`;
+  if (kind === 'questions' && f.subject) {
+    const topics = [...new Set(D.questions.filter(q => q.subject === f.subject).map(q => q.topic).filter(Boolean))];
+    h += `<select data-f="topic" aria-label="หัวข้อย่อย"><option value="">ทุกหัวข้อย่อย</option>${topics.map(t => `<option ${f.topic === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  }
+  if (HAS_FLAGS(kind)) h += `<select data-f="premium" aria-label="ใครเห็นได้"><option value="">ฟรี + สมาชิก</option><option value="no" ${f.premium === 'no' ? 'selected' : ''}>เฉพาะที่ฟรี</option><option value="yes" ${f.premium === 'yes' ? 'selected' : ''}>เฉพาะสมาชิก</option></select>
+    <select data-f="status" aria-label="สถานะ"><option value="">แสดง + ซ่อน</option><option value="published" ${f.status === 'published' ? 'selected' : ''}>แสดงในแอป</option><option value="draft" ${f.status === 'draft' ? 'selected' : ''}>ซ่อนอยู่</option></select>`;
+  h += `<span class="count">${list.length.toLocaleString()} รายการ</span></div>`;
+  if (UI.sel.size) h += `<div class="bulk"><b>เลือกไว้ ${UI.sel.size} รายการ</b>${HAS_FLAGS(kind) ? `
+    <button class="btn sm ghost" data-bulk="free">ให้ใช้ฟรี</button><button class="btn sm ghost" data-bulk="premium">👑 เฉพาะสมาชิก</button>
+    <button class="btn sm ghost" data-bulk="published">แสดงในแอป</button><button class="btn sm ghost" data-bulk="draft">ซ่อน</button>` : ''}
+    <button class="btn sm danger" data-bulk="delete">ลบ</button><button class="btn sm plain" data-bulk="none">ยกเลิก</button></div>`;
+  if (!list.length) h += `<div class="empty"><div class="eic">🗒️</div><b>${D[kind].length ? 'ไม่พบรายการที่ตรงกับที่ค้นหา' : `ยังไม่มี${L.noun}`}</b><p>${D[kind].length ? 'ลองล้างคำค้นหรือเลือก "ทั้งหมด"' : `กด "＋ เพิ่ม${L.noun}" หรือนำเข้าจากไฟล์`}</p></div>`;
   else {
     const all = rows.every(r => UI.sel.has(r.id));
-    h += `<div class="tablewrap"><table class="list"><thead><tr><th class="ck"><input type="checkbox" id="ckall" ${all ? 'checked' : ''} aria-label="เลือกทั้งหน้า"></th>${L.cols.map(c => `<th>${c[1]}</th>`).join('')}${HAS_FLAGS(kind) ? '<th>สิทธิ์</th><th>สถานะ</th>' : ''}<th></th></tr></thead><tbody>` +
-      rows.map(r => `<tr data-id="${esc(r.id)}"><td class="ck"><input type="checkbox" data-ck="${esc(r.id)}" ${UI.sel.has(r.id) ? 'checked' : ''} aria-label="เลือก ${esc(r.id)}"></td>${L.cols.map(c => `<td class="c-${c[0]}">${L.cell(r, c[0])}</td>`).join('')}` +
-        (HAS_FLAGS(kind) ? `<td>${r.premium ? '<span class="pill gold">สมาชิก</span>' : '<span class="pill">ฟรี</span>'}</td><td>${r.status === 'published' ? '<span class="pill ok">แสดง</span>' : '<span class="pill mute">ซ่อน</span>'}</td>` : '') +
-        `<td class="acts"><button class="btn sm ghost" data-edit="${esc(r.id)}">แก้ไข</button>${kind !== 'subjects' ? `<button class="btn sm ghost" data-copy="${esc(r.id)}" title="ทำสำเนา">สำเนา</button>` : ''}</td></tr>`).join('') + `</tbody></table></div>`;
-    if (pages > 1) h += `<div class="pager"><button class="btn sm ghost" data-pg="-1" ${page ? '' : 'disabled'}>‹ ก่อนหน้า</button> หน้า ${page + 1}/${pages} <button class="btn sm ghost" data-pg="1" ${page < pages - 1 ? '' : 'disabled'}>ถัดไป ›</button></div>`;
+    h += `<div class="rows"><label class="selall"><input type="checkbox" id="ckall" ${all ? 'checked' : ''}> เลือกทั้งหน้านี้</label>` +
+      rows.map(r => `<div class="row ${UI.sel.has(r.id) ? 'sel' : ''}" data-id="${esc(r.id)}" tabindex="0" role="button" aria-label="แก้ไข ${esc(r.id)}">
+        <input type="checkbox" data-ck="${esc(r.id)}" ${UI.sel.has(r.id) ? 'checked' : ''} aria-label="เลือก ${esc(r.id)}">
+        <div class="rbody">${L.row(r)}</div><div class="rbadges">${HAS_FLAGS(kind) ? badge(r) : ''}<span class="go" aria-hidden="true">›</span></div></div>`).join('') + `</div>`;
+    if (pages > 1) h += `<div class="pager"><button class="btn sm ghost" data-pg="-1" ${page ? '' : 'disabled'}>‹ ก่อนหน้า</button><span>หน้า ${page + 1} จาก ${pages}</span><button class="btn sm ghost" data-pg="1" ${page < pages - 1 ? '' : 'disabled'}>ถัดไป ›</button></div>`;
   }
   const m = $('#main'); m.innerHTML = h;
   const qi = $('#q'); qi.oninput = () => { UI.q[kind] = qi.value; UI.page[kind] = 0; const pos = qi.selectionStart; viewList(kind); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
   $$('[data-f]', m).forEach(s => s.onchange = () => { f[s.dataset.f] = s.value; UI.page[kind] = 0; viewList(kind); });
+  m.onkeydown = e => { const r = e.target.closest('.row'); if (r && e.target === r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); edit(kind, r.dataset.id); } };
   m.onclick = async e => {
-    const b = e.target.closest('button, input[type=checkbox]'); if (!b) { const tr = e.target.closest('tr[data-id]'); if (tr && !e.target.closest('a')) edit(kind, tr.dataset.id); return; }
+    const b = e.target.closest('button, input[type=checkbox]');
+    if (!b) { const tr = e.target.closest('.row[data-id]'); if (tr && !e.target.closest('a')) edit(kind, tr.dataset.id); return; }
     if (b.id === 'ckall') { rows.forEach(r => b.checked ? UI.sel.add(r.id) : UI.sel.delete(r.id)); viewList(kind); return; }
     if (b.dataset.ck) { b.checked ? UI.sel.add(b.dataset.ck) : UI.sel.delete(b.dataset.ck); viewList(kind); return; }
+    if (b.dataset.fs !== undefined) { f.subject = b.dataset.fs; f.topic = ''; UI.page[kind] = 0; viewList(kind); return; }
     if (b.dataset.act === 'new') edit(kind, null);
-    if (b.dataset.edit) edit(kind, b.dataset.edit);
-    if (b.dataset.copy) { const o = D[kind].find(x => x.id === b.dataset.copy); edit(kind, null, Object.assign(JSON.parse(JSON.stringify(o)), { id: '' })); }
     if (b.dataset.pg) { UI.page[kind] += +b.dataset.pg; viewList(kind); window.scrollTo(0, 0); }
     if (b.dataset.bulk) await bulk(kind, b.dataset.bulk);
   };
@@ -331,20 +381,27 @@ async function bulk(kind, act) {
 
 /* ---------- ฟอร์มแก้ไข ---------- */
 const FIELDS = {
-  questions: [['id', 'รหัส', 'id'], ['subject', 'เรื่อง', 'subject'], ['topic', 'หัวข้อย่อย', 'topic'], ['difficulty', 'ระดับความยาก', 'diff'],
-    ['passage_id', 'บทอ่านที่ใช้ร่วม (ถ้ามี)', 'passage'], ['question', 'โจทย์', 'area', 'เว้นบรรทัดว่าง = ขึ้นย่อหน้าใหม่'],
-    ['question_html', 'โจทย์แบบมีตาราง (HTML, ไม่บังคับ)', 'html', 'ถ้าใส่ช่องนี้ แอปจะใช้แทนช่องโจทย์ ใช้ได้: <p> <br> <b> <table><tr><th><td> <div class="box">'],
-    ['choices', 'ตัวเลือก · แตะวงกลมหน้าข้อที่ถูก', 'choices'], ['explanation', 'เฉลยและวิธีคิด', 'area'], ['tags', 'แท็ก (คั่นด้วย ,)', 'tags'],
-    ['source', 'ที่มา', 'text'], ['premium', '', 'premium'], ['status', '', 'status']],
-  passages: [['id', 'รหัส', 'id'], ['subject', 'เรื่อง', 'subject'], ['title', 'ชื่อบทอ่าน', 'text'], ['text', 'เนื้อหาบทอ่าน', 'area', 'เว้นบรรทัดว่าง = ขึ้นย่อหน้าใหม่', 12]],
-  articles: [['id', 'รหัส', 'id'], ['subject', 'เรื่อง', 'subjectg'], ['title', 'ชื่อบทความ', 'text'], ['summary', 'สรุปสั้น (แสดงในรายการ)', 'area', '', 2],
-    ['body_markdown', 'เนื้อหา', 'markdown'], ['related_topics', 'หัวข้อย่อยที่เกี่ยวข้อง (คั่นด้วย ,)', 'tags'], ['order', 'ลำดับการแสดง (น้อยขึ้นก่อน)', 'number'],
-    ['premium', '', 'premium'], ['status', '', 'status']],
-  videos: [['id', 'รหัส', 'id'], ['url', 'ลิงก์ YouTube', 'youtube'], ['title', 'ชื่อคลิป', 'text'], ['subject', 'เรื่อง', 'subjectg'], ['description', 'คำอธิบาย', 'area', '', 3],
-    ['order', 'ลำดับการแสดง (น้อยขึ้นก่อน)', 'number'], ['premium', '', 'premium'], ['status', '', 'status']],
-  sets: [['id', 'รหัส', 'id'], ['name', 'ชื่อชุด', 'text'], ['desc', 'คำอธิบาย', 'text'], ['minutes', 'เวลาทำ (นาที)', 'number'], ['question_ids', 'ข้อสอบในชุด', 'qids'],
-    ['order', 'ลำดับการแสดง', 'number'], ['premium', '', 'premium'], ['status', '', 'status']],
-  subjects: [['id', 'รหัสเรื่อง (อังกฤษตัวเล็ก เช่น math)', 'sid'], ['name', 'ชื่อเรื่อง', 'text'], ['tip', 'เคล็ดลับการเตรียมตัว (แสดงในแอป)', 'area', '', 4], ['order', 'ลำดับ', 'number']]
+  questions: [['#', 'วิชาและหัวข้อ'], ['subject', 'วิชา', 'subject'], ['topic', 'หัวข้อย่อย', 'topic'], ['passage_id', 'บทอ่านที่ใช้ร่วม (เฉพาะข้ออ่านจับใจความ)', 'passage'],
+    ['#', 'โจทย์'], ['question', '', 'area', 'กด Enter 2 ครั้ง = ขึ้นย่อหน้าใหม่'],
+    ['#', 'ตัวเลือกและคำตอบ'], ['choices', '', 'choices'],
+    ['#', 'เฉลยและวิธีคิด'], ['explanation', '', 'area', 'อธิบายว่าทำไมข้อนี้ถูก ผู้ใช้จะเห็นหลังตอบ'],
+    ['#', 'ใครเห็นได้'], ['premium', '', 'premium'], ['status', '', 'status'],
+    ['+', 'ตั้งค่าเพิ่มเติม (ไม่กรอกก็ได้)'], ['question_html', 'โจทย์แบบมีตาราง', 'html', 'ถ้าใส่ช่องนี้ แอปจะแสดงช่องนี้แทนโจทย์ด้านบน'],
+    ['difficulty', 'ระดับความยาก', 'diff'], ['tags', 'แท็ก (คั่นด้วย ,)', 'tags'], ['source', 'ที่มา', 'text'], ['id', 'รหัสข้อ', 'id']],
+  passages: [['#', 'บทอ่าน'], ['subject', 'วิชา', 'subject'], ['title', 'ชื่อบทอ่าน', 'text'], ['text', 'เนื้อหาบทอ่าน', 'area', 'กด Enter 2 ครั้ง = ขึ้นย่อหน้าใหม่', 12],
+    ['+', 'ตั้งค่าเพิ่มเติม'], ['id', 'รหัส', 'id']],
+  articles: [['#', 'บทความ'], ['title', 'ชื่อบทความ', 'text'], ['subject', 'วิชา', 'subjectg'], ['summary', 'สรุปสั้น ๆ (แสดงในรายการ)', 'area', '', 2],
+    ['#', 'เนื้อหา'], ['body_markdown', '', 'markdown'],
+    ['#', 'ใครเห็นได้'], ['premium', '', 'premium'], ['status', '', 'status'],
+    ['+', 'ตั้งค่าเพิ่มเติม'], ['related_topics', 'หัวข้อย่อยที่เกี่ยวข้อง (คั่นด้วย ,)', 'tags'], ['order', 'ลำดับการแสดง (เลขน้อยขึ้นก่อน)', 'number'], ['id', 'รหัส', 'id']],
+  videos: [['#', 'คลิป'], ['url', 'ลิงก์ YouTube', 'youtube'], ['title', 'ชื่อคลิป', 'text'], ['subject', 'วิชา', 'subjectg'], ['description', 'คำอธิบายสั้น ๆ', 'area', '', 3],
+    ['#', 'ใครเห็นได้'], ['premium', '', 'premium'], ['status', '', 'status'],
+    ['+', 'ตั้งค่าเพิ่มเติม'], ['order', 'ลำดับการแสดง (เลขน้อยขึ้นก่อน)', 'number'], ['id', 'รหัส', 'id']],
+  sets: [['#', 'ชุดข้อสอบ'], ['name', 'ชื่อชุด', 'text'], ['desc', 'คำอธิบาย', 'text'], ['minutes', 'เวลาทำ (นาที)', 'number'],
+    ['#', 'ข้อสอบในชุด'], ['question_ids', '', 'qids'],
+    ['#', 'ใครเห็นได้'], ['premium', '', 'premium'], ['status', '', 'status'],
+    ['+', 'ตั้งค่าเพิ่มเติม'], ['order', 'ลำดับการแสดง', 'number'], ['id', 'รหัส', 'id']],
+  subjects: [['#', 'หมวดวิชา'], ['name', 'ชื่อวิชา', 'text'], ['id', 'รหัสวิชา (อังกฤษตัวเล็ก เช่น math)', 'sid'], ['tip', 'เคล็ดลับการเตรียมตัว (แสดงในแอป)', 'area', '', 4], ['order', 'ลำดับ', 'number']]
 };
 const BLANK = {
   questions: () => ({ subject: (UI.f.questions || {}).subject || D.subjects.slice().sort(byOrder)[0]?.id || '', choices: ['', '', '', ''], answer: NaN, status: 'published', difficulty: 'medium' }),
@@ -374,16 +431,16 @@ function fieldHtml(kind, [k, label, type, hint, rows], x, isNew) {
     case 'number': return `<div class="fld sm">${lab}<input id="${id}" name="${k}" type="number" value="${esc(v == null ? '' : v)}"></div>`;
     case 'tags': return `<div class="fld">${lab}<input id="${id}" name="${k}" value="${esc((v || []).join(', '))}"></div>`;
     case 'area': return `<div class="fld">${lab}<textarea id="${id}" name="${k}" rows="${rows || 4}">${esc(v || '')}</textarea>${hn}</div>`;
-    case 'html': return `<details class="fld" ${v ? 'open' : ''}><summary>${esc(label)}</summary><textarea id="${id}" name="${k}" rows="4" class="mono">${esc(v || '')}</textarea>${hn}
-      <button type="button" class="btn sm ghost" data-ins-table>แทรกตารางตัวอย่าง</button></details>`;
+    case 'html': return `<div class="fld">${lab}<textarea id="${id}" name="${k}" rows="4" class="mono">${esc(v || '')}</textarea>${hn}
+      <button type="button" class="btn sm ghost" data-ins-table>แทรกตารางตัวอย่าง</button></div>`;
     case 'markdown': return `<div class="fld">${lab}<div class="mdbar">
       <button type="button" class="btn sm ghost" data-md="## ">หัวข้อ</button><button type="button" class="btn sm ghost" data-md="**|**">ตัวหนา</button>
       <button type="button" class="btn sm ghost" data-md="- ">รายการ</button><button type="button" class="btn sm ghost" data-md="1. ">ลำดับ</button>
       <button type="button" class="btn sm ghost" data-md="> ">ข้อควรจำ</button><button type="button" class="btn sm ghost" data-md="| หัว 1 | หัว 2 |\n|---|---|\n| ข้อมูล | ข้อมูล |\n">ตาราง</button></div>
       <textarea id="${id}" name="${k}" rows="16" class="mono">${esc(v || '')}</textarea><div class="hint">เขียนแบบ Markdown: ## หัวข้อ · **ตัวหนา** · - รายการ · > กล่องข้อควรจำ · ดูผลทางขวา</div></div>`;
-    case 'choices': return `<fieldset class="fld"><legend>${esc(label)}</legend>${[0, 1, 2, 3].map(i => `<div class="choice"><label class="radio" title="ข้อนี้ถูก"><input type="radio" name="answer" value="${i}" ${x.answer === i ? 'checked' : ''} aria-label="ตัวเลือก ${LETTERS[i]} เป็นคำตอบที่ถูก"><span>${LETTERS[i]}</span></label><input name="choice${i}" value="${esc((x.choices || [])[i] || '')}" aria-label="ตัวเลือก ${LETTERS[i]}"></div>`).join('')}</fieldset>`;
-    case 'premium': return `<fieldset class="fld seg"><legend>ใครเห็นได้</legend><label><input type="radio" name="premium" value="0" ${!x.premium ? 'checked' : ''}> ฟรี (ทุกคน)</label><label><input type="radio" name="premium" value="1" ${x.premium ? 'checked' : ''}> เฉพาะสมาชิก</label></fieldset>`;
-    case 'status': return `<fieldset class="fld seg"><legend>สถานะ</legend><label><input type="radio" name="status" value="published" ${x.status !== 'draft' ? 'checked' : ''}> แสดงในแอป</label><label><input type="radio" name="status" value="draft" ${x.status === 'draft' ? 'checked' : ''}> ซ่อนไว้ก่อน (ร่าง)</label></fieldset>`;
+    case 'choices': return `<fieldset class="fld choices"><legend class="hint">พิมพ์ตัวเลือก 4 ข้อ แล้ว<b>แตะวงกลมหน้าข้อที่ถูก</b> (จะเป็นสีเขียว)</legend>${[0, 1, 2, 3].map(i => `<div class="choice"><label class="radio" title="ตั้งเป็นข้อที่ถูก"><input type="radio" name="answer" value="${i}" ${x.answer === i ? 'checked' : ''} aria-label="ตัวเลือก ${LETTERS[i]} เป็นคำตอบที่ถูก"><span>${LETTERS[i]}</span></label><input name="choice${i}" value="${esc((x.choices || [])[i] || '')}" placeholder="ตัวเลือก ${LETTERS[i]}" aria-label="ตัวเลือก ${LETTERS[i]}"><span class="ok-tag">✓ ข้อถูก</span></div>`).join('')}</fieldset>`;
+    case 'premium': return `<fieldset class="fld opts2"><legend class="sr">สิทธิ์</legend><label class="opt2"><input type="radio" name="premium" value="0" ${!x.premium ? 'checked' : ''}><span><b>🆓 ฟรี</b><small>ทุกคนเห็น</small></span></label><label class="opt2"><input type="radio" name="premium" value="1" ${x.premium ? 'checked' : ''}><span><b>👑 เฉพาะสมาชิก</b><small>ผู้ใช้ฟรีเห็นแต่ถูกล็อก</small></span></label></fieldset>`;
+    case 'status': return `<fieldset class="fld opts2"><legend class="sr">สถานะ</legend><label class="opt2"><input type="radio" name="status" value="published" ${x.status !== 'draft' ? 'checked' : ''}><span><b>👁️ แสดงในแอป</b><small>หลังกดเผยแพร่</small></span></label><label class="opt2"><input type="radio" name="status" value="draft" ${x.status === 'draft' ? 'checked' : ''}><span><b>🙈 ซ่อนไว้ก่อน</b><small>เก็บเป็นฉบับร่าง</small></span></label></fieldset>`;
     case 'youtube': return `<div class="fld">${lab}<input id="${id}" name="url" value="${esc(v || '')}" placeholder="https://www.youtube.com/watch?v=… หรือ https://youtu.be/…"><div class="hint">คัดลอกลิงก์จากปุ่ม "แชร์" ใน YouTube มาวางได้เลย (รองรับ Shorts)</div></div>`;
     case 'qids': return `<div class="fld">${lab}<textarea id="${id}" name="question_ids" rows="6" class="mono" placeholder="ใส่รหัสข้อสอบ บรรทัดละ 1 รหัส หรือคั่นด้วย ,">${esc((v || []).join('\n'))}</textarea>
       <div class="pick">สุ่มเพิ่ม <input type="number" id="pickN" value="10" min="1" max="200"> ข้อต่อเรื่อง จาก <select id="pickFrom"><option value="free">ข้อฟรี</option><option value="premium">ข้อสมาชิก</option><option value="all">ทุกข้อ</option></select>
@@ -392,10 +449,20 @@ function fieldHtml(kind, [k, label, type, hint, rows], x, isNew) {
   }
   return '';
 }
+function fieldsHtml(kind, x, isNew) {
+  let out = '', inAdv = false;
+  FIELDS[kind].forEach(f => {
+    if (f[0] === '#') out += `<h3 class="fsec">${esc(f[1])}</h3>`;
+    else if (f[0] === '+') { out += `<details class="adv"><summary>${esc(f[1])}</summary><div class="advin">`; inAdv = true; }
+    else out += fieldHtml(kind, f, x, isNew);
+  });
+  return out + (inAdv ? '</div></details>' : '');
+}
 function readForm(kind, form) {
   const fd = new FormData(form), g = k => fd.get(k);
   const raw = {};
   FIELDS[kind].forEach(([k, , type]) => {
+    if (k === '#' || k === '+') return;
     if (type === 'choices') { raw.choices = [0, 1, 2, 3].map(i => g('choice' + i) || ''); raw.answer = g('answer') == null ? NaN : +g('answer'); }
     else if (type === 'premium') raw.premium = g('premium') === '1';
     else if (k === 'question_ids') raw.question_ids = String(g(k) || '').split(/[\s,]+/).filter(Boolean);
@@ -430,9 +497,9 @@ function edit(kind, id, preset) {
   const dlg = $('#dlg'), form = $('#dlgForm');
   const draw = () => {
     form.innerHTML = `<div class="dh"><h2>${isNew ? 'เพิ่ม' : 'แก้ไข'}${LIST[kind].noun}${isNew ? '' : ' · ' + esc(x.id)}</h2><button type="button" class="x" data-close aria-label="ปิด">✕</button></div>
-      <div class="dbody"><div class="fields">${FIELDS[kind].map(f => fieldHtml(kind, f, x, isNew)).join('')}<div class="errs" id="errs"></div></div>
+      <div class="dbody"><div class="fields">${fieldsHtml(kind, x, isNew)}<div class="errs" id="errs"></div></div>
       <aside class="prev"><div class="mute small">ตัวอย่างในแอป</div><div id="pv">${preview(kind, x)}</div></aside></div>
-      <div class="df">${isNew ? '' : '<button type="button" class="btn danger ghost" data-del>ลบ</button>'}<span class="sp"></span>
+      <div class="df">${isNew ? '' : '<button type="button" class="btn danger ghost" data-del>ลบ</button>' + (kind !== 'subjects' ? '<button type="button" class="btn plain" data-dup>ทำสำเนา</button>' : '')}<span class="sp"></span>
       <button type="button" class="btn ghost" data-close>ยกเลิก</button>${isNew && kind === 'questions' ? '<button type="button" class="btn ghost" data-save="again">บันทึกแล้วเพิ่มข้อต่อไป</button>' : ''}<button type="submit" class="btn" data-save="close">บันทึก</button></div>`;
   };
   draw();
@@ -448,6 +515,7 @@ function edit(kind, id, preset) {
   form.onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.close !== undefined) { e.preventDefault(); close(); }
+    if (b.dataset.dup !== undefined) { e.preventDefault(); const cp = Object.assign(readForm(kind, form), { id: '' }); dirty = false; dlg.close(); edit(kind, null, cp); return; }
     if (b.dataset.md !== undefined) {
       const ta = $('textarea[name=body_markdown]', form), [pre, post] = b.dataset.md.split('|'), s = ta.selectionStart, en = ta.selectionEnd;
       const sel = ta.value.slice(s, en), bol = post === undefined && s > 0 && ta.value[s - 1] !== '\n' ? '\n' : '';
@@ -573,12 +641,12 @@ function planImport(files, mode) {
 const KNAME = { subjects: 'หมวดเรื่อง', questions: 'ข้อสอบ', passages: 'บทอ่าน', articles: 'บทความ', videos: 'คลิป', sets: 'ชุดข้อสอบ' };
 function viewIO() {
   const subjOpts = D.subjects.slice().sort(byOrder).map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
-  $('#main').innerHTML = `<div class="cols"><section class="card"><h2>นำเข้า</h2>
+  $('#main').innerHTML = head('นำเข้า / สำรองข้อมูล', 'เพิ่มข้อสอบทีละมาก ๆ จากไฟล์ และเก็บไฟล์สำรองไว้กันข้อมูลหาย') + `<div class="cols"><section class="card"><h2>📥 นำเข้าจากไฟล์</h2>
     <p class="small">รับไฟล์ <b>.json</b> (ข้อสอบรายเรื่อง, บทความ, คลิป, ไฟล์สำรอง) และ <b>.csv</b> (ข้อสอบ, เปิดแก้ใน Excel/Google Sheets ได้) เลือกหลายไฟล์พร้อมกันได้ ระบบจะแสดงสรุปก่อนบันทึกจริง</p>
     <label class="drop" id="drop"><input type="file" id="files" multiple accept=".json,.csv,application/json,text/csv"><span>ลากไฟล์มาวาง หรือ <u>เลือกไฟล์</u></span></label>
     <fieldset class="seg"><legend>ถ้ารหัสซ้ำกับที่มีอยู่</legend><label><input type="radio" name="mode" value="upsert" checked> อัปเดตเป็นเนื้อหาใหม่</label><label><input type="radio" name="mode" value="skip"> ข้าม (เก็บของเดิมไว้)</label></fieldset>
     <div id="plan"></div></section>
-    <section class="card"><h2>ส่งออก / สำรองข้อมูล</h2>
+    <section class="card"><h2>💾 ส่งออก / สำรองข้อมูล</h2>
     <p class="small">ควรกด "สำรองข้อมูลทั้งหมด" เก็บไว้เป็นระยะ ไฟล์นี้นำเข้ากลับได้ทันที</p>
     <p><button class="btn" id="bk">สำรองข้อมูลทั้งหมด (.json)</button></p>
     <p><select id="csvSubj"><option value="">ข้อสอบทุกเรื่อง</option>${subjOpts}</select> <button class="btn ghost" id="csv">ส่งออกข้อสอบเป็น CSV</button></p>
@@ -633,7 +701,7 @@ function viewPublish() {
   const size = Object.values(b.json).reduce((n, s) => n + bytes(s), 0);
   const pend = META.editedAt > META.lastPublished;
   const perSub = b.manifest.subjects.map(s => `<li>${esc(s.name)}: ${s.count} ข้อ</li>`).join('');
-  $('#main').innerHTML = `<div class="cols"><section class="card"><h2>เผยแพร่เนื้อหาให้แอป</h2>
+  $('#main').innerHTML = head('เผยแพร่', 'ส่งเนื้อหาล่าสุดให้ผู้ใช้แอป แอปจะได้ของใหม่เองตอนเปิดครั้งถัดไป ไม่ต้องอัปเดตแอปในสโตร์') + `<div class="cols"><section class="card"><h2>🚀 เผยแพร่เนื้อหาให้แอป</h2>
     <p>เวอร์ชันที่แอปใช้อยู่: <b>${META.publishedVersion || 'ยังไม่เคยเผยแพร่'}</b> · เผยแพร่ล่าสุด ${fmtTime(META.lastPublished)}</p>
     <p class="${pend ? 'warn' : 'ok'}">${pend ? 'มีการแก้ไขหลังเผยแพร่ครั้งล่าสุด (แก้ไขล่าสุด ' + fmtTime(META.editedAt) + ')' : 'แอปได้เนื้อหาล่าสุดแล้ว'}</p>
     <p class="small">การแก้ไขทุกอย่างจะยังไม่ไปถึงผู้ใช้จนกว่าจะกดปุ่มนี้ แอปจะดึงเนื้อหาใหม่เองเมื่อเปิดแอปครั้งถัดไป (ต่ออินเทอร์เน็ต) แล้วเก็บไว้ใช้ออฟไลน์</p>
@@ -641,8 +709,8 @@ function viewPublish() {
     <ul><li>ข้อสอบ ${c.questions} ข้อ (ฟรี ${c.questions - c.premiumQuestions}, สมาชิก ${c.premiumQuestions})<ul>${perSub}</ul></li><li>บทอ่าน ${c.passages}</li><li>บทความ ${c.articles}</li><li>คลิป YouTube ${c.videos}</li><li>ชุดข้อสอบ ${c.sets}</li></ul>
     <p class="mute small">ขนาดรวม ${(size / 1024).toFixed(0)} KB · ${Object.keys(b.json).length} ส่วน</p>
     ${b.warn.length ? `<details class="warn" open><summary>ข้อควรตรวจ ${b.warn.length} รายการ</summary><ul class="small">${b.warn.slice(0, 30).map(w => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}
-    <p><button class="btn big" id="pub">เผยแพร่เวอร์ชัน ${META.publishedVersion + 1}</button></p></section>
-    <section class="card"><h2>ไฟล์เนื้อหาสำหรับฝังในแอป</h2>
+    <p><button class="btn big wide" id="pub">🚀 เผยแพร่เวอร์ชัน ${META.publishedVersion + 1}</button></p></section>
+    <section class="card"><h2>📦 ไฟล์เนื้อหาสำหรับฝังในแอป</h2>
     <p class="small">ตอนออกแอปเวอร์ชันใหม่ ให้ดาวน์โหลดไฟล์นี้ไปวางแทน <span class="mono">shared/www/content-seed.js</span> ในโค้ดแอป ผู้ใช้ที่ติดตั้งใหม่จะมีเนื้อหาทันทีแม้ยังไม่ต่อเน็ต (ไม่ต้องทำทุกครั้งที่เผยแพร่)</p>
     <p><button class="btn ghost" id="seed">ดาวน์โหลด content-seed.js</button></p>
     <h3>ตรวจสิ่งที่แอปจะได้รับ</h3><p><button class="btn ghost" id="man">ดู manifest</button></p><pre id="manout" class="mono small" hidden></pre></section></div>`;
@@ -702,7 +770,7 @@ function rulesBox() {
 }
 function bindRules() { const b = $('#cpRules'); if (b) b.onclick = () => navigator.clipboard.writeText(rulesText(ST.uid)).then(() => toast('คัดลอกแล้ว')); }
 function showPerm() {
-  $('#tabs').hidden = true;
+  $('#side').hidden = true;
   $('#main').innerHTML = `<section class="card narrow"><h2>บัญชีนี้ยังไม่มีสิทธิ์แก้ไขเนื้อหา</h2><p>เข้าสู่ระบบสำเร็จแล้ว แต่ต้องตั้งกฎความปลอดภัยของ Firestore ให้บัญชีนี้เป็นผู้ดูแลก่อน (ทำครั้งเดียว)</p>${rulesBox()}
     <p><button class="btn" id="retry">ลองอีกครั้ง</button> <button class="btn ghost" id="lo">ออกจากระบบ</button></p></section>`;
   bindRules();
@@ -711,7 +779,7 @@ function showPerm() {
 }
 function viewSettings() {
   const cfg = getCfg();
-  $('#main').innerHTML = `<div class="cols"><section class="card"><h2>บัญชีและการเชื่อมต่อ</h2>
+  $('#main').innerHTML = head('ตั้งค่า', 'บัญชีผู้ดูแลและการเชื่อมต่อ Firebase') + `<div class="cols"><section class="card"><h2>👤 บัญชีและการเชื่อมต่อ</h2>
     ${ST.kind === 'demo' ? `<p>กำลังใช้ <b>โหมดทดลอง</b> ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น แอปจะยังไม่เห็นเนื้อหา เมื่อพร้อมใช้จริง: กด "สำรองข้อมูลทั้งหมด" ในแท็บนำเข้า/ส่งออก → เปลี่ยนไปใช้ Firebase → นำเข้าไฟล์สำรอง</p>
       <p><button class="btn" id="toFb">เปลี่ยนไปใช้ Firebase</button> <button class="btn danger ghost" id="wipe">ล้างข้อมูลโหมดทดลอง</button></p>`
     : `<p>โปรเจกต์ Firebase: <b class="mono">${esc(cfg.projectId)}</b>${cfg.emulator ? ' (ตัวจำลอง)' : ''}<br>บัญชี: ${esc(ST.email || '')}</p>
@@ -736,19 +804,18 @@ function parseFbConfig(t) {
 }
 function loginView(err) {
   const cfg = getCfg();
-  $('#tabs').hidden = true; $('#who').innerHTML = '';
+  $('#side').hidden = true; $('#who').innerHTML = '';
   const hasFb = cfg.mode === 'firebase' && cfg.projectId;
-  $('#main').innerHTML = `<div class="cols login"><section class="card"><h2>เข้าสู่ระบบหลังบ้าน</h2>
+  $('#main').innerHTML = `<div class="login"><div class="lhero"><img src="icon-96.png" alt=""><h1>ติวภาค ก.</h1><p>ระบบจัดการเนื้อหาแอป</p></div><section class="card lcard"><h2>เข้าสู่ระบบผู้ดูแล</h2>
     ${err ? `<p class="bad">${esc(err)}</p>` : ''}
     <form id="lf">${hasFb ? `<p class="small">โปรเจกต์: <b class="mono">${esc(cfg.projectId)}</b>${window.TPK_ADMIN_CONFIG ? '' : ' · <a href="#" id="chgp">เปลี่ยน</a>'}</p>`
       : `<div class="fld"><label for="cfgt">ค่า firebaseConfig (คัดลอกทั้งก้อนจาก Firebase Console → Project settings → Your apps)</label>
       <textarea id="cfgt" rows="6" class="mono" placeholder="const firebaseConfig = {&#10;  apiKey: &quot;…&quot;,&#10;  projectId: &quot;…&quot;,&#10;  …&#10;};"></textarea></div>`}
       <div class="fld"><label for="em">อีเมลผู้ดูแล</label><input id="em" type="email" autocomplete="username" required></div>
       <div class="fld"><label for="pw">รหัสผ่าน</label><input id="pw" type="password" autocomplete="current-password" required></div>
-      <button class="btn big" type="submit">เข้าสู่ระบบ</button></form>
-    <p class="small mute">ยังไม่มีโปรเจกต์ Firebase? ดูขั้นตอนใน "คู่มือระบบหลังบ้าน" (ใช้แผนฟรี ไม่ต้องผูกบัตร)</p></section>
-    <section class="card"><h2>ลองใช้ก่อน</h2><p>โหมดทดลองเก็บข้อมูลไว้ในเบราว์เซอร์เครื่องนี้ ใช้ลองเพิ่ม/แก้ข้อสอบ บทความ คลิป และนำเข้าไฟล์ได้ทุกอย่าง แต่แอปยังมองไม่เห็นเนื้อหา</p>
-    <button class="btn ghost big" id="demo">เข้าโหมดทดลอง</button></section></div>`;
+      <button class="btn big wide" type="submit">เข้าสู่ระบบ</button></form>
+    ${window.TPK_ADMIN_CONFIG ? "" : `<p class="small mute">ยังไม่มีโปรเจกต์ Firebase? ดูขั้นตอนใน "คู่มือระบบหลังบ้าน" (ใช้แผนฟรี ไม่ต้องผูกบัตร)</p>`}
+    <p class="small mute center">อยากลองก่อน? <button class="link" id="demo" type="button">เข้าโหมดทดลอง</button> (เก็บในเบราว์เซอร์นี้ แอปมองไม่เห็น)</p></section></div>`;
   const cp = $('#chgp'); if (cp) cp.onclick = e => { e.preventDefault(); localStorage.removeItem('tpkAdmin.cfg'); loginView(); };
   if (window.TPK_ADMIN_CONFIG && !hasFb) { localStorage.setItem('tpkAdmin.cfg', JSON.stringify(Object.assign({ mode: 'firebase' }, window.TPK_ADMIN_CONFIG))); return loginView(err); }
   $('#demo').onclick = () => { localStorage.setItem('tpkAdmin.cfg', JSON.stringify({ mode: 'demo' })); start(); };
