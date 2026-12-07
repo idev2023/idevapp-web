@@ -224,3 +224,67 @@ pre{background:#f6f9fb;border:1px solid var(--line);border-radius:12px;padding:1
 #busy{position:fixed;inset:0;background:#f2f6f9aa;display:grid;place-items:center;z-index:80}
 #busy>div{background:#fff;border-radius:16px;padding:18px 24px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px #10283c33;font-weight:600}
 .spin{width:20px;height:20px;border:3px solid var(--pri2);border-top-color:var(--pri);border-radius:50%;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
+
+/* v2.1 · หัวรายการ */
+.hacts{display:flex;gap:8px;flex-wrap:wrap}
+.pill.bad{background:var(--badb);color:var(--bad)}.chip.bad{background:var(--badb);color:var(--bad)}
+
+/* ตัวแก้ไขบทความแบบเห็นผลทันที */
+.rbar{display:flex;gap:4px;flex-wrap:wrap;align-items:center;background:#f6f9fb;border:1.5px solid #d3dfe9;border-bottom:0;border-radius:12px 12px 0 0;padding:6px;position:sticky;top:0;z-index:2}
+.rbar button{border:0;background:none;font:600 13.5px/1 var(--hf);color:#2b4256;padding:8px 10px;border-radius:8px;cursor:pointer;min-width:34px}
+.rbar button:hover{background:#fff;box-shadow:0 0 0 1px var(--line)}.rbar button:active{background:var(--pri2)}
+.rbar .sep{width:1px;height:22px;background:#d3dfe9;margin:0 4px}
+.rich{min-height:340px;max-height:60vh;overflow:auto;border:1.5px solid #d3dfe9;border-radius:0 0 12px 12px;padding:16px 18px;background:#fff;line-height:1.7;font-size:16px}
+.rich:focus{outline:3px solid #0b63b633;border-color:var(--pri)}
+.rich table{border-collapse:collapse;margin:8px 0}.rich th,.rich td{border:1px solid #c9d8e5;padding:6px 10px;min-width:60px}.rich th{background:#f2f6f9}
+.rich blockquote{margin:8px 0;padding:10px 14px;background:var(--goldb);border-radius:12px}
+.rich p{margin:0 0 8px}
+
+/* วางหลายข้อ */
+.bulkb .fields textarea{font-size:15px;min-height:300px}
+.bkpv{display:flex;flex-direction:column;gap:10px;margin-top:10px;max-height:66vh;overflow:auto;padding-right:4px}
+.bkq{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
+.bkq.err{border-color:#f3c0c8;background:#fffafb}
+.bkh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.bkh b{font-family:var(--hf)}
+.bks{margin-bottom:6px;line-height:1.55}
+.bkc{display:flex;gap:8px;align-items:center;padding:5px 8px;border-radius:10px;font-size:14.5px}
+.bkc.right{background:var(--okb);font-weight:600}.bkc.right .bub{background:var(--ok);color:#fff}
+.bke{margin-top:6px;font-size:14px;background:#f6f9fb;border-radius:10px;padding:8px 10px;color:#3d5468}
+.bkerr{margin-top:6px;font-size:13.5px;color:var(--bad);background:var(--badb);border-radius:10px;padding:6px 10px}
+
+/* ตัวสร้างชุดข้อสอบ */
+.setb{overflow:auto;flex:1;display:flex;flex-direction:column}
+.setmeta{display:flex;flex-wrap:wrap;gap:0 14px;padding:12px 24px 4px;border-bottom:1px solid var(--line);background:#fbfdfe}
+.setmeta .fld{flex:1 1 260px}.setmeta .fld.sm{flex:0 1 150px}.setmeta .opts2{flex:0 1 250px;align-self:flex-end}.setmeta .opt2{flex:1 1 100px}.setmeta .opt2 span{padding:8px 12px}
+.setcols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);flex:1;min-height:0}
+@media(max-width:900px){.setcols{grid-template-columns:1fr}}
+.setleft{padding:14px 20px 20px 24px;border-right:1px solid var(--line);min-width:0}
+.setright{padding:14px 24px 20px 20px;background:#f6f9fb;min-width:0}
+.seth{display:flex;gap:6px;align-items:center}.seth b{font:600 16px var(--hf)}.seth .sp{flex:1}
+.stby{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px;font-size:13px}
+.stlist{display:flex;flex-direction:column;gap:6px;max-height:44vh;overflow:auto;padding:2px 4px 30px 2px;min-height:120px;border-radius:12px}
+.stq{display:flex;gap:8px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;font-size:14px;cursor:grab;transition:border-color .1s}
+.stq:hover{border-color:#9cc3e6}.stq .chip{font-size:12px;flex:none}
+.stq .grip{color:#a9bccd;letter-spacing:-3px;font-weight:700;cursor:grab;flex:none}
+.stq .no{font:700 13px var(--hf);color:var(--pri);min-width:26px;text-align:right;flex:none}
+.stq .tx,.pk .tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stq .rm{border:0;background:none;color:#a9bccd;font-size:15px;cursor:pointer;width:28px;height:28px;border-radius:50%;flex:none}
+.stq .rm:hover{background:var(--badb);color:var(--bad)}
+.dragging{opacity:.4}
+.stq.over{border-color:var(--pri);box-shadow:0 -3px 0 var(--pri)}
+.stlist:has(.dragging),.stlist.drop{background:#f6faff}
+.empty.small{padding:28px 16px}.empty.small .eic{font-size:30px}
+.stabs{display:flex;gap:4px;background:#e4ecf2;border-radius:12px;padding:4px;margin-bottom:12px}
+.stabs button{flex:1;border:0;background:none;padding:9px 10px;border-radius:9px;font:600 14.5px var(--hf);color:#3d5468;cursor:pointer}
+.stabs button.on{background:#fff;color:var(--pri);box-shadow:var(--shadow)}
+.rec{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:6px}
+.rec .rn{flex:1;font:600 14.5px var(--hf);display:flex;flex-direction:column}.rec .rn small{font:400 12.5px Sarabun,sans-serif;color:var(--mute)}
+.rec input{width:72px;text-align:center;padding:7px 6px}
+.stp{border:1.5px solid #c9d8e5;background:#fff;width:36px;height:36px;border-radius:50%;font:700 18px/1 var(--hf);color:var(--pri);cursor:pointer;flex:none}
+.stp:hover{background:var(--pri2);border-color:#9cc3e6}
+.stp.add{width:32px;height:32px;font-size:16px;background:var(--pri);color:#fff;border-color:var(--pri)}
+.rec.tot{background:var(--pri2);border-color:#c7dcf1}.rec.tot b{font:700 18px var(--hf);color:var(--pri);margin-right:8px}
+.setright .fld{margin-top:10px}.setright .search{max-width:none;margin-bottom:6px}.setright .fchips{margin-bottom:8px}.setright .fchip{padding:5px 11px;font-size:13px}
+.picklist{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow:auto;padding-right:4px}
+.pk{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 8px 7px 10px;font-size:14px;cursor:grab}
+.pk .chip{font-size:12px;flex:none;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
