@@ -42,7 +42,19 @@
     return out;
   }
 
-  function setOn(v) { if (on !== v) { on = v; try { onChange(on); } catch (e) {} } }
+  let waiters = [];
+  function setOn(v) {
+    if (on !== v) { on = v; try { onChange(on); } catch (e) {} }
+    if (!v && waiters.length) { const w = waiters; waiters = []; w.forEach(f => f()); }
+  }
+  /* อ่านแล้วรอจนจบ (ใช้ในโหมดฟังและพูด) คืนข้อความปัญหา หรือ '' เมื่ออ่านจบ/ถูกหยุด */
+  function say(text) {
+    return new Promise(res => {
+      const err = speak(text);
+      if (err || !on) { res(err); return; }
+      waiters.push(() => res(''));
+    });
+  }
 
   function stop() {
     queue = [];
@@ -103,7 +115,7 @@
 
   g.TTS = {
     available: () => !!A || !!(S && typeof SpeechSynthesisUtterance !== 'undefined'),
-    speak, stop, textOf, segments,
+    speak, say, stop, textOf, segments,
     speaking: () => on,
     onChange(fn) { onChange = fn || (() => {}); },
     rate, setRate(r) { try { localStorage.setItem(KEY, String(r)); } catch (e) {} },

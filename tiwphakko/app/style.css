@@ -206,3 +206,29 @@ a.btn{text-decoration:none}
 .pform input{flex:1;min-height:52px;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:600 17px/1.2 var(--hfont);letter-spacing:.06em;text-transform:uppercase}
 .pform input:focus{outline:none;border-color:var(--red)}
 .pform .btn{width:auto;margin:0;flex:none}
+/* ตอบด้วยเสียง */
+.micb{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:var(--okbg);font-size:17px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;align-self:center}
+.qh .micb{margin-left:auto}.has-tts .qh .tts.mini+.micb{margin-left:0}
+.micb.on{background:var(--ok);color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(14,148,103,.18)}}
+.vbar{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:10px 14px;border:1.5px dashed var(--ok);border-radius:14px;background:var(--okbg);color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.vbar i{margin-left:auto;font-style:normal;font:700 20px/1 var(--hfont);color:var(--ok)}
+.vbar.on{border-style:solid;cursor:default}.vbar.on #vstat{flex:1;font-weight:600}
+.btn.sm{width:auto;min-height:38px;margin:0;padding:6px 14px;font-size:15px;border-radius:12px;flex:none}
+/* สรุปและแนวทาง */
+.advice .sum{font-size:16.5px;line-height:1.7;margin:8px 0 4px}
+.advice .qh,.card>.qh{align-items:center}
+/* คอร์สเรียน */
+.upsell.plan{background:linear-gradient(120deg,#d9f5ec,#cfe8ff);box-shadow:0 8px 22px #0b63b622}
+.task{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.task:first-of-type{border-top:0}.task>span{flex:1;min-width:0}
+.task.done>span b{color:var(--mute);text-decoration:line-through}
+.ck{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:var(--card);color:#fff;font:700 16px/1 var(--hfont);cursor:pointer;display:grid;place-items:center;padding:0}
+.task.done .ck{background:var(--ok);border-color:var(--ok)}
+.ok-line{margin:6px 0;color:var(--ok);font-weight:600}
+.fld{display:block;margin:12px 0 4px;font-weight:600;font-size:15px}
+.fld input,.fld select{display:block;width:100%;margin-top:6px;min-height:46px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:16px var(--bfont,inherit)}
+.weeks details{border-top:1px solid var(--line);padding:8px 0}.weeks details:first-child{border-top:0}
+.weeks summary{cursor:pointer;padding:4px 0}
+.dayrow{display:flex;gap:12px;padding:6px 0;font-size:14px;line-height:1.5}.dayrow .dd{flex:none;width:58px;color:var(--mute)}
+.dayrow.now{background:var(--redbg);border-radius:10px;padding:6px 8px;margin:0 -8px}

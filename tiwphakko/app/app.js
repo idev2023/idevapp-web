@@ -20,8 +20,17 @@ const fmtTime = ms => { const t = Math.max(0, Math.ceil(ms / 1000)), h = Math.fl
 const fmtDate = ts => new Date(ts).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 const byOrder = (a, b) => (a.order || 0) - (b.order || 0);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const isMember = () => Member.isActive();
+/* ระบบสมาชิกเปิด/ปิดจากหลังบ้าน (manifest.access.membership) ถ้าไม่ใช่ 'on' ทุกคนใช้ได้ทุกอย่าง */
+const paidOn = () => !!(C && C.access && C.access.membership === 'on');
+const isMember = () => !paidOn() || Member.isActive();
 const locked = x => !!(x && x.premium) && !isMember();
+/* ฟีเจอร์ฟรี/สมาชิก/ปิด ตั้งได้จากหลังบ้าน (manifest.access) ไม่มีค่า = ค่าเริ่มต้นของแอป */
+const ACCESS_DEF = { explain: 'member', mock: 'member', progress: 'member', wrong: 'member', videos: 'member', tts: 'free', voice: 'free', course: 'free' };
+const access = k => { const f = C && C.access && C.access.features, v = f && f[k]; return v === 'free' || v === 'member' || v === 'off' ? v : ACCESS_DEF[k]; };
+const shown = k => access(k) !== 'off';
+const can = k => { const v = access(k); return v === 'free' || (v === 'member' && isMember()); };
+const pillFor = k => can(k) ? '' : ' <span class="pill">สมาชิก</span>';
+const adsOn = () => !Member.isActive() && !(C && C.access && C.access.ads === 'off');
 
 /* ---------- เนื้อหา (รวมชุดในแอป + หลังบ้าน) ---------- */
 let C = null;               // เนื้อหาจากหลังบ้าน หรือ null
@@ -73,10 +82,10 @@ const setById = id => id === MOCK.id ? MOCK : SETS.find(s => s.id === id);
 const subj = id => SUBJ.find(s => s.id === id) || { id, name: id || '-', tip: '' };
 const subjIdx = id => { const i = SUBJ.findIndex(s => s.id === id); return i < 0 ? 999 : i; };
 const canUse = set => !locked(set);
-const memberOn = () => Member.enabled() || SETS.some(x => x.premium);
+const memberOn = () => paidOn() && (Member.enabled() || SETS.some(x => x.premium));
 const articles = () => C ? [...(C.articles || [])].sort(byOrder) : [];
 // คลิปทุกคลิปเป็นของสมาชิก (ตามแพ็กเกจ) ไม่ว่าธงในหลังบ้านจะเป็นอะไร
-const videos = () => C ? [...(C.videos || [])].sort(byOrder).map(v => Object.assign({}, v, { premium: true })) : [];
+const videos = () => C && shown('videos') ? [...(C.videos || [])].sort(byOrder).map(v => Object.assign({}, v, { premium: access('videos') === 'member' })) : [];
 
 /* ---------- ข้อมูลในเครื่อง ---------- */
 let db = { run: null, history: [], prog: {} };
@@ -106,7 +115,12 @@ function go(route, replace) {
   if (location.hash === '#' + route) { render(); return; }
   if (replace) location.replace('#' + route); else location.hash = route;
 }
-window.addEventListener('hashchange', () => { if (window.TTS) TTS.stop(); render(); });
+window.addEventListener('hashchange', () => {
+  if (window.TTS) TTS.stop();
+  if (typeof VM !== 'undefined') { if (VM.on) vmOff(); }
+  render();
+  if (typeof VM !== 'undefined' && VM.readResult) { VM.readResult = false; const c = view.querySelector('.advice'); if (c && routeName() === 'result') TTS.speak(TTS.textOf(view.querySelector('.score')) + '\n' + TTS.textOf(c)); }
+});
 $('back').addEventListener('click', () => history.back());
 
 let tick = null;
@@ -119,11 +133,12 @@ function setTop(title, back) {
 const routeName = () => (location.hash || '#home').slice(1).split('/')[0];
 
 function render() {
+  if (typeof ttsOK !== 'undefined') { const on = ttsOK && shown('tts'); $('ttsTop').hidden = !on; document.documentElement.classList.toggle('has-tts', on); }
   clearInterval(tick); tick = null; $('timer').hidden = true;
   const r = (location.hash || '#home').slice(1);
   const i = r.indexOf('/'), name = i < 0 ? r : r.slice(0, i), arg = i < 0 ? '' : decodeURIComponent(r.slice(i + 1));
-  ({ home, quiz, result, review, subject, practice, articles: artList, article, videos: vidList, history: hist, progress, about, member, terms }[name] || home)(arg);
-  Ads.banner(name !== 'quiz' && !isMember());
+  ({ home, quiz, result, review, subject, practice, articles: artList, article, videos: vidList, history: hist, progress, about, member, terms, course }[name] || home)(arg);
+  Ads.banner(name !== 'quiz' && adsOn());
   view.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
@@ -153,21 +168,22 @@ function home() {
     <div class="stats"><div><b>${totalQuestions().toLocaleString('th-TH')}</b><span>ข้อในคลัง</span></div>
     <div><b>${done.toLocaleString('th-TH')}</b><span>ข้อที่ฝึกแล้ว</span></div>
     <div><b>${last && last.max ? Math.round(last.total / last.max * 100) + '%' : '-'}</b><span>คะแนนล่าสุด</span></div></div></section>`;
+  h += courseCard();
   const resume = (r, sid) => `<p style="margin:10px 0 0"><b>ทำค้างไว้ ${Object.keys(r.a).length}/${r.ids.length} ข้อ</b></p><div class="row2" style="margin-top:8px"><button class="btn" data-go="quiz">ทำต่อ</button><button class="btn ghost" data-start="${esc(sid)}">เริ่มใหม่</button></div>`;
   SETS.forEach((set, k) => {
     const open = canUse(set);
     h += `<div class="card${set.premium ? ' prem' : ''}"><div class="feat"><span class="ic">${set.premium ? '★' : k === 0 ? '✓' : '✎'}</span><div>
-      <h2>${esc(set.name)}${set.premium ? ' ' + lockPill : ''}</h2><p class="small">${esc(set.desc)}</p></div></div>
+      <h2>${esc(set.name)}${locked(set) ? ' ' + lockPill : ''}</h2><p class="small">${esc(set.desc)}</p></div></div>
       <div class="meta"><span>⏱ ${set.minutes} นาที</span><span>คะแนนแยกเรื่อง</span><span>เทียบเกณฑ์ผ่าน</span></div>`;
     if (!open) h += `<button class="btn gold" data-go="member">ปลดล็อกชุดนี้</button>`;
     else if (run && !run.done && run.mode === 'exam' && run.set === set.id) h += resume(run, set.id);
     else h += `<button class="btn" data-start="${esc(set.id)}">เริ่มทำข้อสอบ</button>`;
     h += `</div>`;
-    if (k === 0) {
+    if (k === 0 && shown('mock')) {
       const mrun = run && !run.done && run.mode === 'exam' && run.set === MOCK.id;
-      h += `<div class="card prem"><div class="feat"><span class="ic">★</span><div><h2>${esc(MOCK.name)} ${lockPill}</h2>
+      h += `<div class="card prem"><div class="feat"><span class="ic">★</span><div><h2>${esc(MOCK.name)}${pillFor('mock')}</h2>
         <p class="small">${esc(MOCK.desc)}</p></div></div><div class="meta"><span>⏱ 3 ชั่วโมง</span><span>100 ข้อ</span><span>เหมือนสนามจริง</span></div>` +
-        (!isMember() ? `<button class="btn gold" data-go="member">ปลดล็อกข้อสอบเสมือนจริง</button>` : mrun ? resume(run, 'mock') : `<button class="btn" data-start="mock">เริ่มสอบเสมือนจริง</button>`) + `</div>`;
+        (!can('mock') ? `<button class="btn gold" data-go="member">ปลดล็อกข้อสอบเสมือนจริง</button>` : mrun ? resume(run, 'mock') : `<button class="btn" data-start="mock">เริ่มสอบเสมือนจริง</button>`) + `</div>`;
     }
   });
   const P = window.PWA;
@@ -193,10 +209,10 @@ function home() {
   const na = articles().length, nv = videos().length;
   if (na || nv) h += `<h2>อ่านและดูเพิ่ม</h2><div class="tiles">
     ${na ? `<button class="tile" data-go="articles"><span class="ic s3">📖</span><b>บทความวิธีทำโจทย์</b><span class="small">${na} เรื่อง</span></button>` : ''}
-    ${nv ? `<button class="tile" data-go="videos"><span class="ic s2">▶</span><b>คลิปติว</b><span class="small">${nv} คลิป ${isMember() ? '' : lockPill}</span></button>` : ''}</div>`;
+    ${nv ? `<button class="tile" data-go="videos"><span class="ic s2">▶</span><b>คลิปติว</b><span class="small">${nv} คลิป${pillFor('videos')}</span></button>` : ''}</div>`;
   h += `<h2>อื่น ๆ</h2><div class="list">
     ${memberOn() && isMember() ? `<button class="item" data-go="member"><span>สมาชิกของคุณ</span><b>ใช้งานอยู่ ›</b></button>` : ''}
-    <button class="item" data-go="progress"><span>กราฟพัฒนาการรายวิชา${isMember() ? '' : ' ' + lockPill}</span><b>›</b></button>
+    ${shown('progress') ? `<button class="item" data-go="progress"><span>กราฟพัฒนาการรายวิชา${pillFor('progress')}</span><b>›</b></button>` : ''}
     <button class="item" data-go="history"><span>ประวัติคะแนน</span><b>${db.history.length} ครั้ง ›</b></button>
     <button class="item" data-go="about"><span>เกี่ยวกับแอปและความเป็นส่วนตัว</span><b>›</b></button></div>
     <p class="small foot">ข้อสอบในแอปแต่งขึ้นเองตามแนวข้อสอบ ไม่ใช่ข้อสอบจริง<br>แอปนี้ไม่ใช่แอปทางการของสำนักงาน ก.พ. · พัฒนาโดย IDevApp</p>`;
@@ -239,8 +255,9 @@ view.addEventListener('click', e => {
 });
 
 /* ---------- exam ---------- */
-function startMock() {
-  if (!isMember()) { go('member'); return; }
+function startMock(task) {
+  if (!shown('mock')) return;
+  if (!can('mock')) { go('member'); return; }
   const ids = [];
   Object.entries(MOCK.mix).forEach(([sid, n]) => {
     // เลือกสุ่ม แล้วเรียงข้อที่ใช้บทอ่านเดียวกันไว้ติดกัน
@@ -250,18 +267,18 @@ function startMock() {
     ids.push(...pick);
   });
   if (!ids.length) return;
-  db.run = { set: MOCK.id, mode: 'exam', ids, a: {}, cur: 0, start: Date.now(), deadline: Date.now() + MOCK.minutes * 60000, done: false };
+  db.run = { set: MOCK.id, mode: 'exam', ids, a: {}, cur: 0, start: Date.now(), deadline: Date.now() + MOCK.minutes * 60000, done: false, task: task || null };
   save();
   go('quiz', location.hash === '#quiz');
 }
-function startExam(id) {
-  if (id === MOCK.id) { startMock(); return; }
+function startExam(id, task) {
+  if (id === MOCK.id) { startMock(task); return; }
   const set = setById(id);
   if (!set) { go('home', true); return; }
   if (!canUse(set)) { go('member'); return; }
   // เรียงตามลำดับเรื่อง (เหมือนกระดาษข้อสอบจริง) ภายในเรื่องคงลำดับเดิม
   const ids = set.ids.map((id, i) => ({ id, i, s: subjIdx(getQ(id)[0]) })).sort((a, b) => a.s - b.s || a.i - b.i).map(x => x.id);
-  db.run = { set: set.id, mode: 'exam', ids, a: {}, cur: 0, start: Date.now(), deadline: Date.now() + set.minutes * 60000, done: false };
+  db.run = { set: set.id, mode: 'exam', ids, a: {}, cur: 0, start: Date.now(), deadline: Date.now() + set.minutes * 60000, done: false, task: task || null };
   save();
   go('quiz', location.hash === '#quiz');
 }
@@ -289,7 +306,8 @@ function drawQuestion() {
   const q = getQ(run.ids[p]);
   const answered = Object.keys(run.a).length;
   view.innerHTML = `<div class="small">ตอบแล้ว ${answered}/${n}</div><div class="meter"><i style="width:${answered / n * 100}%"></i></div>
-    <article class="card"><div class="qh"><span class="no">ข้อ ${p + 1}</span><span class="tag">${esc(subj(q[0]).name)} · ${esc(q[1])}</span><button class="tts mini" data-tts aria-label="อ่านออกเสียงข้อนี้">🔊</button></div>
+    ${vmBar()}
+    <article class="card"><div class="qh"><span class="no">ข้อ ${p + 1}</span><span class="tag">${esc(subj(q[0]).name)} · ${esc(q[1])}</span><button class="tts mini" data-tts aria-label="อ่านออกเสียงข้อนี้">🔊</button>${micHtml()}</div>
     ${originTag(q)}<div class="stem">${q[2]}</div>
     <div class="opts" role="group" aria-label="ตัวเลือกข้อ ${p + 1}">${q[3].map((o, oi) =>
       `<button class="opt${run.a[p] === oi ? ' sel' : ''}" data-o="${oi}" aria-pressed="${run.a[p] === oi}"><span class="bub">${L[oi]}</span><span>${esc(o)}</span></button>`).join('')}</div></article>
@@ -309,6 +327,7 @@ function drawQuestion() {
   };
   if ($('send')) $('send').onclick = e => ask(e.currentTarget);
   $('send2').onclick = e => ask(e.currentTarget);
+  bindVoice();
 }
 
 function score(run) {
@@ -329,15 +348,42 @@ function finish(timeUp) {
   const { sc, total, max } = score(run);
   run.ids.forEach((id, p) => { const q = getQ(id); if (q[0] && run.a[p] !== undefined) tally(q[0], run.a[p] === q[4]); });
   const set = setById(run.set);
+  if (run.task) courseMark(run.task);
   db.history.unshift({ at: run.end, set: run.set, setName: set ? set.name : '', total, max, sc, used: run.end - run.start, timeUp: run.timeUp, run: { ids: run.ids, a: run.a } });
   db.history = db.history.slice(0, 30);
   save();
   go('result/0', true);
-  if (!isMember()) setTimeout(() => Ads.interstitial(), 800);   // โฆษณาเต็มจอหลังส่งข้อสอบเท่านั้น
+  if (adsOn()) setTimeout(() => Ads.interstitial(), 800);   // โฆษณาเต็มจอหลังส่งข้อสอบเท่านั้น
 }
 
 /* ---------- result ---------- */
 const subjRows = sc => [...SUBJ.filter(s => sc[s.id]), ...Object.keys(sc).filter(id => !SUBJ.some(s => s.id === id)).map(subj)].filter(s => sc[s.id].of);
+/* สรุปผลและแนวทาง: อ่านให้ฟังได้ และสร้างคอร์สเรียนต่อจากผลนี้ */
+function adviceCard(h, idx, rows, weak, g, pct, crit, P) {
+  const name = s => s.name.split('/')[0];
+  const best = rows.slice().sort((a, b) => pct(g(b.id)) - pct(g(a.id)))[0];
+  const wrongTopics = {};
+  (h.run && h.run.ids || []).forEach((id, n) => { const q = getQ(id); if (q[0] && q[3].length && h.run.a[n] !== q[4]) { const m = wrongTopics[q[0]] || (wrongTopics[q[0]] = {}); const t = q[1] || 'ทั่วไป'; m[t] = (m[t] || 0) + 1; } });
+  const topTopics = sid => Object.entries(wrongTopics[sid] || {}).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
+  const lvl = P >= .8 ? 'อยู่ในระดับดีมาก' : P >= .6 ? 'ผ่านเกณฑ์โดยรวม แต่ยังมีจุดให้เก็บเพิ่ม' : P >= .5 ? 'เกือบถึงเกณฑ์แล้ว' : 'ยังต้องเร่งอีกพอสมควร';
+  const blank = h.run && h.run.ids ? h.run.ids.length - Object.keys(h.run.a || {}).length : 0;
+  let sum = `ครั้งนี้ได้ ${h.total} จาก ${h.max} คะแนน หรือ ${Math.round(P * 100)}% ${lvl}`;
+  if (rows.length > 1 && best) sum += ` เรื่องที่ทำได้ดีที่สุดคือ${name(best)} (${g(best.id).got}/${g(best.id).of})`;
+  if (weak.length) sum += ` ส่วนที่ควรเร่งคือ${weak.slice(0, 2).map(s => name(s)).join(' และ')}`;
+  const failC = crit.filter(c => c[1].got < Math.ceil(c[1].of * c[2]));
+  if (crit.length) sum += failC.length ? ` และยังไม่ถึงเกณฑ์ ${failC.length} ส่วน` : ' และถึงเกณฑ์ทุกส่วนแล้ว';
+  const tips = [];
+  weak.forEach(s => { const t = topTopics(s.id); tips.push(`<li><b>${esc(s.name)} (${g(s.id).got}/${g(s.id).of})</b> ${t.length ? `ผิดมากในหัวข้อ ${esc(t.join(', '))} · ` : ''}${esc(s.tip)}</li>`); });
+  if (h.timeUp) tips.push('<li><b>เวลาไม่พอ</b> ฝึกทำข้อสอบจับเวลาบ่อยขึ้น ข้อไหนเกิน 1 นาทีให้ข้ามก่อนแล้วค่อยกลับมา</li>');
+  else if (blank) tips.push(`<li><b>ยังเว้นไว้ ${blank} ข้อ</b> ข้อสอบ ก.พ. ไม่หักคะแนนข้อผิด ควรเดาให้ครบทุกข้อ</li>`);
+  if (!weak.length) tips.push('<li>รักษาระดับด้วยการทำข้อสอบเต็มชุดจับเวลาสัปดาห์ละครั้ง และย้อนดูข้อที่ผิด</li>');
+  tips.push('<li>ฝึกวันละ 20–30 ข้อสม่ำเสมอ ได้ผลกว่าอ่านรวดเดียวก่อนสอบ</li>');
+  const cBtn = shown('course') ? `<button class="btn" data-go="course/new/${idx}">📅 ${db.course ? 'สร้างคอร์สใหม่จากผลนี้' : 'สร้างคอร์สเรียนจากผลนี้'}${pillFor('course')}</button>` : '';
+  return `<div class="card advice"><div class="qh"><h3 style="margin:0">สรุปและแนวทาง</h3><button class="tts mini" data-tts aria-label="อ่านออกเสียงข้อนี้">🔊</button></div>
+    <p class="sum">${esc(sum)}</p>
+    <h3>${weak.length ? 'แนวทางต่อจากนี้' : 'ทุกเรื่องอยู่ในระดับแข็ง'}</h3><ol class="adv">${tips.join('')}</ol>
+    ${h.max < 60 ? '<p class="small">ชุดนี้มีจำนวนข้อน้อย ผลจึงเป็นแค่สัญญาณบอกทิศ ใช้เลือกว่าจะอ่านเรื่องไหนก่อน</p>' : ''}${cBtn}</div>`;
+}
 function result(idx) {
   const h = db.history[+idx || 0];
   if (!h) { go('home', true); return; }
@@ -363,9 +409,7 @@ function result(idx) {
     ${crit.length ? `<div class="card"><h3 style="margin-top:0">เทียบเกณฑ์ผ่านภาค ก.</h3><div class="crit">
     ${crit.map(c => { const y = c[1].got >= Math.ceil(c[1].of * c[2]); return `<div><span class="ck ${y ? 'y' : 'x'}">${y ? '✓' : '✕'}</span><span>${c[0]}</span><b>${c[1].got}/${c[1].of}</b></div>`; }).join('')}</div>
     <p class="small" style="margin:8px 0 0">ประมาณการจากเกณฑ์ทั่วไป ใช้ดูทิศทางการอ่าน</p></div>` : ''}
-    <div class="card"><h3 style="margin-top:0">${weak.length ? 'เรื่องที่ควรเริ่มอ่านก่อน' : 'ทุกเรื่องอยู่ในระดับแข็ง'}</h3>
-    ${weak.length ? `<ol class="adv">${weak.map(s => `<li><b>${esc(s.name)} (${g(s.id).got}/${g(s.id).of})</b> ${esc(s.tip)}</li>`).join('')}</ol>` : '<p>รักษาระดับไว้ด้วยการทำข้อสอบเต็มชุดจับเวลา และย้อนดูข้อที่ผิด</p>'}
-    ${h.max < 60 ? '<p class="small">ชุดนี้มีจำนวนข้อน้อย ผลจึงเป็นแค่สัญญาณบอกทิศ ใช้เลือกว่าจะอ่านเรื่องไหนก่อน</p>' : ''}</div>
+    ${adviceCard(h, +idx || 0, rows, weak, g, pct, crit, P)}
     ${memberOn() && !isMember() && !Member.comingSoon() && weak.length ? `<button class="upsell" data-go="member"><span class="ic">🎯</span><span><b>ปิดจุดอ่อนให้ไวขึ้น</b>
       <span>สมาชิกได้วิธีคิดทุกข้อ ทบทวนข้อที่ผิด และข้อสอบเสมือนจริง 100 ข้อ${Member.trialDays() ? ` · ทดลองฟรี ${Member.trialDays()} วัน` : ''}</span></span><i>›</i></button>` : ''}
     <button class="btn" data-go="review/${+idx || 0}">ดูเฉลยทุกข้อ</button>
@@ -401,7 +445,7 @@ function subject(sid) {
   let h = `<div class="card hero"><p class="mute" style="margin:0 0 6px">คลังข้อฝึก ${ids.length} ข้อ · ทำแล้ว ${done} ข้อ</p>
     <div class="meter"><i style="width:${ids.length ? done / ids.length * 100 : 0}%"></i></div>
     ${ids.length ? `<button class="btn" data-prac="${esc(sid)}" data-mode="mix">สุ่ม ${Math.min(PRACTICE_N, ids.length)} ข้อ (เน้นข้อที่ยังไม่เคยทำ)</button>` : ''}
-    ${wrong ? (isMember() ? `<button class="btn ghost" data-prac="${esc(sid)}" data-mode="wrong">ทบทวนข้อที่เคยตอบผิด (${wrong})</button>`
+    ${wrong && shown('wrong') ? (can('wrong') ? `<button class="btn ghost" data-prac="${esc(sid)}" data-mode="wrong">ทบทวนข้อที่เคยตอบผิด (${wrong})</button>`
       : `<button class="btn ghost" data-go="member">ทบทวนข้อที่เคยตอบผิด (${wrong}) ${lockPill}</button>`) : ''}
     ${lk ? `<button class="btn gold" data-go="member">🔓 อีก ${lk} ข้อรอคุณอยู่ · ปลดล็อกเลย</button>` : ''}</div>`;
   if (s.tip) h += `<div class="card"><h3 style="margin-top:0">เคล็ดลับ</h3><p class="small" style="margin:0">${esc(s.tip)}</p></div>`;
@@ -417,16 +461,25 @@ function subject(sid) {
 
 /* ---------- practice (instant feedback) ---------- */
 let pr = null;
-function startPractice(sid, mode, topic) {
+function startPractice(sid, mode, topic, opt) {
+  opt = opt || {};
   let ids = pool(sid);
   if (mode === 'topic') ids = ids.filter(id => (getQ(id)[1] || 'ทั่วไป') === topic);
-  if (mode === 'wrong' && !isMember()) { go('member'); return; }
+  if (mode === 'topic' && !ids.length && opt.task) { ids = pool(sid); mode = 'mix'; }
+  if (mode === 'wrong' && !can('wrong')) { if (shown('wrong')) go('member'); return; }
   if (mode === 'wrong') ids = shuffle(ids.filter(id => db.prog[id] === 0));
   else { const fresh = shuffle(ids.filter(id => db.prog[id] === undefined)), old = shuffle(ids.filter(id => db.prog[id] !== undefined)); ids = fresh.concat(old); }
-  ids = ids.slice(0, PRACTICE_N);
-  if (!ids.length) return;
-  pr = { sid, title: mode === 'topic' ? topic : mode === 'wrong' ? 'ข้อที่เคยผิด' : subj(sid).name, ids, cur: 0, a: {} };
+  ids = ids.slice(0, opt.n || PRACTICE_N);
+  if (!ids.length) { if (opt.task) courseMark(opt.task); return; }
+  pr = { sid, title: mode === 'topic' ? topic : mode === 'wrong' ? 'ข้อที่เคยผิด' : subj(sid).name, ids, cur: 0, a: {}, task: opt.task || null };
   go('practice');
+}
+function pracAnswer(v) {
+  if (!pr || pr.a[pr.cur] !== undefined) return;
+  const id = pr.ids[pr.cur], q = getQ(id);
+  pr.a[pr.cur] = v; db.prog[id] = v === q[4] ? 1 : 0; tally(q[0], v === q[4]);
+  if (pr.task && Object.keys(pr.a).length === pr.ids.length) courseMark(pr.task);
+  save(); drawPractice();
 }
 function practice() {
   if (!pr) { go('home', true); return; }
@@ -438,17 +491,17 @@ function drawPractice() {
   const right = Object.keys(pr.a).filter(k => pr.a[k] === getQ(pr.ids[k])[4]).length;
   const last = pr.cur === n - 1;
   view.innerHTML = `<div class="small">ข้อ ${pr.cur + 1}/${n} · ถูก ${right}</div><div class="meter"><i style="width:${(pr.cur + (done ? 1 : 0)) / n * 100}%"></i></div>
-    <article class="card"><div class="qh"><span class="no">ข้อ ${pr.cur + 1}</span><span class="tag">${esc(q[1])}</span><button class="tts mini" data-tts aria-label="อ่านออกเสียงข้อนี้">🔊</button></div>${originTag(q)}<div class="stem">${q[2]}</div>
+    ${vmBar()}
+    <article class="card"><div class="qh"><span class="no">ข้อ ${pr.cur + 1}</span><span class="tag">${esc(q[1])}</span><button class="tts mini" data-tts aria-label="อ่านออกเสียงข้อนี้">🔊</button>${micHtml()}</div>${originTag(q)}<div class="stem">${q[2]}</div>
     <div class="opts">${q[3].map((o, oi) => `<button class="opt${a === oi ? ' sel' : ''}${done && oi === q[4] ? ' right' : ''}${done && a === oi && oi !== q[4] ? ' wrong' : ''}" data-o="${oi}" ${done ? 'disabled' : ''}><span class="bub">${L[oi]}</span><span>${esc(o)}</span></button>`).join('')}</div>
-    ${done ? `<div class="exp" role="status"><span class="verdict${a === q[4] ? '' : ' n'}">${a === q[4] ? 'ถูกต้อง' : 'ยังไม่ถูก'}</span> · <b>เฉลย ${L[q[4]]}</b> ${isMember() ? esc(q[5]) : `<br><button class="linkbtn" data-go="member">คำอธิบายวิธีคิดสำหรับสมาชิก ›</button>`}</div>` : ''}</article>
+    ${done ? `<div class="exp" role="status"><span class="verdict${a === q[4] ? '' : ' n'}">${a === q[4] ? 'ถูกต้อง' : 'ยังไม่ถูก'}</span> · <b>เฉลย ${L[q[4]]}</b> ${can('explain') ? esc(q[5]) : shown('explain') ? `<br><button class="linkbtn" data-go="member">คำอธิบายวิธีคิดสำหรับสมาชิก ›</button>` : ''}</div>` : ''}</article>
     <div class="nav"><button class="btn ghost" id="pprev" ${pr.cur === 0 ? 'disabled' : ''}>‹ ข้อก่อน</button>
     ${last ? `<button class="btn" id="pdone" ${done ? '' : 'disabled'}>จบ (ถูก ${right}/${n})</button>` : `<button class="btn" id="pnext">ข้อถัดไป ›</button>`}</div>`;
-  view.querySelectorAll('.opt:not([disabled])').forEach(b => b.onclick = () => {
-    const v = +b.dataset.o; pr.a[pr.cur] = v; db.prog[id] = v === q[4] ? 1 : 0; tally(q[0], v === q[4]); save(); drawPractice();
-  });
+  view.querySelectorAll('.opt:not([disabled])').forEach(b => b.onclick = () => pracAnswer(+b.dataset.o));
   $('pprev').onclick = () => { pr.cur--; drawPractice(); window.scrollTo(0, 0); };
   if ($('pnext')) $('pnext').onclick = () => { pr.cur++; drawPractice(); window.scrollTo(0, 0); };
   if ($('pdone')) $('pdone').onclick = () => history.back();
+  bindVoice();
 }
 
 /* ---------- บทความ ---------- */
@@ -479,7 +532,7 @@ function article(id) {
 
 /* ---------- คลิป (เปิดในแอป YouTube/เบราว์เซอร์ ไม่ฝังในแอป) ---------- */
 function vidCard(v) {
-  const body = `<img src="${TC.thumb(v.youtubeId)}" alt="" loading="lazy" width="320" height="180"><span><b>${esc(v.title)}</b>${v.premium ? ' ' + lockPill : ''}${v.description ? `<br><span class="small">${esc(v.description)}</span>` : ''}</span>`;
+  const body = `<img src="${TC.thumb(v.youtubeId)}" alt="" loading="lazy" width="320" height="180"><span><b>${esc(v.title)}</b>${locked(v) ? ' ' + lockPill : ''}${v.description ? `<br><span class="small">${esc(v.description)}</span>` : ''}</span>`;
   return locked(v) ? `<button class="vid" data-go="member">${body}</button>`
     : `<a class="vid" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.youtubeId)}">${body}</a>`;
 }
@@ -511,7 +564,8 @@ function hist() {
 /* ---------- กราฟพัฒนาการ (สมาชิก) ---------- */
 function progress() {
   setTop('พัฒนาการรายวิชา', true);
-  if (!isMember()) {
+  if (!shown('progress')) { go('home', true); return; }
+  if (!can('progress')) {
     view.innerHTML = `<div class="card hero"><h2 style="margin-top:0">กราฟพัฒนาการรายวิชา ${lockPill}</h2>
       <p class="mute">ดูว่าแต่ละวิชาตอบถูกกี่เปอร์เซ็นต์ ดีขึ้นแค่ไหนในแต่ละวัน ทำไปแล้วกี่ข้อจากคลัง และคะแนนข้อสอบย้อนหลัง</p>
       <button class="btn" data-go="member">ปลดล็อกด้วยการสมัครสมาชิก</button></div>`;
@@ -561,6 +615,7 @@ function about() {
     <p>ข้อสอบและคะแนนทำงานในเครื่อง ไม่มีบัญชีผู้ใช้ คำตอบและประวัติคะแนนเก็บไว้ในเครื่องนี้เท่านั้น ผู้พัฒนาไม่ได้รับข้อมูลเหล่านี้ ลบได้ที่หน้าประวัติคะแนน หรือลบข้อมูลแอปในการตั้งค่าของโทรศัพท์</p>
     <p><b>เนื้อหาใหม่:</b> แอปดาวน์โหลดข้อสอบ บทความ และรายการคลิปใหม่จาก Google Firebase และภาพตัวอย่างคลิปจาก YouTube ผู้ให้บริการเหล่านี้จะเห็นที่อยู่ IP ของเครื่องตามปกติของการใช้อินเทอร์เน็ต แอปไม่ได้ส่งคำตอบหรือคะแนนออกไป</p>
     <p><b>โฆษณา:</b> ผู้ใช้ทั่วไปจะเห็นโฆษณาจาก Google AdMob ซึ่งอาจใช้ตัวระบุอุปกรณ์สำหรับโฆษณา ที่อยู่ IP และข้อมูลการใช้งานเพื่อแสดงและวัดผลโฆษณา ตามความยินยอมที่คุณเลือก ไม่มีโฆษณาระหว่างทำข้อสอบจับเวลา</p>
+    <p><b>อ่านออกเสียงและตอบด้วยเสียง:</b> ใช้เสียงอ่านของเครื่องหรือเบราว์เซอร์ เมื่อแตะ 🎤 หรือเปิดโหมดฟังและพูด แอปจะขอใช้ไมโครโฟน เสียงพูดจะถูกส่งให้บริการรู้จำเสียงของเครื่องหรือเบราว์เซอร์ (เช่น Google) แปลงเป็นข้อความ แอปไม่ได้บันทึกเสียงและไม่ได้ส่งเสียงหรือข้อความนั้นมาที่ผู้พัฒนา</p>
     <p><b>สมาชิก:</b> การชำระเงินทำผ่าน Google Play หรือ App Store ผู้พัฒนาไม่ได้รับข้อมูลบัตรหรือการชำระเงินของคุณ</p>
     ${Ads.privacyRequired() ? '<button class="btn ghost" id="adprivacy">ตั้งค่าความเป็นส่วนตัวของโฆษณา</button>' : ''}
     <p class="small">อ่านฉบับเต็ม: <a href="https://idevapp.me/tiwphakko/privacy">นโยบายความเป็นส่วนตัว</a> · <a href="#terms">เงื่อนไขการใช้และการสมัครสมาชิก</a></p></div>
@@ -601,6 +656,7 @@ function bindPromo() {
 }
 function member() {
   setTop('สมาชิก', true);
+  if (!paidOn() && !Member.isActive()) { go('home', true); return; }   // ระบบสมาชิกปิดอยู่: ทุกอย่างฟรี
   const st = Member.state(), store = Member.enabled(), plans = Member.plans(), trial = Member.trialDays();
   const plat = (window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios') ? 'Apple ID' : 'บัญชี Google Play';
   const num = t => { const m = String(t).replace(/,/g, '').match(/\d+(\.\d+)?/); return m ? +m[0] : 0; };
@@ -686,9 +742,153 @@ function terms() {
 Member.onChange((st, changed) => {
   const name = routeName();
   if (name === 'member' || name === 'home' || name === '' || (changed && name !== 'quiz' && name !== 'practice')) render();
-  else Ads.banner(name !== 'quiz' && !isMember());
+  else Ads.banner(name !== 'quiz' && adsOn());
 });
 view.addEventListener('click', e => { if (e.target.id === 'adprivacy') Ads.showPrivacy(); });
+
+/* ---------- คอร์สเรียนส่วนตัว: แผนรายวันจากผลสอบ ติดตามความคืบหน้าในเครื่อง ---------- */
+const DAY = 864e5;
+const dOf = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const dStr = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const thShort = s => dOf(s).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+const courseDay = c => Math.max(0, Math.min(c.plan.length - 1, Math.round((dOf(today()) - dOf(c.start)) / DAY)));
+function courseMark(task, val) {
+  const c = db.course; if (!c || !task) return;
+  const t = c.plan[task[0]] && c.plan[task[0]][task[1]];
+  if (t) { t.d = val === undefined ? true : val; save(); }
+}
+/* น้ำหนักแต่ละเรื่อง: อ่อนมากได้วันฝึกมาก (ไม่มีข้อมูล = กลาง ๆ) */
+function subjectWeights(h) {
+  const w = {};
+  SUBJ.forEach(s => {
+    if (!pool(s.id).length) return;
+    let p = null;
+    if (h && h.sc[s.id] && h.sc[s.id].of) p = h.sc[s.id].got / h.sc[s.id].of;
+    else { const ids = pool(s.id).filter(id => db.prog[id] !== undefined); if (ids.length >= 5) p = ids.filter(id => db.prog[id] === 1).length / ids.length; }
+    w[s.id] = { p, w: (p === null ? .5 : 1 - p) + .2 };
+  });
+  return w;
+}
+function topicOrder(sid, h) {
+  const st = {};
+  pool(sid).forEach(id => { const t = getQ(id)[1] || 'ทั่วไป', x = st[t] || (st[t] = { n: 0, done: 0, ok: 0, miss: 0 }); x.n++; if (db.prog[id] !== undefined) { x.done++; if (db.prog[id] === 1) x.ok++; } });
+  if (h && h.run) h.run.ids.forEach((id, n) => { const q = getQ(id); if (q[0] === sid && st[q[1] || 'ทั่วไป'] && h.run.a[n] !== q[4]) st[q[1] || 'ทั่วไป'].miss++; });
+  const score = x => (x.done ? x.ok / x.done : .45) - x.miss * .3;
+  return Object.keys(st).filter(t => st[t].n >= 3).sort((a, b) => score(st[a]) - score(st[b]));
+}
+function buildCourse(opt) {
+  const h = opt.from >= 0 ? db.history[opt.from] : null;
+  let days = 28;
+  if (opt.exam) days = Math.round((dOf(opt.exam) - dOf(today())) / DAY);
+  days = Math.max(7, Math.min(90, days || 28));
+  const per = Math.max(1, Math.min(3, +opt.per || 2));
+  const W = subjectWeights(h), sids = Object.keys(W);
+  if (!sids.length) return null;
+  const credit = {}, tCur = {}, aCur = {}, topics = {}, arts = {};
+  sids.forEach(id => { credit[id] = 0; tCur[id] = 0; aCur[id] = 0; topics[id] = topicOrder(id, h); arts[id] = articles().filter(a => a.subject === id && !locked(a)); });
+  const total = sids.reduce((a, id) => a + W[id].w, 0);
+  const firstSet = (SETS.find(x => canUse(x)) || {}).id;
+  const bigSet = shown('mock') && can('mock') ? MOCK.id : firstSet;
+  const weakest = sids.slice().sort((a, b) => W[b].w - W[a].w)[0];
+  const plan = [];
+  for (let i = 0; i < days; i++) {
+    const day = [];
+    if ((i + 1) % 7 === 0 || i === days - 1) {
+      if (bigSet) day.push({ k: 'set', id: bigSet });
+      if (shown('wrong') && can('wrong')) day.push({ k: 'wrong', sid: weakest });
+      else day.push({ k: 'prac', sid: weakest, topic: '', n: 10 });
+    } else {
+      const picked = [];
+      for (let j = 0; j < per; j++) {
+        sids.forEach(id => { credit[id] += W[id].w; });
+        const id = sids.filter(x => !picked.includes(x)).sort((a, b) => credit[b] - credit[a])[0] || sids[0];
+        credit[id] -= total; picked.push(id);
+        const tl = topics[id], topic = tl.length ? tl[tCur[id]++ % tl.length] : '';
+        day.push({ k: 'prac', sid: id, topic, n: 10 });
+      }
+      if (i % 3 === 1) { const id = picked[0], a = arts[id][aCur[id]]; if (a) { aCur[id]++; day.push({ k: 'art', id: a.id }); } }
+    }
+    plan.push(day.map(t => Object.assign(t, { d: false })));
+  }
+  return { v: 1, start: today(), exam: opt.exam || '', per, from: h ? `${h.setName || ''} ${h.total}/${h.max}` : '', created: Date.now(), plan };
+}
+function taskInfo(t) {
+  if (t.k === 'prac') return [`ฝึก${subj(t.sid).name.split('/')[0]}${t.topic ? ': ' + t.topic : ''}`, `${t.n || 10} ข้อ ตอบแล้วเห็นเฉลยทันที`];
+  if (t.k === 'art') { const a = articles().find(x => x.id === t.id); return [`อ่านบทความ: ${a ? a.title : 'บทความ'}`, 'อ่านวิธีคิด แล้วลองทำโจทย์ต่อ']; }
+  if (t.k === 'set') { const s = setById(t.id); return [`ทำข้อสอบจับเวลา: ${s ? s.name : 'ชุดข้อสอบ'}`, 'วัดผลประจำสัปดาห์ เหมือนสนามจริง']; }
+  if (t.k === 'wrong') return [`ทบทวนข้อที่เคยตอบผิด: ${subj(t.sid).name.split('/')[0]}`, 'ทำซ้ำข้อที่พลาดจนแม่น'];
+  return ['งาน', ''];
+}
+function taskRow(t, d, i, today_) {
+  const [a, b] = taskInfo(t);
+  return `<div class="task${t.d ? ' done' : ''}"><button class="ck" data-tk="${d},${i}" aria-pressed="${t.d}" aria-label="${t.d ? 'ทำแล้ว' : 'ยังไม่ได้ทำ'} แตะเพื่อเปลี่ยน">${t.d ? '✓' : ''}</button>
+    <span><b>${esc(a)}</b><br><span class="small">${esc(b)}</span></span>${today_ || !t.d ? `<button class="btn sm${t.d ? ' ghost' : ''}" data-tgo="${d},${i}">${t.d ? 'ทำอีก' : 'เริ่ม'}</button>` : ''}</div>`;
+}
+function runTask(d, i) {
+  const c = db.course, t = c && c.plan[d] && c.plan[d][i]; if (!t) return;
+  const task = [d, i];
+  if (t.k === 'prac') startPractice(t.sid, t.topic ? 'topic' : 'mix', t.topic, { n: t.n || 10, task });
+  else if (t.k === 'wrong') { if (pool(t.sid).some(id => db.prog[id] === 0)) startPractice(t.sid, 'wrong', '', { n: 10, task }); else { courseMark(task); toast('ยังไม่มีข้อที่ตอบผิดในเรื่องนี้ นับว่าผ่านแล้ว'); render(); } }
+  else if (t.k === 'art') { courseMark(task); go('article/' + encodeURIComponent(t.id)); }
+  else if (t.k === 'set') startExam(t.id, task);
+}
+function course(arg) {
+  setTop('คอร์สเรียนของฉัน', true);
+  if (!shown('course')) { go('home', true); return; }
+  if (!can('course')) {
+    view.innerHTML = `<div class="card hero"><h2 style="margin-top:0">คอร์สเรียนส่วนตัว${pillFor('course')}</h2><p class="mute">แผนฝึกรายวันจากผลสอบของคุณ เน้นเรื่องที่ยังอ่อน มีบทความ ชุดฝึก และข้อสอบจับเวลาประจำสัปดาห์ พร้อมติดตามความคืบหน้า</p>
+      <button class="btn gold" data-go="member">ปลดล็อกด้วยการสมัครสมาชิก</button></div>`;
+    return;
+  }
+  const c = db.course;
+  if (!c || String(arg).startsWith('new')) {
+    const from = String(arg).startsWith('new/') ? +String(arg).slice(4) : (db.history.length ? 0 : -1);
+    const h = db.history[from];
+    const minD = dStr(new Date(Date.now() + 7 * DAY)), maxD = dStr(new Date(Date.now() + 90 * DAY));
+    view.innerHTML = `<div class="card hero"><h2 style="margin-top:0">📅 สร้างคอร์สเรียนส่วนตัว</h2>
+      <p class="mute">แผนฝึกรายวัน เน้นเรื่องที่ยังอ่อน มีชุดฝึกตามหัวข้อ บทความ และข้อสอบจับเวลาทุก 7 วัน${h ? `<br>อิงผล: <b>${esc(h.setName || '')} ${h.total}/${h.max}</b> (${fmtDate(h.at)})` : '<br>ยังไม่มีผลสอบ แผนจะอิงสถิติการฝึก ถ้าทำชุดวัดพื้นฐานก่อนจะได้แผนที่ตรงกว่า'}</p>
+      <label class="fld">วันสอบ (ไม่ใส่ก็ได้ จะวางแผน 4 สัปดาห์)<input type="date" id="cexam" min="${minD}" max="${maxD}" value="${c && c.exam && c.exam >= minD ? c.exam : ''}"></label>
+      <label class="fld">เวลาฝึกต่อวัน<select id="cper"><option value="1">ประมาณ 15 นาที (1 ชุดฝึก)</option><option value="2" selected>ประมาณ 30 นาที (2 ชุดฝึก)</option><option value="3">ประมาณ 45 นาที (3 ชุดฝึก)</option></select></label>
+      <button class="btn" id="cmake">${c ? 'สร้างแผนใหม่ (แทนแผนเดิม)' : 'สร้างคอร์ส'}</button>
+      ${!h && SETS.some(canUse) ? `<button class="btn ghost" data-start="${esc(SETS.find(canUse).id)}">ทำชุดวัดพื้นฐานก่อน</button>` : ''}
+      ${c ? '<button class="btn ghost" data-go="course">กลับไปที่แผนเดิม</button>' : ''}</div>`;
+    $('cmake').onclick = () => {
+      const nc = buildCourse({ from, exam: $('cexam').value, per: $('cper').value });
+      if (!nc) { toast('ยังไม่มีข้อฝึกพอสำหรับสร้างแผน'); return; }
+      db.course = nc; save(); go('course', true);
+    };
+    return;
+  }
+  const di = courseDay(c), all = c.plan.flat(), done = all.filter(t => t.d).length, P = all.length ? done / all.length : 0;
+  const late = []; for (let d = 0; d < di; d++) c.plan[d].forEach((t, i) => { if (!t.d) late.push([t, d, i]); });
+  const left = c.exam ? Math.round((dOf(c.exam) - dOf(today())) / DAY) : null;
+  const tday = c.plan[di], tdone = tday.filter(t => t.d).length;
+  let h = `<div class="card score">${ringHtml(P, `<b>${Math.round(P * 100)}%</b><small>${done}/${all.length}</small>`, 'var(--ok)')}
+    <p style="margin:10px 0 0"><b>วันที่ ${di + 1} จาก ${c.plan.length}</b>${left !== null ? ` · ${left > 0 ? `อีก ${left} วันถึงวันสอบ` : left === 0 ? 'วันนี้วันสอบ สู้ ๆ' : 'ผ่านวันสอบแล้ว'}` : ''}</p>
+    ${c.from ? `<p class="small" style="margin:4px 0 0">แผนอิงผล ${esc(c.from)}</p>` : ''}</div>
+    <div class="card"><div class="qh"><h3 style="margin:0">วันนี้ (${thShort(today())}) ${tdone}/${tday.length}</h3><button class="tts mini" data-tts aria-label="อ่านออกเสียงข้อนี้">🔊</button></div>
+    ${tdone === tday.length ? '<p class="ok-line">🎉 ครบงานของวันนี้แล้ว เก่งมาก</p>' : ''}${tday.map((t, i) => taskRow(t, di, i, true)).join('')}</div>`;
+  if (late.length) h += `<div class="card"><h3 style="margin-top:0">ค้างจากวันก่อน (${late.length})</h3>${late.slice(0, 6).map(([t, d, i]) => taskRow(t, d, i)).join('')}
+    ${late.length > 6 ? `<p class="small">และอีก ${late.length - 6} งาน</p>` : ''}</div>`;
+  if (di < c.plan.length - 1) h += `<div class="card"><h3 style="margin-top:0">พรุ่งนี้</h3>${c.plan[di + 1].map(t => `<p class="small" style="margin:4px 0">• ${esc(taskInfo(t)[0])}</p>`).join('')}</div>`;
+  h += `<h2>ทั้งคอร์ส</h2><div class="card weeks">${Array.from({ length: Math.ceil(c.plan.length / 7) }, (_, w) => {
+    const ds = c.plan.slice(w * 7, w * 7 + 7), tot = ds.flat().length, dn = ds.flat().filter(t => t.d).length;
+    return `<details${w === Math.floor(di / 7) ? ' open' : ''}><summary><b>สัปดาห์ที่ ${w + 1}</b><span class="small"> ${dn}/${tot} งาน</span></summary>${ds.map((day, k) => { const d = w * 7 + k, dt = dStr(new Date(dOf(c.start).getTime() + d * DAY));
+      return `<div class="dayrow${d === di ? ' now' : ''}"><span class="dd">${thShort(dt)}</span><span>${day.map(t => `${t.d ? '✓' : '○'} ${esc(taskInfo(t)[0])}`).join('<br>')}</span></div>`; }).join('')}</details>`; }).join('')}</div>
+    <div class="row2"><button class="btn ghost" data-go="course/new">ปรับแผนใหม่</button><button class="btn ghost" id="cdel">ลบคอร์ส</button></div>`;
+  view.innerHTML = h;
+  view.querySelectorAll('[data-tk]').forEach(b => b.onclick = e => { e.stopPropagation(); const [d, i] = b.dataset.tk.split(',').map(Number); courseMark([d, i], !c.plan[d][i].d); course(''); });
+  view.querySelectorAll('[data-tgo]').forEach(b => b.onclick = e => { e.stopPropagation(); const [d, i] = b.dataset.tgo.split(',').map(Number); runTask(d, i); });
+  $('cdel').onclick = e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'แตะอีกครั้งเพื่อลบ'; return; } db.course = null; save(); go('home', true); };
+}
+function courseCard() {
+  if (!shown('course')) return '';
+  const c = db.course;
+  if (!c) return `<button class="upsell plan" data-go="course"><span class="ic">📅</span><span><b>สร้างคอร์สเรียนส่วนตัว</b><span>แผนฝึกรายวันจากจุดอ่อนของคุณ พร้อมติดตามความคืบหน้า${pillFor('course')}</span></span><i>›</i></button>`;
+  const di = courseDay(c), t = c.plan[di], dn = t.filter(x => x.d).length;
+  const next = t.find(x => !x.d);
+  return `<button class="upsell plan" data-go="course"><span class="ic">📅</span><span><b>คอร์สของฉัน · วันที่ ${di + 1}/${c.plan.length} · วันนี้ ${dn}/${t.length}</b><span>${next ? 'ถัดไป: ' + esc(taskInfo(next)[0]) : 'ครบงานวันนี้แล้ว 🎉'}</span></span><i>›</i></button>`;
+}
 
 /* ---------- อ่านออกเสียง: ปุ่ม 🔊 บนแถบด้านบนอ่านทั้งหน้า ปุ่มในการ์ดข้อสอบอ่านเฉพาะข้อนั้น ---------- */
 let ttsBtn = null;
@@ -712,14 +912,109 @@ function ttsRead(btn, el) {
   if (err) { ttsBtn = null; toast(err); }
   ttsIcons(TTS.speaking());
 }
-if (window.TTS && TTS.available()) {
-  document.documentElement.classList.add('has-tts');
-  $('ttsTop').hidden = false;
-  $('ttsTop').onclick = e => ttsRead(e.currentTarget, view);
+const ttsOK = !!(window.TTS && TTS.available());
+if (ttsOK) {
+  $('ttsTop').onclick = e => { if (!can('tts')) { go('member'); return; } ttsRead(e.currentTarget, view); };
   TTS.onChange(on => { if (!on) ttsBtn = null; ttsIcons(on); });
-  view.addEventListener('click', e => { const b = e.target.closest('[data-tts]'); if (b) { e.stopPropagation(); ttsRead(b, b.closest('.card') || view); } }, true);
+  view.addEventListener('click', e => {
+    const b = e.target.closest('[data-tts]'); if (!b) return;
+    e.stopPropagation(); if (!can('tts')) { go('member'); return; }
+    ttsRead(b, b.closest('.card') || view);
+  }, true);
 }
 
+/* ---------- ตอบด้วยเสียง: ปุ่ม 🎤 ฟังหนึ่งครั้ง · โหมดฟังและพูด อ่านโจทย์ → ฟังคำตอบ → ไปข้อถัดไปเอง ---------- */
+const sttOK = !!(window.STT && STT.available());
+const VM = { on: false, token: 0, readResult: false };
+const micHtml = () => sttOK && shown('voice') ? '<button class="micb" data-mic aria-label="ตอบด้วยเสียง">🎤</button>' : '';
+function vmBar() {
+  if (!sttOK || !shown('voice') || !ttsOK) return '';
+  return VM.on ? `<div class="vbar on" id="vbar"><span id="vstat">🎧 โหมดฟังและพูด</span><button class="btn sm ghost" id="voff">ปิด</button></div>`
+    : `<button class="vbar" id="von"><span>🎧 <b>โหมดฟังและพูด</b><br><span class="small">อ่านโจทย์ให้ฟัง แล้วพูดตอบ เช่น “ข้อ ค” แอปไปข้อถัดไปเอง${pillFor('voice')}</span></span><i>›</i></button>`;
+}
+function bindVoice() {
+  if ($('von')) $('von').onclick = () => { if (!can('voice')) { go('member'); return; } VM.on = true; redrawQ(); vmLoop(true); };
+  if ($('voff')) $('voff').onclick = () => vmOff(true);
+}
+const vmStat = t => { const e = $('vstat'); if (e) e.textContent = t; };
+function vmOff(redraw) { VM.on = false; VM.token++; try { STT.cancel(); } catch (e) {} if (window.TTS) TTS.stop(); if (redraw) redrawQ(); }
+const redrawQ = () => { const n = routeName(); if (n === 'quiz' && db.run && !db.run.done) drawQuestion(); else if (n === 'practice' && pr) drawPractice(); };
+function vmCtx() {
+  const n = routeName();
+  if (n === 'quiz' && db.run && !db.run.done) { const r = db.run; return { kind: 'quiz', q: getQ(r.ids[r.cur]), p: r.cur, n: r.ids.length, ans: r.a[r.cur] }; }
+  if (n === 'practice' && pr) return { kind: 'prac', q: getQ(pr.ids[pr.cur]), p: pr.cur, n: pr.ids.length, ans: pr.a[pr.cur] };
+  return null;
+}
+function vmMove(d) {
+  const c = vmCtx(); if (!c) return;
+  const to = c.p + d; if (to < 0 || to >= c.n) return;
+  if (c.kind === 'quiz') { db.run.cur = to; save(); drawQuestion(); } else { pr.cur = to; drawPractice(); }
+  window.scrollTo(0, 0);
+}
+const cardText = () => TTS.textOf(view.querySelector('article.card'));
+/* ใช้คำตอบที่ฟังได้กับข้อปัจจุบัน คืนข้อความที่จะพูดตอบ */
+function applyVoice(c, a) {
+  if (c.kind === 'quiz') { db.run.a[c.p] = a.pick; save(); drawQuestion(); return 'เลือก ' + L[a.pick]; }
+  if (c.ans !== undefined) return 'ข้อนี้ตอบไปแล้ว';
+  pracAnswer(a.pick);
+  const ok = a.pick === c.q[4];
+  return (ok ? 'ถูกต้อง' : 'ยังไม่ถูก เฉลยคือ ' + L[c.q[4]]) + (can('explain') && c.q[5] ? ' ' + c.q[5] : '');
+}
+async function vmLoop(read) {
+  const tok = ++VM.token, alive = () => VM.on && tok === VM.token;
+  let miss = 0;
+  const giveUp = async msg => { await TTS.say(msg); if (alive()) { vmOff(true); toast('ปิดโหมดฟังและพูดแล้ว แตะเพื่อเปิดใหม่ได้'); } };
+  while (alive()) {
+    const c = vmCtx(); if (!c) { vmOff(); return; }
+    if (read) { vmStat('🔊 กำลังอ่านข้อ ' + (c.p + 1)); const err = await TTS.say(cardText()); if (err) { toast(err); vmOff(true); return; } read = false; if (!alive()) return; }
+    vmStat('🎤 กำลังฟัง… พูด ก ข ค ง · “ข้าม” · “อ่านอีกครั้ง” · “หยุด”');
+    const r = await STT.listen('th-TH');
+    if (!alive()) return;
+    const c2 = vmCtx(); if (!c2 || c2.p !== c.p) { read = true; continue; }   // ผู้ใช้กดเปลี่ยนข้อเอง
+    if (r.error) {
+      if (r.error === 'cancelled') return;
+      if (r.error !== 'nomatch') { toast(STT.message(r.error)); vmOff(true); return; }
+      if (++miss >= 3) { await giveUp('ไม่ได้ยินเสียง ขอปิดโหมดฟังและพูดก่อนนะ'); return; }
+      await TTS.say('ไม่ได้ยินเสียง พูดอีกครั้ง'); continue;
+    }
+    const a = STT.parse(r.texts, c.q[3]);
+    if (!a) { if (++miss >= 3) { await giveUp('ยังฟังไม่ชัด ขอปิดโหมดฟังและพูดก่อนนะ'); return; } await TTS.say('ฟังไม่ชัด ลองพูดว่า ข้อ ก ข ค หรือ ง'); continue; }
+    miss = 0;
+    if (a.cmd === 'stop') { vmOff(true); TTS.speak('ปิดโหมดฟังและพูดแล้ว'); return; }
+    if (a.cmd === 'repeat') { read = true; continue; }
+    if (a.cmd === 'prev') { if (c.p > 0) vmMove(-1); read = true; continue; }
+    if (a.cmd === 'send') {
+      if (c.kind === 'quiz') { await TTS.say('ส่งคำตอบแล้ว กำลังตรวจคะแนน'); if (!alive()) return; VM.readResult = true; VM.on = false; finish(false); return; }
+      await TTS.say(`จบชุดฝึก ถูก ${Object.keys(pr.a).filter(k => pr.a[k] === getQ(pr.ids[k])[4]).length} จาก ${pr.ids.length} ข้อ`); vmOff(); history.back(); return;
+    }
+    let said = '';
+    if (a.cmd === 'next') said = c.p < c.n - 1 ? '' : 'ข้อสุดท้ายแล้ว';
+    else { said = applyVoice(c, a); }
+    if (said) { vmStat('🔊 ' + said.slice(0, 60)); await TTS.say(said); if (!alive()) return; }
+    if (c.p < c.n - 1) { vmMove(1); read = true; continue; }
+    if (c.kind === 'quiz') { const m = c.n - Object.keys(db.run.a).length; await TTS.say(m ? `ยังไม่ได้ตอบ ${m} ข้อ พูดว่า ส่งคำตอบ เพื่อตรวจ หรือ ข้อก่อน เพื่อย้อนกลับ` : 'ตอบครบทุกข้อแล้ว พูดว่า ส่งคำตอบ เพื่อตรวจคะแนน'); }
+    else { const right = Object.keys(pr.a).filter(k => pr.a[k] === getQ(pr.ids[k])[4]).length; await TTS.say(`จบชุดฝึกแล้ว ถูก ${right} จาก ${pr.ids.length} ข้อ`); if (alive()) vmOff(true); return; }
+  }
+}
+/* ปุ่ม 🎤 ในการ์ด: ฟังหนึ่งครั้ง */
+async function micOnce(btn) {
+  if (!can('voice')) { go('member'); return; }
+  if (VM.on) return;
+  if (btn.classList.contains('on')) { STT.cancel(); return; }
+  if (window.TTS) TTS.stop();
+  const c = vmCtx(); if (!c) return;
+  btn.classList.add('on'); btn.textContent = '…'; toast('กำลังฟัง… พูด ก ข ค ง หรือ “ข้าม”');
+  const r = await STT.listen('th-TH');
+  btn.classList.remove('on'); btn.textContent = '🎤';
+  const c2 = vmCtx(); if (!c2 || c2.p !== c.p) return;
+  if (r.error) { if (r.error !== 'cancelled') toast(r.error === 'nomatch' ? 'ไม่ได้ยินเสียง ลองแตะ 🎤 แล้วพูดอีกครั้ง' : STT.message(r.error)); return; }
+  const a = STT.parse(r.texts, c.q[3]);
+  if (!a) { toast(`ได้ยินว่า “${(r.texts[0] || '').slice(0, 30)}” ลองพูดว่า ข้อ ก ข ค หรือ ง`); return; }
+  if (a.pick !== undefined) { const t = applyVoice(c, a); toast(t.slice(0, 80)); if (c.kind === 'quiz' && c.p < c.n - 1) setTimeout(() => { const c3 = vmCtx(); if (c3 && c3.p === c.p) vmMove(1); }, 700); }
+  else if (a.cmd === 'next') vmMove(1); else if (a.cmd === 'prev') vmMove(-1);
+  else if (a.cmd === 'repeat' && can('tts')) TTS.speak(cardText());
+}
+if (sttOK) view.addEventListener('click', e => { const b = e.target.closest('[data-mic]'); if (b) { e.stopPropagation(); micOnce(b); } }, true);
 /* ---------- เริ่มต้น: รอเนื้อหาในเครื่อง (ไม่เกิน 1.5 วินาที) แล้วจึงวาด จากนั้นตรวจของใหม่เบื้องหลัง ---------- */
 const refresh = () => { rebuild(); const n = routeName(); if (n !== 'quiz' && n !== 'practice') render(); };
 rebuild();

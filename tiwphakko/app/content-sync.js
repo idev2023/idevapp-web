@@ -12,6 +12,7 @@
        passages:[{id,subject,title,html}], articles:[{id,subject,title,summary,html,related_topics,order,premium}],
        videos:[{id,subject,title,youtubeId,url,description,order,premium}], sets:[{id,name,desc,minutes,question_ids,order,premium}],
        byId: Map(questionId -> question), passageById: Map }
+   สิทธิ์ฟีเจอร์: c.access = {features:{explain,mock,progress,wrong,videos,tts,voice,course: 'free'|'member'|'off'}, ads:'on'|'off'} (ไม่มีค่า = ค่าเริ่มต้นของแอป)
    โค้ดโปรโมชัน (ใช้ฟรีไม่จำกัด สร้างในหลังบ้าน): c.promos = [{h: sha256 ของโค้ด, exp: 'YYYY-MM-DD' หรือ ''}]
      await TPKContent.redeemPromo(code) -> {ok:true, exp} | {ok:false, reason:'invalid'|'expired'|'no-list'(= ต่อเน็ตไม่ได้)}  (ไม่เจอในเครื่องจะดึงรายการล่าสุดก่อน)
      TPKContent.promoActive() -> {exp} ถ้าเครื่องนี้ใช้โค้ดที่ยังใช้ได้ หรือ null (ถ้าหลังบ้านปิดโค้ด/หมดอายุ จะเป็น null หลังซิงก์)
@@ -76,6 +77,7 @@
     c.articles.forEach(a => a.html = safe(a.html));
     c.videos = c.videos.filter(v => /^[\w-]{11}$/.test(v.youtubeId));
     c.promos = Array.isArray(manifest.promos) ? manifest.promos.filter(p => p && /^[0-9a-f]{64}$/.test(p.h)) : [];
+    c.access = manifest.access && typeof manifest.access === 'object' ? manifest.access : {};
     c.byId = new Map(c.questions.map(q => [q.id, q]));
     c.passageById = new Map(c.passages.map(p => [p.id, p]));
     return c;
@@ -119,9 +121,13 @@
     const haveHash = {}; (have && have.parts || []).forEach(p => { if (ls.get('part.' + p.id) != null) haveHash[p.id] = p.hash; });
     if (have && have.version === m.version && m.parts.every(p => haveHash[p.id] === p.hash)) {
       // เนื้อหาเหมือนเดิม แต่รายการโค้ดโปรโมชันใน manifest อาจเปลี่ยน
-      if (JSON.stringify(m.promos || []) !== JSON.stringify(have.promos || [])) {
+      if (JSON.stringify([m.promos || [], m.access || {}]) !== JSON.stringify([have.promos || [], have.access || {}])) {
         await ls.set('manifest', JSON.stringify(m));
-        if (current) current.promos = Array.isArray(m.promos) ? m.promos.filter(p => p && /^[0-9a-f]{64}$/.test(p.h)) : [];
+        if (current) {
+          current.promos = Array.isArray(m.promos) ? m.promos.filter(p => p && /^[0-9a-f]{64}$/.test(p.h)) : [];
+          current.access = m.access && typeof m.access === 'object' ? m.access : {};
+          listeners.forEach(fn => { try { fn(current); } catch (e) { console.error(e); } });
+        }
       }
       return { updated: false, reason: 'same' };
     }
