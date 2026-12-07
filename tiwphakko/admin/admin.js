@@ -1,6 +1,6 @@
 /* ติวภาค ก. — ระบบหลังบ้าน (เพิ่ม/ลบ/แก้ ข้อสอบ บทอ่าน บทความ คลิป YouTube ชุดข้อสอบ แล้วกดเผยแพร่ให้แอปดึงไปใช้) */
 'use strict';
-const ADMIN_VERSION = '2.2.1';
+const ADMIN_VERSION = '2.3.1';
 const { esc, sanitize, textToHtml, md, ytId, fnv, bytes, parseCSV, toCSV } = TL;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -18,7 +18,7 @@ const DEFAULT_SUBJECTS = [
   { id: 'law', name: 'กฎหมาย/ข้าราชการที่ดี', tip: '', order: 5 }];
 
 let ST = null;                      // ที่เก็บข้อมูล (Firebase หรือโหมดทดลอง)
-let D = { subjects: [], questions: [], passages: [], articles: [], videos: [], sets: [], promos: [] };
+let D = { subjects: [], questions: [], passages: [], articles: [], videos: [], sets: [], promos: [], settings: [] };
 let META = { publishedVersion: 0, lastPublished: 0, editedAt: 0 };
 let CH = {};                        // จำนวนเอกสารย่อยของแต่ละกลุ่ม
 let TAB = 'home';
@@ -84,6 +84,7 @@ const NORM = {
     id: String(r.id || '').trim(), subject: String(r.subject || '').trim(), title: String(r.title || '').trim(), url: String(r.url || r.youtube || '').trim(),
     description: String(r.description || ''), order: num(r.order, 99), premium: bool(r.premium), status: status(r.status)
   }),
+  settings: r => ({ id: String(r.id || 'access'), membership: r.membership === 'on' ? 'on' : 'off', features: Object.assign({}, r.features || {}), ads: r.ads === 'off' ? 'off' : 'on' }),
   promos: r => ({
     id: String(r.id || '').trim(), code: String(r.code || '').trim().toUpperCase(), h: /^[0-9a-f]{64}$/.test(r.h) ? r.h : '', note: String(r.note || ''),
     exp: /^\d{4}-\d{2}-\d{2}$/.test(r.exp) ? r.exp : '', active: r.active !== false, createdAt: num(r.createdAt, 0)
@@ -140,7 +141,7 @@ function chunkify(items) {
 async function loadAll() {
   const docs = await ST.list(ADMIN);
   const groups = {};
-  D = { subjects: [], questions: [], passages: [], articles: [], videos: [], sets: [], promos: [] }; CH = {};
+  D = { subjects: [], questions: [], passages: [], articles: [], videos: [], sets: [], promos: [], settings: [] }; CH = {};
   Object.entries(docs).forEach(([id, json]) => {
     if (id === 'meta') { try { META = Object.assign(META, JSON.parse(json)); } catch (e) {} return; }
     const m = id.match(/^(.+)-(\d+)$/); if (!m || json == null) return;
@@ -221,8 +222,9 @@ function buildContent(version) {
   const counts = { questions: Q.length, premiumQuestions: Q.filter(q => q.premium).length, passages: P.length, articles: A.length, videos: V.length, sets: S.length };
   subjects.forEach(s => s.count = Q.filter(q => q.subject === s.id).length);
   const promos = (D.promos || []).filter(p => p.active && p.h).map(p => ({ h: p.h, exp: p.exp || '' }));
+  const access = accessOf();
   const manifest = {
-    schema: 'tiwphakko-content/v1', version, publishedAt: new Date().toISOString(), subjects, counts, promos,
+    schema: 'tiwphakko-content/v1', version, publishedAt: new Date().toISOString(), subjects, counts, promos, access,
     parts: Object.keys(parts).map(id => ({ id, kind: parts[id].kind, count: parts[id].items.length, hash: fnv(json[id]) }))
   };
   return { manifest, json, warn, counts };
@@ -231,7 +233,7 @@ function buildContent(version) {
 /* ---------- เมนูข้าง ---------- */
 const TABS = [
   ['home', 'หน้าแรก', '🏠'], ['questions', 'ข้อสอบ', '📝'], ['articles', 'บทความ', '📖'], ['videos', 'คลิป YouTube', '▶️'], ['sets', 'ชุดข้อสอบ', '⏱️'],
-  ['gen', 'สร้างอัตโนมัติ (Gen)', '🪄'], ['promos', 'โค้ดโปรโมชัน', '🎟️'],
+  ['gen', 'สร้างอัตโนมัติ (Gen)', '🪄'], ['promos', 'โค้ดโปรโมชัน', '🎟️'], ['access', 'ฟรี / สมาชิก', '💎'],
   ['-', 'เพิ่มเติม'], ['passages', 'บทอ่าน', '📄'], ['subjects', 'หมวดวิชา', '🗂️'], ['io', 'นำเข้า / สำรอง', '📥'], ['settings', 'ตั้งค่า', '⚙️']];
 const pending = () => META.editedAt > META.lastPublished;
 function drawWho() {
@@ -250,7 +252,7 @@ $('#side').addEventListener('click', e => { const b = e.target.closest('[data-ta
 function go(tab, f) { TAB = tab; UI.sel.clear(); if (f) UI.f[tab] = Object.assign({}, f); render(); window.scrollTo(0, 0); }
 function render() {
   drawTabs();
-  ({ home: viewHome, io: viewIO, publish: viewPublish, settings: viewSettings, gen: viewGen, promos: viewPromos }[TAB] || viewList)(TAB);
+  ({ home: viewHome, io: viewIO, publish: viewPublish, settings: viewSettings, gen: viewGen, promos: viewPromos, access: viewAccess }[TAB] || viewList)(TAB);
 }
 const head = (title, sub, action) => `<header class="ph"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${action || ''}</header>`;
 
@@ -878,7 +880,7 @@ function editSet(id, preset) {
 /* ---------- นำเข้า/ส่งออก ---------- */
 const CSV_COLS = ['id', 'subject', 'topic', 'difficulty', 'question', 'choice_a', 'choice_b', 'choice_c', 'choice_d', 'answer', 'explanation', 'passage_id', 'tags', 'source', 'premium', 'status', 'question_html', 'origin'];
 function parseFile(name, text) {
-  const out = { name, items: { subjects: [], questions: [], passages: [], articles: [], videos: [], sets: [], promos: [] }, errors: [], type: '' };
+  const out = { name, items: { subjects: [], questions: [], passages: [], articles: [], videos: [], sets: [], promos: [], settings: [] }, errors: [], type: '' };
   const push = (kind, raw, where) => {
     const x = NORM[kind](raw);
     if (kind === 'questions' && !x.id) x.id = '';
@@ -945,7 +947,7 @@ function planImport(files, mode) {
   });
   return plan;
 }
-const KNAME = { subjects: 'หมวดเรื่อง', questions: 'ข้อสอบ', passages: 'บทอ่าน', articles: 'บทความ', videos: 'คลิป', sets: 'ชุดข้อสอบ', promos: 'โค้ดโปรโมชัน' };
+const KNAME = { subjects: 'หมวดเรื่อง', questions: 'ข้อสอบ', passages: 'บทอ่าน', articles: 'บทความ', videos: 'คลิป', sets: 'ชุดข้อสอบ', promos: 'โค้ดโปรโมชัน', settings: 'ตั้งค่าฟรี/สมาชิก' };
 function viewIO() {
   const subjOpts = D.subjects.slice().sort(byOrder).map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
   $('#main').innerHTML = head('นำเข้า / สำรองข้อมูล', 'เพิ่มข้อสอบทีละมาก ๆ จากไฟล์ และเก็บไฟล์สำรองไว้กันข้อมูลหาย') + `<div class="cols"><section class="card"><h2>📥 นำเข้าจากไฟล์</h2>
