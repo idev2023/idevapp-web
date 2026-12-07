@@ -1,12 +1,16 @@
 /* ติวภาค ก. — ระบบหลังบ้าน (เพิ่ม/ลบ/แก้ ข้อสอบ บทอ่าน บทความ คลิป YouTube ชุดข้อสอบ แล้วกดเผยแพร่ให้แอปดึงไปใช้) */
 'use strict';
-const ADMIN_VERSION = '2.1.0';
+const ADMIN_VERSION = '2.2.0';
 const { esc, sanitize, textToHtml, md, ytId, fnv, bytes, parseCSV, toCSV } = TL;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const CHUNK = 700000;               // ไบต์ต่อเอกสาร Firestore (ขีดจำกัดจริง 1 MB)
 const ADMIN = 'admin_data', PUB = 'public_data';
 const LETTERS = ['ก', 'ข', 'ค', 'ง'];
+// ที่มาของข้อสอบ: ข้อเดิมในคลังแต่งโดย AI ทั้งหมด จึงตั้งค่าเริ่มต้นเป็น ai
+const ORIGINS = { ai: ['🤖', 'แต่งโดย AI'], formula: ['🧮', 'สร้างจากสูตร'], human: ['✍️', 'ผู้ดูแลเพิ่มเอง'], real: ['📝', 'ข้อสอบจริง (จากความจำ)'] };
+const originOf = r => ORIGINS[r.origin] ? r.origin : /^Gen \(สูตร\)/.test(r.source || '') ? 'formula' : 'ai';
+const originPill = o => `<span class="pill org-${o}" title="ที่มาของข้อสอบ">${ORIGINS[o][0]} ${ORIGINS[o][1]}</span>`;
 const DIFF = [['easy', 'ง่าย'], ['medium', 'ปานกลาง'], ['hard', 'ยาก']];
 const DEFAULT_SUBJECTS = [
   { id: 'math', name: 'คณิต/ตัวเลข', tip: '', order: 1 }, { id: 'logic', name: 'เหตุผล', tip: '', order: 2 },
@@ -14,7 +18,7 @@ const DEFAULT_SUBJECTS = [
   { id: 'law', name: 'กฎหมาย/ข้าราชการที่ดี', tip: '', order: 5 }];
 
 let ST = null;                      // ที่เก็บข้อมูล (Firebase หรือโหมดทดลอง)
-let D = { subjects: [], questions: [], passages: [], articles: [], videos: [], sets: [] };
+let D = { subjects: [], questions: [], passages: [], articles: [], videos: [], sets: [], promos: [] };
 let META = { publishedVersion: 0, lastPublished: 0, editedAt: 0 };
 let CH = {};                        // จำนวนเอกสารย่อยของแต่ละกลุ่ม
 let TAB = 'home';
@@ -67,7 +71,7 @@ const NORM = {
       question: String(r.question || ''), question_html: String(r.question_html || ''),
       choices: [0, 1, 2, 3].map(i => String(ch[i] == null ? '' : ch[i]).trim()), answer: parseAns(r.answer),
       explanation: String(r.explanation || ''), passage_id: String(r.passage_id || '').trim(), tags: arr(r.tags),
-      source: String(r.source || ''), premium: bool(r.premium), status: status(r.status)
+      source: String(r.source || ''), origin: originOf(r), premium: bool(r.premium), status: status(r.status)
     };
   },
   passages: r => ({ id: String(r.id || '').trim(), subject: String(r.subject || '').trim(), title: String(r.title || ''), text: String(r.text || '') }),
@@ -79,6 +83,10 @@ const NORM = {
   videos: r => ({
     id: String(r.id || '').trim(), subject: String(r.subject || '').trim(), title: String(r.title || '').trim(), url: String(r.url || r.youtube || '').trim(),
     description: String(r.description || ''), order: num(r.order, 99), premium: bool(r.premium), status: status(r.status)
+  }),
+  promos: r => ({
+    id: String(r.id || '').trim(), code: String(r.code || '').trim().toUpperCase(), h: /^[0-9a-f]{64}$/.test(r.h) ? r.h : '', note: String(r.note || ''),
+    exp: /^\d{4}-\d{2}-\d{2}$/.test(r.exp) ? r.exp : '', active: r.active !== false, createdAt: num(r.createdAt, 0)
   }),
   sets: r => ({
     id: String(r.id || '').trim(), name: String(r.name || '').trim(), desc: String(r.desc || ''), minutes: num(r.minutes, 60),
@@ -132,7 +140,7 @@ function chunkify(items) {
 async function loadAll() {
   const docs = await ST.list(ADMIN);
   const groups = {};
-  D = { subjects: [], questions: [], passages: [], articles: [], videos: [], sets: [] }; CH = {};
+  D = { subjects: [], questions: [], passages: [], articles: [], videos: [], sets: [], promos: [] }; CH = {};
   Object.entries(docs).forEach(([id, json]) => {
     if (id === 'meta') { try { META = Object.assign(META, JSON.parse(json)); } catch (e) {} return; }
     const m = id.match(/^(.+)-(\d+)$/); if (!m || json == null) return;
@@ -143,6 +151,7 @@ async function loadAll() {
     const k = kindOf(g); if (!D[k]) return;
     parts.forEach(p => { try { D[k].push(...JSON.parse(p)); } catch (e) { console.warn('อ่านไม่ได้', g, e); } });
   });
+  D.questions.forEach(q => { q.origin = originOf(q); });
   if (!D.subjects.length) { D.subjects = DEFAULT_SUBJECTS.map(s => Object.assign({}, s)); await saveGroups(['subjects']); }
 }
 async function saveGroups(groups) {
@@ -185,7 +194,7 @@ function buildContent(version) {
     return {
       id: q.id, subject: q.subject, topic: q.topic, difficulty: q.difficulty,
       html: q.question_html.trim() ? sanitize(q.question_html) : textToHtml(q.question),
-      choices: q.choices, answer: q.answer, explanation: q.explanation, passage: p, premium: !!q.premium
+      choices: q.choices, answer: q.answer, explanation: q.explanation, passage: p, premium: !!q.premium, origin: q.origin
     };
   });
   const P = D.passages.filter(p => used.has(p.id)).map(p => ({ id: p.id, subject: p.subject, title: p.title, html: textToHtml(p.text) }));
@@ -211,8 +220,9 @@ function buildContent(version) {
   const json = {}; Object.entries(parts).forEach(([id, p]) => json[id] = JSON.stringify(p));
   const counts = { questions: Q.length, premiumQuestions: Q.filter(q => q.premium).length, passages: P.length, articles: A.length, videos: V.length, sets: S.length };
   subjects.forEach(s => s.count = Q.filter(q => q.subject === s.id).length);
+  const promos = (D.promos || []).filter(p => p.active && p.h).map(p => ({ h: p.h, exp: p.exp || '' }));
   const manifest = {
-    schema: 'tiwphakko-content/v1', version, publishedAt: new Date().toISOString(), subjects, counts,
+    schema: 'tiwphakko-content/v1', version, publishedAt: new Date().toISOString(), subjects, counts, promos,
     parts: Object.keys(parts).map(id => ({ id, kind: parts[id].kind, count: parts[id].items.length, hash: fnv(json[id]) }))
   };
   return { manifest, json, warn, counts };
@@ -221,6 +231,7 @@ function buildContent(version) {
 /* ---------- เมนูข้าง ---------- */
 const TABS = [
   ['home', 'หน้าแรก', '🏠'], ['questions', 'ข้อสอบ', '📝'], ['articles', 'บทความ', '📖'], ['videos', 'คลิป YouTube', '▶️'], ['sets', 'ชุดข้อสอบ', '⏱️'],
+  ['gen', 'สร้างอัตโนมัติ (Gen)', '🪄'], ['promos', 'โค้ดโปรโมชัน', '🎟️'],
   ['-', 'เพิ่มเติม'], ['passages', 'บทอ่าน', '📄'], ['subjects', 'หมวดวิชา', '🗂️'], ['io', 'นำเข้า / สำรอง', '📥'], ['settings', 'ตั้งค่า', '⚙️']];
 const pending = () => META.editedAt > META.lastPublished;
 function drawWho() {
@@ -239,7 +250,7 @@ $('#side').addEventListener('click', e => { const b = e.target.closest('[data-ta
 function go(tab, f) { TAB = tab; UI.sel.clear(); if (f) UI.f[tab] = Object.assign({}, f); render(); window.scrollTo(0, 0); }
 function render() {
   drawTabs();
-  ({ home: viewHome, io: viewIO, publish: viewPublish, settings: viewSettings }[TAB] || viewList)(TAB);
+  ({ home: viewHome, io: viewIO, publish: viewPublish, settings: viewSettings, gen: viewGen, promos: viewPromos }[TAB] || viewList)(TAB);
 }
 const head = (title, sub, action) => `<header class="ph"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${action || ''}</header>`;
 
@@ -286,7 +297,7 @@ const badge = x => `${x.premium ? '<span class="pill gold">👑 สมาชิ�
 const LIST = {
   questions: { noun: 'ข้อสอบ', title: 'ข้อสอบ', sub: 'ข้อสอบพร้อมเฉลยทั้งหมด แตะข้อที่ต้องการเพื่อแก้ไข',
     row: q => `<div class="rt">${esc((q.question || q.question_html.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').slice(0, 160)) || '<span class="mute">(ไม่มีโจทย์)</span>'}</div>
-      <div class="rm"><span class="chip">${esc(subjName(q.subject))}</span>${q.topic ? `<span class="chip lite">${esc(q.topic)}</span>` : ''}<span class="mute">ตอบ ${LETTERS[q.answer] || '?'}</span>${q.passage_id ? '<span class="mute">· มีบทอ่าน</span>' : ''}<span class="id">${esc(q.id)}</span></div>`,
+      <div class="rm"><span class="chip">${esc(subjName(q.subject))}</span>${q.topic ? `<span class="chip lite">${esc(q.topic)}</span>` : ''}${originPill(q.origin)}<span class="mute">ตอบ ${LETTERS[q.answer] || '?'}</span>${q.passage_id ? '<span class="mute">· มีบทอ่าน</span>' : ''}<span class="id">${esc(q.id)}</span></div>`,
     text: q => [q.id, q.topic, q.question, q.question_html, q.explanation, q.choices.join(' '), q.tags.join(' '), q.passage_id].join(' ') },
   passages: { noun: 'บทอ่าน', title: 'บทอ่าน', sub: 'บทความยาวที่ใช้กับข้อสอบหลายข้อ เช่น อ่านแล้วตอบ 3 ข้อ (ในข้อสอบเลือก "บทอ่านที่ใช้ร่วม")',
     row: p => `<div class="rt"><b>${esc(p.title || p.id)}</b> ${esc(p.text.slice(0, 120))}</div><div class="rm"><span class="chip">${esc(subjName(p.subject))}</span><span class="mute">ใช้ใน ${D.questions.filter(q => q.passage_id === p.id).length} ข้อ</span><span class="id">${esc(p.id)}</span></div>`,
@@ -312,6 +323,7 @@ function filtered(kind) {
   if (f.topic) list = list.filter(x => x.topic === f.topic);
   if (f.status) list = list.filter(x => x.status === f.status);
   if (f.premium) list = list.filter(x => !!x.premium === (f.premium === 'yes'));
+  if (f.origin) list = list.filter(x => x.origin === f.origin);
   if (q) list = list.filter(x => LIST[kind].text(x).toLowerCase().includes(q));
   if (kind === 'subjects' || kind === 'articles' || kind === 'videos' || kind === 'sets') list.sort(byOrder);
   else { const so = new Map(D.subjects.slice().sort(byOrder).map((x, i) => [x.id, i])); list.sort((a, b) => ((so.get(a.subject) ?? 99) - (so.get(b.subject) ?? 99)) || String(a.id).localeCompare(String(b.id), 'en', { numeric: true })); }
@@ -334,6 +346,7 @@ function viewList(kind) {
     const topics = [...new Set(D.questions.filter(q => q.subject === f.subject).map(q => q.topic).filter(Boolean))];
     h += `<select data-f="topic" aria-label="หัวข้อย่อย"><option value="">ทุกหัวข้อย่อย</option>${topics.map(t => `<option ${f.topic === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   }
+  if (kind === 'questions') h += `<select data-f="origin" aria-label="ที่มา"><option value="">ทุกที่มา</option>${Object.entries(ORIGINS).map(([k, [ic, l]]) => `<option value="${k}" ${f.origin === k ? 'selected' : ''}>${ic} ${l} (${D.questions.filter(q => q.origin === k).length})</option>`).join('')}</select>`;
   if (HAS_FLAGS(kind)) h += `<select data-f="premium" aria-label="ใครเห็นได้"><option value="">ฟรี + สมาชิก</option><option value="no" ${f.premium === 'no' ? 'selected' : ''}>เฉพาะที่ฟรี</option><option value="yes" ${f.premium === 'yes' ? 'selected' : ''}>เฉพาะสมาชิก</option></select>
     <select data-f="status" aria-label="สถานะ"><option value="">แสดง + ซ่อน</option><option value="published" ${f.status === 'published' ? 'selected' : ''}>แสดงในแอป</option><option value="draft" ${f.status === 'draft' ? 'selected' : ''}>ซ่อนอยู่</option></select>`;
   h += `<span class="count">${list.length.toLocaleString()} รายการ</span></div>`;
@@ -390,6 +403,7 @@ const FIELDS = {
     ['#', 'ตัวเลือกและคำตอบ'], ['choices', '', 'choices'],
     ['#', 'เฉลยและวิธีคิด'], ['explanation', '', 'area', 'อธิบายว่าทำไมข้อนี้ถูก ผู้ใช้จะเห็นหลังตอบ'],
     ['#', 'ใครเห็นได้'], ['premium', '', 'premium'], ['status', '', 'status'],
+    ['#', 'ที่มาของข้อสอบ'], ['origin', '', 'origin'],
     ['+', 'ตั้งค่าเพิ่มเติม (ไม่กรอกก็ได้)'], ['question_html', 'โจทย์แบบมีตาราง', 'html', 'ถ้าใส่ช่องนี้ แอปจะแสดงช่องนี้แทนโจทย์ด้านบน'],
     ['difficulty', 'ระดับความยาก', 'diff'], ['tags', 'แท็ก (คั่นด้วย ,)', 'tags'], ['source', 'ที่มา', 'text'], ['id', 'รหัสข้อ', 'id']],
   passages: [['#', 'บทอ่าน'], ['subject', 'วิชา', 'subject'], ['title', 'ชื่อบทอ่าน', 'text'], ['text', 'เนื้อหาบทอ่าน', 'area', 'กด Enter 2 ครั้ง = ขึ้นย่อหน้าใหม่', 12],
@@ -408,7 +422,7 @@ const FIELDS = {
   subjects: [['#', 'หมวดวิชา'], ['name', 'ชื่อวิชา', 'text'], ['id', 'รหัสวิชา (อังกฤษตัวเล็ก เช่น math)', 'sid'], ['tip', 'เคล็ดลับการเตรียมตัว (แสดงในแอป)', 'area', '', 4], ['order', 'ลำดับ', 'number']]
 };
 const BLANK = {
-  questions: () => ({ subject: (UI.f.questions || {}).subject || D.subjects.slice().sort(byOrder)[0]?.id || '', choices: ['', '', '', ''], answer: NaN, status: 'published', difficulty: 'medium' }),
+  questions: () => ({ subject: (UI.f.questions || {}).subject || D.subjects.slice().sort(byOrder)[0]?.id || '', choices: ['', '', '', ''], answer: NaN, status: 'published', difficulty: 'medium', origin: 'human' }),
   articles: () => ({ status: 'published', order: 99 }), videos: () => ({ status: 'published', order: 99, premium: true }),
   sets: () => ({ status: 'published', minutes: 60, order: 99 }), passages: () => ({ subject: (UI.f.passages || {}).subject || '' }), subjects: () => ({ order: D.subjects.length + 1 })
 };
@@ -452,6 +466,7 @@ function fieldHtml(kind, [k, label, type, hint, rows], x, isNew) {
       <textarea id="${id}" name="${k}" rows="16" class="mono">${esc(v || '')}</textarea><div class="hint">เขียนแบบ Markdown: ## หัวข้อ · **ตัวหนา** · - รายการ · > กล่องข้อควรจำ · ดูผลทางขวา</div></div>`;
     case 'choices': return `<fieldset class="fld choices"><legend class="hint">พิมพ์ตัวเลือก 4 ข้อ แล้ว<b>แตะวงกลมหน้าข้อที่ถูก</b> (จะเป็นสีเขียว)</legend>${[0, 1, 2, 3].map(i => `<div class="choice"><label class="radio" title="ตั้งเป็นข้อที่ถูก"><input type="radio" name="answer" value="${i}" ${x.answer === i ? 'checked' : ''} aria-label="ตัวเลือก ${LETTERS[i]} เป็นคำตอบที่ถูก"><span>${LETTERS[i]}</span></label><input name="choice${i}" value="${esc((x.choices || [])[i] || '')}" placeholder="ตัวเลือก ${LETTERS[i]}" aria-label="ตัวเลือก ${LETTERS[i]}"><span class="ok-tag">✓ ข้อถูก</span></div>`).join('')}</fieldset>`;
     case 'premium': return `<fieldset class="fld opts2"><legend class="sr">สิทธิ์</legend><label class="opt2"><input type="radio" name="premium" value="0" ${!x.premium ? 'checked' : ''}><span><b>🆓 ฟรี</b><small>ทุกคนเห็น</small></span></label><label class="opt2"><input type="radio" name="premium" value="1" ${x.premium ? 'checked' : ''}><span><b>👑 เฉพาะสมาชิก</b><small>ผู้ใช้ฟรีเห็นแต่ถูกล็อก</small></span></label></fieldset>`;
+    case 'origin': return `<fieldset class="fld opts2"><legend class="sr">ที่มาของข้อสอบ</legend>${Object.entries(ORIGINS).map(([k, [ic, l]]) => `<label class="opt2"><input type="radio" name="origin" value="${k}" ${(x.origin || 'human') === k ? 'checked' : ''}><span><b>${ic} ${l}</b></span></label>`).join('')}</fieldset>`;
     case 'status': return `<fieldset class="fld opts2"><legend class="sr">สถานะ</legend><label class="opt2"><input type="radio" name="status" value="published" ${x.status !== 'draft' ? 'checked' : ''}><span><b>👁️ แสดงในแอป</b><small>หลังกดเผยแพร่</small></span></label><label class="opt2"><input type="radio" name="status" value="draft" ${x.status === 'draft' ? 'checked' : ''}><span><b>🙈 ซ่อนไว้ก่อน</b><small>เก็บเป็นฉบับร่าง</small></span></label></fieldset>`;
     case 'youtube': return `<div class="fld">${lab}<input id="${id}" name="url" value="${esc(v || '')}" placeholder="https://www.youtube.com/watch?v=… หรือ https://youtu.be/…"><div class="hint">คัดลอกลิงก์จากปุ่ม "แชร์" ใน YouTube มาวางได้เลย (รองรับ Shorts)</div></div>`;
     case 'qids': return `<div class="fld">${lab}<textarea id="${id}" name="question_ids" rows="6" class="mono" placeholder="ใส่รหัสข้อสอบ บรรทัดละ 1 รหัส หรือคั่นด้วย ,">${esc((v || []).join('\n'))}</textarea>
@@ -699,6 +714,7 @@ function openBulk() {
       <div class="fld sm"><label for="bk_s">วิชา</label><select id="bk_s">${subjOpts}</select></div>
       <div class="fld sm"><label for="bk_t">หัวข้อย่อย</label><input id="bk_t" list="bk_tl" placeholder="เช่น อนุกรม"><datalist id="bk_tl"></datalist></div>
       <fieldset class="fld opts2"><legend class="sr">สิทธิ์</legend><label class="opt2"><input type="radio" name="bk_p" value="0" checked><span><b>🆓 ฟรี</b></span></label><label class="opt2"><input type="radio" name="bk_p" value="1"><span><b>👑 เฉพาะสมาชิก</b></span></label></fieldset>
+      <fieldset class="fld opts2"><legend class="sr">ที่มา</legend><label class="opt2"><input type="radio" name="bk_o" value="human" checked><span><b>✍️ ผู้ดูแลเพิ่มเอง</b></span></label><label class="opt2"><input type="radio" name="bk_o" value="real"><span><b>📝 ข้อสอบจริง (จากความจำ)</b></span></label><label class="opt2"><input type="radio" name="bk_o" value="ai"><span><b>🤖 แต่งโดย AI</b></span></label></fieldset>
       <h3 class="fsec">2 · วางข้อสอบ</h3>
       <div class="fld"><textarea id="bk_txt" rows="16" placeholder="คัดลอกข้อสอบจาก Word, Google Docs, LINE หรือเว็บ มาวางที่นี่ได้เลย"></textarea>
       <div class="hint">รูปแบบที่อ่านได้: เลขข้อ (1. หรือ ข้อ 1) · ตัวเลือก ก. ข. ค. ง. (บรรทัดละข้อหรือบรรทัดเดียวกันก็ได้) · บรรทัด <b>ตอบ ข</b> หรือใส่ <b>*</b> หลังข้อที่ถูก · บรรทัด <b>อธิบาย:</b> หรือ <b>เฉลย:</b> สำหรับวิธีคิด</div>
@@ -728,7 +744,7 @@ function openBulk() {
     if (b.id === 'bk_go') {
       e.preventDefault();
       const subject = $('#bk_s').value, topic = $('#bk_t').value.trim(), premium = $('input[name=bk_p]:checked').value === '1', now = Date.now();
-      const add = parsed.filter(p => !p.err.length).map(p => { const x = NORM.questions({ subject, topic, question: p.question, choices: p.choices, answer: p.answer, explanation: p.explanation, premium, status: 'published', source: 'วางหลายข้อ' }); x.updatedAt = now; return x; });
+      const add = parsed.filter(p => !p.err.length).map(p => { const x = NORM.questions({ subject, topic, question: p.question, choices: p.choices, answer: p.answer, explanation: p.explanation, premium, status: 'published', source: 'วางหลายข้อ', origin: $('input[name=bk_o]:checked').value }); x.updatedAt = now; return x; });
       add.forEach(x => { x.id = autoId('questions', x); D.questions.push(x); });
       try { await busy('กำลังบันทึก…', () => saveGroups(['questions-' + subject])); }
       catch (err) { const ids = new Set(add.map(x => x.id)); D.questions = D.questions.filter(q => !ids.has(q.id)); return; }
@@ -860,9 +876,9 @@ function editSet(id, preset) {
 }
 
 /* ---------- นำเข้า/ส่งออก ---------- */
-const CSV_COLS = ['id', 'subject', 'topic', 'difficulty', 'question', 'choice_a', 'choice_b', 'choice_c', 'choice_d', 'answer', 'explanation', 'passage_id', 'tags', 'source', 'premium', 'status', 'question_html'];
+const CSV_COLS = ['id', 'subject', 'topic', 'difficulty', 'question', 'choice_a', 'choice_b', 'choice_c', 'choice_d', 'answer', 'explanation', 'passage_id', 'tags', 'source', 'premium', 'status', 'question_html', 'origin'];
 function parseFile(name, text) {
-  const out = { name, items: { subjects: [], questions: [], passages: [], articles: [], videos: [], sets: [] }, errors: [], type: '' };
+  const out = { name, items: { subjects: [], questions: [], passages: [], articles: [], videos: [], sets: [], promos: [] }, errors: [], type: '' };
   const push = (kind, raw, where) => {
     const x = NORM[kind](raw);
     if (kind === 'questions' && !x.id) x.id = '';
@@ -929,7 +945,7 @@ function planImport(files, mode) {
   });
   return plan;
 }
-const KNAME = { subjects: 'หมวดเรื่อง', questions: 'ข้อสอบ', passages: 'บทอ่าน', articles: 'บทความ', videos: 'คลิป', sets: 'ชุดข้อสอบ' };
+const KNAME = { subjects: 'หมวดเรื่อง', questions: 'ข้อสอบ', passages: 'บทอ่าน', articles: 'บทความ', videos: 'คลิป', sets: 'ชุดข้อสอบ', promos: 'โค้ดโปรโมชัน' };
 function viewIO() {
   const subjOpts = D.subjects.slice().sort(byOrder).map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
   $('#main').innerHTML = head('นำเข้า / สำรองข้อมูล', 'เพิ่มข้อสอบทีละมาก ๆ จากไฟล์ และเก็บไฟล์สำรองไว้กันข้อมูลหาย') + `<div class="cols"><section class="card"><h2>📥 นำเข้าจากไฟล์</h2>
