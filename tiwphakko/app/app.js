@@ -49,7 +49,7 @@ function rebuild() {
       if (!x || !x.id || !Array.isArray(x.choices)) return;
       const p = x.passage && C.passageById && C.passageById.get(x.passage);
       const html = (p ? `<div class="box">${p.title ? `<b>${esc(p.title)}</b>` : ''}${p.html}</div>` : '') + x.html;
-      QI.set(x.id, { q: [x.subject, x.topic || '', html, x.choices, +x.answer, x.explanation || ''], premium: !!x.premium });
+      QI.set(x.id, { q: [x.subject, x.topic || '', html, x.choices, +x.answer, x.explanation || '', x.origin || 'ai'], premium: !!x.premium });
       add({ id: x.subject, name: x.subject, tip: '' });
     });
     [...(C.sets || [])].sort(byOrder).forEach(s => {
@@ -63,6 +63,9 @@ function rebuild() {
   }
 }
 const getQ = id => (QI.get(id) || MISSING).q;
+/* ที่มาของข้อสอบ (ฟิลด์ origin จากหลังบ้าน ไม่มีค่า = แต่งโดย AI) */
+const ORIGIN = { ai: '🤖 แต่งโดย AI', formula: '🧮 สร้างจากสูตร', human: '✍️ ผู้ดูแลเพิ่มเอง', real: '📝 ข้อสอบจริง (จากความจำ)' };
+const originTag = q => { if (!q[3].length) return ''; const o = ORIGIN[q[6]] ? q[6] : 'ai'; return `<div class="orig o-${o}">${ORIGIN[o]}</div>`; };
 /* ข้อสอบเสมือนจริง (สมาชิก): 100 ข้อ 3 ชั่วโมง ตามโครงสร้างภาค ก. สุ่มใหม่ทุกครั้ง */
 const MOCK = { id: 'mock', name: 'ข้อสอบเสมือนจริง 100 ข้อ', desc: 'คิดวิเคราะห์ 50 ข้อ (คณิต 17 เหตุผล 16 ไทย 17) · อังกฤษ 25 ข้อ · ข้าราชการที่ดี 25 ข้อ · สุ่มใหม่ทุกครั้ง', minutes: 180, premium: true, ids: [],
   mix: { math: 17, logic: 16, thai: 17, eng: 25, law: 25 } };
@@ -287,7 +290,7 @@ function drawQuestion() {
   const answered = Object.keys(run.a).length;
   view.innerHTML = `<div class="small">ตอบแล้ว ${answered}/${n}</div><div class="meter"><i style="width:${answered / n * 100}%"></i></div>
     <article class="card"><div class="qh"><span class="no">ข้อ ${p + 1}</span><span class="tag">${esc(subj(q[0]).name)} · ${esc(q[1])}</span></div>
-    <div class="stem">${q[2]}</div>
+    ${originTag(q)}<div class="stem">${q[2]}</div>
     <div class="opts" role="group" aria-label="ตัวเลือกข้อ ${p + 1}">${q[3].map((o, oi) =>
       `<button class="opt${run.a[p] === oi ? ' sel' : ''}" data-o="${oi}" aria-pressed="${run.a[p] === oi}"><span class="bub">${L[oi]}</span><span>${esc(o)}</span></button>`).join('')}</div></article>
     <div class="nav"><button class="btn ghost" id="prev" ${p === 0 ? 'disabled' : ''}>‹ ข้อก่อน</button>
@@ -377,7 +380,7 @@ function review(idx) {
   view.innerHTML = h.run.ids.map((id, n) => {
     const q = getQ(id), a = h.run.a[n];
     return `<article class="card"><div class="qh"><span class="no">ข้อ ${n + 1}</span><span class="tag">${esc(q[0] ? subj(q[0]).name : '')}${q[1] ? ' · ' + esc(q[1]) : ''}</span></div>
-      <div class="stem">${q[2]}</div><div class="opts">${q[3].map((o, oi) =>
+      ${originTag(q)}<div class="stem">${q[2]}</div><div class="opts">${q[3].map((o, oi) =>
         `<div class="opt${a === oi ? ' sel' : ''}${oi === q[4] ? ' right' : ''}${a === oi && oi !== q[4] ? ' wrong' : ''}"><span class="bub">${L[oi]}</span><span>${esc(o)}</span></div>`).join('')}</div>
       ${q[3].length ? `<div class="exp"><span class="verdict${a === q[4] ? '' : ' n'}">${a === undefined ? 'ไม่ได้ตอบ' : a === q[4] ? 'ตอบถูก' : `ตอบผิด (คุณเลือก ${L[a]})`}</span> · <b>เฉลย ${L[q[4]]}</b> ${esc(q[5])}</div>` : ''}</article>`;
   }).join('') + `<button class="btn ghost" data-go="home">กลับหน้าแรก</button>`;
@@ -435,7 +438,7 @@ function drawPractice() {
   const right = Object.keys(pr.a).filter(k => pr.a[k] === getQ(pr.ids[k])[4]).length;
   const last = pr.cur === n - 1;
   view.innerHTML = `<div class="small">ข้อ ${pr.cur + 1}/${n} · ถูก ${right}</div><div class="meter"><i style="width:${(pr.cur + (done ? 1 : 0)) / n * 100}%"></i></div>
-    <article class="card"><div class="qh"><span class="no">ข้อ ${pr.cur + 1}</span><span class="tag">${esc(q[1])}</span></div><div class="stem">${q[2]}</div>
+    <article class="card"><div class="qh"><span class="no">ข้อ ${pr.cur + 1}</span><span class="tag">${esc(q[1])}</span></div>${originTag(q)}<div class="stem">${q[2]}</div>
     <div class="opts">${q[3].map((o, oi) => `<button class="opt${a === oi ? ' sel' : ''}${done && oi === q[4] ? ' right' : ''}${done && a === oi && oi !== q[4] ? ' wrong' : ''}" data-o="${oi}" ${done ? 'disabled' : ''}><span class="bub">${L[oi]}</span><span>${esc(o)}</span></button>`).join('')}</div>
     ${done ? `<div class="exp" role="status"><span class="verdict${a === q[4] ? '' : ' n'}">${a === q[4] ? 'ถูกต้อง' : 'ยังไม่ถูก'}</span> · <b>เฉลย ${L[q[4]]}</b> ${isMember() ? esc(q[5]) : `<br><button class="linkbtn" data-go="member">คำอธิบายวิธีคิดสำหรับสมาชิก ›</button>`}</div>` : ''}</article>
     <div class="nav"><button class="btn ghost" id="pprev" ${pr.cur === 0 ? 'disabled' : ''}>‹ ข้อก่อน</button>
@@ -552,7 +555,8 @@ function about() {
   view.innerHTML = `<div class="card"><h3 style="margin-top:0">ติวภาค ก.</h3>
     <p>แอปฝึกทำข้อสอบแนวภาค ก. สำหรับผู้เตรียมสอบความรู้ความสามารถทั่วไป มีข้อสอบ 5 เรื่อง พร้อมเฉลย คำแนะนำ บทความวิธีทำโจทย์ และคลิปติว</p>
     <p><b>ไม่ใช่แอปทางการ</b> แอปนี้ไม่ได้เป็นของ ไม่ได้รับรอง และไม่ได้เกี่ยวข้องกับสำนักงานคณะกรรมการข้าราชการพลเรือน (สำนักงาน ก.พ.) หรือหน่วยงานรัฐใด ข้อมูลการสมัครสอบและประกาศทางการ ดูได้ที่ ocsc.go.th และ job3.ocsc.go.th</p>
-    <p>ข้อสอบทุกข้อในแอปแต่งขึ้นใหม่ตามแนวข้อสอบ ไม่ใช่ข้อสอบจริงและไม่ได้คัดลอกจากหนังสือหรือติวเตอร์รายใด เกณฑ์ผ่านที่แสดงเป็นการประมาณการ</p></div>
+    <p>ข้อสอบในแอปเป็นแนวข้อสอบที่แต่งขึ้นใหม่ ไม่ใช่ข้อสอบจริงของ ก.พ. และไม่ได้คัดลอกจากหนังสือหรือติวเตอร์รายใด เว้นแต่ข้อที่ติดป้าย 📝 ข้อสอบจริง (จากความจำ) เกณฑ์ผ่านที่แสดงเป็นการประมาณการ</p>
+    <p class="small">ทุกข้อมีป้ายบอกที่มาใต้เลขข้อ: 🤖 แต่งโดย AI · 🧮 สร้างจากสูตร · ✍️ ผู้ดูแลเพิ่มเอง · 📝 ข้อสอบจริง (จากความจำ)</p></div>
     <div class="card"><h3 style="margin-top:0">ความเป็นส่วนตัว</h3>
     <p>ข้อสอบและคะแนนทำงานในเครื่อง ไม่มีบัญชีผู้ใช้ คำตอบและประวัติคะแนนเก็บไว้ในเครื่องนี้เท่านั้น ผู้พัฒนาไม่ได้รับข้อมูลเหล่านี้ ลบได้ที่หน้าประวัติคะแนน หรือลบข้อมูลแอปในการตั้งค่าของโทรศัพท์</p>
     <p><b>เนื้อหาใหม่:</b> แอปดาวน์โหลดข้อสอบ บทความ และรายการคลิปใหม่จาก Google Firebase และภาพตัวอย่างคลิปจาก YouTube ผู้ให้บริการเหล่านี้จะเห็นที่อยู่ IP ของเครื่องตามปกติของการใช้อินเทอร์เน็ต แอปไม่ได้ส่งคำตอบหรือคะแนนออกไป</p>
