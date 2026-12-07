@@ -12,6 +12,10 @@
        passages:[{id,subject,title,html}], articles:[{id,subject,title,summary,html,related_topics,order,premium}],
        videos:[{id,subject,title,youtubeId,url,description,order,premium}], sets:[{id,name,desc,minutes,question_ids,order,premium}],
        byId: Map(questionId -> question), passageById: Map }
+   โค้ดโปรโมชัน (ใช้ฟรีไม่จำกัด สร้างในหลังบ้าน): c.promos = [{h: sha256 ของโค้ด, exp: 'YYYY-MM-DD' หรือ ''}]
+     await TPKContent.redeemPromo(code) -> {ok:true, exp} | {ok:false, reason:'invalid'|'expired'|'no-list'}  (จำโค้ดไว้ในเครื่อง)
+     TPKContent.promoActive() -> {exp} ถ้าเครื่องนี้ใช้โค้ดที่ยังใช้ได้ หรือ null (ถ้าหลังบ้านปิดโค้ด/หมดอายุ จะเป็น null หลังซิงก์)
+     TPKContent.clearPromo()
    ตัวช่วย: TPKContent.toLegacySet(set, c) -> {id,name,desc,minutes,premium,q:[[subject,topic,html,choices,answer,explanation]]}
             TPKContent.thumb(youtubeId) -> ลิงก์ภาพตัวอย่างคลิป */
 (function (g) {
@@ -71,6 +75,7 @@
     c.passages.forEach(p => p.html = safe(p.html));
     c.articles.forEach(a => a.html = safe(a.html));
     c.videos = c.videos.filter(v => /^[\w-]{11}$/.test(v.youtubeId));
+    c.promos = Array.isArray(manifest.promos) ? manifest.promos.filter(p => p && /^[0-9a-f]{64}$/.test(p.h)) : [];
     c.byId = new Map(c.questions.map(q => [q.id, q]));
     c.passageById = new Map(c.passages.map(p => [p.id, p]));
     return c;
@@ -136,6 +141,38 @@
     return { updated: true, version: m.version, stored };
   }
 
+  /* โค้ดโปรโมชัน: เก็บเฉพาะ hash ในเนื้อหาที่เผยแพร่ ดูโค้ดจริงจากไฟล์ไม่ได้ */
+  const PROMO_SALT = 'tiwphakko-promo-v1:';
+  const normCode = c => String(c || '').toUpperCase().replace(/[\s-]/g, '');
+  function sha256js(str) {   // สำรองเมื่อ crypto.subtle ใช้ไม่ได้ (เช่นเปิดจาก file://)
+    const K = [], H = [], isP = n => { for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
+    for (let n = 2, i = 0; i < 64; n++) if (isP(n)) { if (i < 8) H[i] = (Math.pow(n, 1 / 2) * 4294967296) | 0; K[i++] = (Math.pow(n, 1 / 3) * 4294967296) | 0; }
+    const b = unescape(encodeURIComponent(str)), l = b.length, w = [];
+    for (let i = 0; i < l; i++) w[i >> 2] |= b.charCodeAt(i) << (24 - (i % 4) * 8);
+    w[l >> 2] |= 0x80 << (24 - (l % 4) * 8); w[(((l + 8) >> 6) << 4) + 15] = l * 8;
+    const r = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let j = 0; j < w.length; j += 16) {
+      const W = [], h = H.slice();
+      for (let i = 0; i < 64; i++) {
+        if (i < 16) W[i] = w[j + i] | 0;
+        else { const a = W[i - 15], c = W[i - 2]; W[i] = (W[i - 16] + (r(a, 7) ^ r(a, 18) ^ (a >>> 3)) + W[i - 7] + (r(c, 17) ^ r(c, 19) ^ (c >>> 10))) | 0; }
+        const t1 = (h[7] + (r(h[4], 6) ^ r(h[4], 11) ^ r(h[4], 25)) + ((h[4] & h[5]) ^ (~h[4] & h[6])) + K[i] + W[i]) | 0;
+        const t2 = ((r(h[0], 2) ^ r(h[0], 13) ^ r(h[0], 22)) + ((h[0] & h[1]) ^ (h[0] & h[2]) ^ (h[1] & h[2]))) | 0;
+        h.unshift((t1 + t2) | 0); h[4] = (h[4] + t1) | 0; h.pop();
+      }
+      for (let i = 0; i < 8; i++) H[i] = (H[i] + h[i]) | 0;
+    }
+    return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+  }
+  async function promoHash(code) {
+    const s = PROMO_SALT + normCode(code);
+    try { if (g.crypto && g.crypto.subtle) { const d = await g.crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join(''); } } catch (e) {}
+    return sha256js(s);
+  }
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const promoOk = p => p && (!p.exp || p.exp >= today());
+  const PROMO_KEY = 'tpk.promo';
+
   g.TPKContent = {
     async ready() { await readyP; if (!current) current = loadLocal(); return current; },
     get() { if (current) return current; if (loaded) return (current = loadLocal()); const sd = g.TPK_CONTENT_SEED; return sd && sd.manifest ? assemble(sd.manifest, sd.parts || {}) : null; },
@@ -152,6 +189,26 @@
       });
       return { id: set.id, name: set.name, desc: set.desc, minutes: set.minutes, premium: !!set.premium, q };
     },
+    promoHash,
+    async redeemPromo(code) {
+      if (!normCode(code)) return { ok: false, reason: 'invalid' };
+      const c = await this.ready();
+      let list = c && c.promos || [];
+      if (!list.length) { await this.sync({ force: true }); list = (current && current.promos) || []; }
+      if (!list.length) return { ok: false, reason: 'no-list' };
+      const h = await promoHash(code), p = list.find(x => x.h === h);
+      if (!p) return { ok: false, reason: 'invalid' };
+      if (!promoOk(p)) return { ok: false, reason: 'expired', exp: p.exp };
+      try { localStorage.setItem(PROMO_KEY, h); } catch (e) {}
+      return { ok: true, exp: p.exp || '' };
+    },
+    promoActive() {
+      let h = null; try { h = localStorage.getItem(PROMO_KEY); } catch (e) {}
+      if (!h) return null;
+      const c = this.get(), p = c && (c.promos || []).find(x => x.h === h);
+      return promoOk(p) ? { exp: p.exp || '' } : null;
+    },
+    clearPromo() { try { localStorage.removeItem(PROMO_KEY); } catch (e) {} },
     thumb(id, hq) { return `https://i.ytimg.com/vi/${id}/${hq ? 'hqdefault' : 'mqdefault'}.jpg`; },
     async clearCache() { await readyP; for (const k of Object.keys(mem)) await ls.del(k); current = null; }
   };
