@@ -243,7 +243,7 @@ pre{background:#f6f9fb;border:1px solid var(--line);border-radius:12px;padding:1
 /* วางหลายข้อ */
 .bulkb .fields textarea{font-size:15px;min-height:300px}
 .bkpv{display:flex;flex-direction:column;gap:10px;margin-top:10px;max-height:66vh;overflow:auto;padding-right:4px}
-.bkq{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
+.bkq{flex:none;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
 .bkq.err{border-color:#f3c0c8;background:#fffafb}
 .bkh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.bkh b{font-family:var(--hf)}
 .bks{margin-bottom:6px;line-height:1.55}
@@ -288,3 +288,18 @@ pre{background:#f6f9fb;border:1px solid var(--line);border-radius:12px;padding:1
 .picklist{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow:auto;padding-right:4px}
 .pk{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 8px 7px 10px;font-size:14px;cursor:grab}
 .pk .chip{font-size:12px;flex:none;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* v2.2 · Gen และโค้ดโปรโมชัน */
+.gtabs{max-width:720px;margin-bottom:18px}
+.bpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.bpgrid .opt2 span{height:100%}
+.frow{display:flex;gap:0 14px;flex-wrap:wrap;align-items:flex-end}.frow>.fld{flex:1 1 200px}.frow>.fld.sm{flex:0 1 150px}
+.ck{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:14.5px}.ck input{width:18px;height:18px;accent-color:var(--pri)}
+table.bpt td,table.bpt th{padding:6px 8px}table.bpt .c{text-align:center}table.bpt tr.gh th{background:#f2f6f9;font-family:var(--hf);color:var(--pri)}
+td.bad{color:var(--bad);font-weight:700}
+.bkq.off{opacity:.55}
+.bkpas{flex:none;background:var(--goldb);border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.6;max-height:220px;overflow:auto}
+.bkpas b{display:block;font-family:var(--hf);margin-bottom:4px}
+.row.promo{cursor:default;align-items:center}.row.promo .rbadges{gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#g_res .row{cursor:default;align-items:center}
+.pill.org-ai{background:#eef0ff;color:#4a4fb3}.pill.org-formula{background:#e8f6f8;color:#0e7f8c}.pill.org-human{background:#f1f5ee;color:#4a6b2f}.pill.org-real{background:var(--goldb);color:var(--gold)}
