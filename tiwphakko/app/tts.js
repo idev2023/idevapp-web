@@ -1,0 +1,111 @@
+/* อ่านออกเสียง (window.TTS)
+   Android: ใช้ TextToSpeech ของเครื่องผ่าน window.AndroidTTS (WebView ไม่มี speechSynthesis)
+   iOS / เว็บ: ใช้ speechSynthesis ของเบราว์เซอร์
+   ข้อความภาษาอังกฤษในหน้าภาษาไทย (เช่น ข้อสอบอังกฤษ) จะแยกอ่านด้วยเสียงอังกฤษ */
+(function (g) {
+  'use strict';
+  const A = g.AndroidTTS, S = g.speechSynthesis;
+  let on = false, onChange = () => {}, queue = [], voices = [];
+  const KEY = 'tpk.ttsRate';
+  const rate = () => { const r = parseFloat(localStorage.getItem(KEY)); return r >= 0.5 && r <= 2 ? r : 1; };
+
+  if (S && S.getVoices) {
+    const load = () => { try { voices = S.getVoices() || []; } catch (e) { voices = []; } };
+    load(); if ('onvoiceschanged' in S) S.onvoiceschanged = load;
+  }
+  const voiceFor = lang => voices.find(v => v.lang && v.lang.replace('_', '-').toLowerCase().startsWith(lang));
+
+  /* ตัดข้อความเป็นช่วงภาษาไทย/อังกฤษ และไม่ให้ยาวเกิน (เบราว์เซอร์บางตัวตัดเสียงกลางประโยคถ้ายาวมาก) */
+  function segments(text) {
+    const out = [];
+    const push = (t, lang) => {
+      t = t.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, ' ').replace(/\s*·\s*/g, ', ').replace(/\s+/g, ' ').replace(/^[,\s]+|[,\s]+$/g, ''); if (!t || !/[\p{L}\p{N}]/u.test(t)) return;
+      const last = out[out.length - 1];
+      if (last && last.lang === lang && last.text.length + t.length < 180) { last.text += ' ' + t; return; }
+      while (t.length > 180) {
+        let cut = t.lastIndexOf(' ', 180); if (cut < 60) cut = 180;
+        out.push({ text: t.slice(0, cut).trim(), lang }); t = t.slice(cut).trim();
+      }
+      if (t) out.push({ text: t, lang });
+    };
+    String(text).split(/\n+/).forEach(line => {
+      line = line.replace(/_{2,}/g, ' ... ');   // ช่องว่างให้เติมคำ
+      // ช่วงตัวอักษรละตินที่มีคำยาว 3 ตัวขึ้นไป อ่านเป็นอังกฤษ ที่เหลืออ่านเป็นไทย
+      const re = /[A-Za-z][A-Za-z0-9'’",.;:!?()\-–\/%$& ]*/g;
+      let i = 0, m;
+      while ((m = re.exec(line))) {
+        if (!/[A-Za-z]{3,}/.test(m[0])) continue;
+        push(line.slice(i, m.index), 'th'); push(m[0], 'en'); i = m.index + m[0].length;
+      }
+      push(line.slice(i), 'th');
+    });
+    return out;
+  }
+
+  function setOn(v) { if (on !== v) { on = v; try { onChange(on); } catch (e) {} } }
+
+  function stop() {
+    queue = [];
+    if (A) { try { A.stop(); } catch (e) {} }
+    else if (S) { try { S.cancel(); } catch (e) {} }
+    setOn(false);
+  }
+
+  function nextWeb() {
+    const s = queue.shift();
+    if (!s) { setOn(false); return; }
+    const u = new SpeechSynthesisUtterance(s.text);
+    u.lang = s.lang === 'en' ? 'en-US' : 'th-TH';
+    const v = voiceFor(s.lang); if (v) u.voice = v;
+    u.rate = rate();
+    u.onend = () => { if (on) nextWeb(); };
+    u.onerror = e => { if (on && e.error !== 'interrupted' && e.error !== 'canceled') nextWeb(); };
+    S.speak(u);
+  }
+
+  /* อ่านข้อความ คืนค่า '' ถ้าเริ่มอ่าน หรือข้อความบอกปัญหา */
+  function speak(text) {
+    stop();
+    const segs = segments(text);
+    if (!segs.length) return '';
+    if (A) {
+      let r = 'unavailable';
+      try { r = A.speak(JSON.stringify(segs), rate()); } catch (e) {}
+      if (r === 'ok' || r === 'no-en') { setOn(true); return ''; }
+      return r === 'no-th' ? 'เครื่องนี้ยังไม่มีเสียงภาษาไทย ติดตั้งเสียงได้ที่ การตั้งค่า > การเข้าถึง > เอาต์พุตการอ่านออกเสียง (Text-to-speech)'
+        : r === 'init' ? 'กำลังเตรียมเสียงอ่าน ลองแตะอีกครั้งในอีกสักครู่'
+        : 'เครื่องนี้ใช้การอ่านออกเสียงไม่ได้ ตรวจว่ามีแอป Text-to-speech (เช่น Google Speech Services)';
+    }
+    if (!S || typeof SpeechSynthesisUtterance === 'undefined') return 'เบราว์เซอร์นี้ไม่รองรับการอ่านออกเสียง';
+    queue = segs; setOn(true);
+    try { S.cancel(); } catch (e) {}
+    nextWeb();
+    return '';
+  }
+
+  /* ดึงข้อความจากหน้าจอ ข้ามปุ่มนำทาง ตารางเลขข้อ และโฆษณา */
+  const SKIP = '.tts,.orig,.nav,.grid,.btn,.linkbtn,.upsell,.meter,.ring svg,.pform,script,style,[aria-hidden=true],[data-noread]';
+  function textOf(el) {
+    if (!el) return '';
+    const c = el.cloneNode(true);
+    c.querySelectorAll(SKIP).forEach(x => x.remove());
+    c.querySelectorAll('.bub').forEach(x => { x.textContent = 'ตัวเลือก ' + x.textContent + ' '; });
+    c.querySelectorAll('.opt,.item,li,p,h2,h3,tr,div').forEach(x => x.append('\n'));
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:-9999px;top:0;width:360px;white-space:pre-wrap';
+    box.appendChild(c); document.body.appendChild(box);
+    const t = box.innerText || box.textContent || '';
+    box.remove();
+    return t;
+  }
+
+  g.__ttsEvent = ev => { if (ev === 'end' || ev === 'error') setOn(false); };   // จาก Android
+
+  g.TTS = {
+    available: () => !!A || !!(S && typeof SpeechSynthesisUtterance !== 'undefined'),
+    speak, stop, textOf, segments,
+    speaking: () => on,
+    onChange(fn) { onChange = fn || (() => {}); },
+    rate, setRate(r) { try { localStorage.setItem(KEY, String(r)); } catch (e) {} },
+  };
+})(window);
