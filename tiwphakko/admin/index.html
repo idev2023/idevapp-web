@@ -6,19 +6,25 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <title>ติวภาค ก. · ระบบหลังบ้าน</title>
+<link rel="icon" href="icon-96.png">
 <link rel="stylesheet" href="admin.css">
 </head>
 <body>
-<header class="bar">
-  <div class="brand"><b>ติวภาค ก.</b> <span>ระบบหลังบ้าน</span></div>
-  <div class="who" id="who"></div>
-</header>
-<nav class="tabs" id="tabs" hidden></nav>
-<main id="main"><p class="mute pad">กำลังเปิด…</p></main>
+<div class="shell">
+  <aside class="side" id="side" hidden>
+    <div class="logo"><img src="icon-96.png" alt=""><div><b>ติวภาค ก.</b><small>ระบบจัดการเนื้อหา</small></div></div>
+    <nav id="tabs" aria-label="เมนู"></nav>
+    <div id="pubbox"></div>
+    <div class="who" id="who"></div>
+  </aside>
+  <div class="content">
+    <main id="main"><p class="mute pad">กำลังเปิด…</p></main>
+    <footer class="foot">พัฒนาโดย IDevApp · <a href="https://idevapp.me" target="_blank" rel="noopener">idevapp.me</a> · <span id="ver"></span></footer>
+  </div>
+</div>
 <dialog id="dlg"><form method="dialog" id="dlgForm" novalidate></form></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="busy" hidden><div><span class="spin"></span><span id="busyMsg">กำลังทำงาน…</span></div></div>
-<footer class="foot">พัฒนาโดย IDevApp · <a href="https://idevapp.me" target="_blank" rel="noopener">idevapp.me</a> · <span id="ver"></span></footer>
 <script src="config.js" onerror="void 0"></script>
 <script src="lib.js"></script>
 <script src="store.js"></script>
