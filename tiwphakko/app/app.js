@@ -106,7 +106,7 @@ function go(route, replace) {
   if (location.hash === '#' + route) { render(); return; }
   if (replace) location.replace('#' + route); else location.hash = route;
 }
-window.addEventListener('hashchange', render);
+window.addEventListener('hashchange', () => { if (window.TTS) TTS.stop(); render(); });
 $('back').addEventListener('click', () => history.back());
 
 let tick = null;
@@ -289,7 +289,7 @@ function drawQuestion() {
   const q = getQ(run.ids[p]);
   const answered = Object.keys(run.a).length;
   view.innerHTML = `<div class="small">ตอบแล้ว ${answered}/${n}</div><div class="meter"><i style="width:${answered / n * 100}%"></i></div>
-    <article class="card"><div class="qh"><span class="no">ข้อ ${p + 1}</span><span class="tag">${esc(subj(q[0]).name)} · ${esc(q[1])}</span></div>
+    <article class="card"><div class="qh"><span class="no">ข้อ ${p + 1}</span><span class="tag">${esc(subj(q[0]).name)} · ${esc(q[1])}</span><button class="tts mini" data-tts aria-label="อ่านออกเสียงข้อนี้">🔊</button></div>
     ${originTag(q)}<div class="stem">${q[2]}</div>
     <div class="opts" role="group" aria-label="ตัวเลือกข้อ ${p + 1}">${q[3].map((o, oi) =>
       `<button class="opt${run.a[p] === oi ? ' sel' : ''}" data-o="${oi}" aria-pressed="${run.a[p] === oi}"><span class="bub">${L[oi]}</span><span>${esc(o)}</span></button>`).join('')}</div></article>
@@ -379,7 +379,7 @@ function review(idx) {
   setTop('เฉลย', true);
   view.innerHTML = h.run.ids.map((id, n) => {
     const q = getQ(id), a = h.run.a[n];
-    return `<article class="card"><div class="qh"><span class="no">ข้อ ${n + 1}</span><span class="tag">${esc(q[0] ? subj(q[0]).name : '')}${q[1] ? ' · ' + esc(q[1]) : ''}</span></div>
+    return `<article class="card"><div class="qh"><span class="no">ข้อ ${n + 1}</span><span class="tag">${esc(q[0] ? subj(q[0]).name : '')}${q[1] ? ' · ' + esc(q[1]) : ''}</span><button class="tts mini" data-tts aria-label="อ่านออกเสียงข้อนี้">🔊</button></div>
       ${originTag(q)}<div class="stem">${q[2]}</div><div class="opts">${q[3].map((o, oi) =>
         `<div class="opt${a === oi ? ' sel' : ''}${oi === q[4] ? ' right' : ''}${a === oi && oi !== q[4] ? ' wrong' : ''}"><span class="bub">${L[oi]}</span><span>${esc(o)}</span></div>`).join('')}</div>
       ${q[3].length ? `<div class="exp"><span class="verdict${a === q[4] ? '' : ' n'}">${a === undefined ? 'ไม่ได้ตอบ' : a === q[4] ? 'ตอบถูก' : `ตอบผิด (คุณเลือก ${L[a]})`}</span> · <b>เฉลย ${L[q[4]]}</b> ${esc(q[5])}</div>` : ''}</article>`;
@@ -438,7 +438,7 @@ function drawPractice() {
   const right = Object.keys(pr.a).filter(k => pr.a[k] === getQ(pr.ids[k])[4]).length;
   const last = pr.cur === n - 1;
   view.innerHTML = `<div class="small">ข้อ ${pr.cur + 1}/${n} · ถูก ${right}</div><div class="meter"><i style="width:${(pr.cur + (done ? 1 : 0)) / n * 100}%"></i></div>
-    <article class="card"><div class="qh"><span class="no">ข้อ ${pr.cur + 1}</span><span class="tag">${esc(q[1])}</span></div>${originTag(q)}<div class="stem">${q[2]}</div>
+    <article class="card"><div class="qh"><span class="no">ข้อ ${pr.cur + 1}</span><span class="tag">${esc(q[1])}</span><button class="tts mini" data-tts aria-label="อ่านออกเสียงข้อนี้">🔊</button></div>${originTag(q)}<div class="stem">${q[2]}</div>
     <div class="opts">${q[3].map((o, oi) => `<button class="opt${a === oi ? ' sel' : ''}${done && oi === q[4] ? ' right' : ''}${done && a === oi && oi !== q[4] ? ' wrong' : ''}" data-o="${oi}" ${done ? 'disabled' : ''}><span class="bub">${L[oi]}</span><span>${esc(o)}</span></button>`).join('')}</div>
     ${done ? `<div class="exp" role="status"><span class="verdict${a === q[4] ? '' : ' n'}">${a === q[4] ? 'ถูกต้อง' : 'ยังไม่ถูก'}</span> · <b>เฉลย ${L[q[4]]}</b> ${isMember() ? esc(q[5]) : `<br><button class="linkbtn" data-go="member">คำอธิบายวิธีคิดสำหรับสมาชิก ›</button>`}</div>` : ''}</article>
     <div class="nav"><button class="btn ghost" id="pprev" ${pr.cur === 0 ? 'disabled' : ''}>‹ ข้อก่อน</button>
@@ -689,6 +689,36 @@ Member.onChange((st, changed) => {
   else Ads.banner(name !== 'quiz' && !isMember());
 });
 view.addEventListener('click', e => { if (e.target.id === 'adprivacy') Ads.showPrivacy(); });
+
+/* ---------- อ่านออกเสียง: ปุ่ม 🔊 บนแถบด้านบนอ่านทั้งหน้า ปุ่มในการ์ดข้อสอบอ่านเฉพาะข้อนั้น ---------- */
+let ttsBtn = null;
+function toast(msg) {
+  let t = $('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 5000);
+}
+function ttsIcons(on) {
+  document.querySelectorAll('.tts').forEach(b => {
+    const act = on && b === ttsBtn;
+    b.textContent = act ? '⏹' : '🔊'; b.classList.toggle('on', act);
+    b.setAttribute('aria-label', act ? 'หยุดอ่าน' : b.id === 'ttsTop' ? 'อ่านออกเสียงหน้านี้' : 'อ่านออกเสียงข้อนี้');
+  });
+}
+function ttsRead(btn, el) {
+  if (TTS.speaking() && ttsBtn === btn) { TTS.stop(); return; }
+  ttsBtn = btn;
+  const err = TTS.speak(TTS.textOf(el));
+  if (err) { ttsBtn = null; toast(err); }
+  ttsIcons(TTS.speaking());
+}
+if (window.TTS && TTS.available()) {
+  document.documentElement.classList.add('has-tts');
+  $('ttsTop').hidden = false;
+  $('ttsTop').onclick = e => ttsRead(e.currentTarget, view);
+  TTS.onChange(on => { if (!on) ttsBtn = null; ttsIcons(on); });
+  view.addEventListener('click', e => { const b = e.target.closest('[data-tts]'); if (b) { e.stopPropagation(); ttsRead(b, b.closest('.card') || view); } }, true);
+}
 
 /* ---------- เริ่มต้น: รอเนื้อหาในเครื่อง (ไม่เกิน 1.5 วินาที) แล้วจึงวาด จากนั้นตรวจของใหม่เบื้องหลัง ---------- */
 const refresh = () => { rebuild(); const n = routeName(); if (n !== 'quiz' && n !== 'practice') render(); };
