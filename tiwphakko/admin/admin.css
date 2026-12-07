@@ -303,3 +303,22 @@ td.bad{color:var(--bad);font-weight:700}
 .row.promo{cursor:default;align-items:center}.row.promo .rbadges{gap:6px;flex-wrap:wrap;justify-content:flex-end}
 #g_res .row{cursor:default;align-items:center}
 .pill.org-ai{background:#eef0ff;color:#4a4fb3}.pill.org-formula{background:#e8f6f8;color:#0e7f8c}.pill.org-human{background:#f1f5ee;color:#4a6b2f}.pill.org-real{background:var(--goldb);color:var(--gold)}
+/* v2.3 ฟรี/สมาชิก */
+.acc{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.accrow{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff;flex-wrap:wrap}
+.aic{font-size:22px;width:30px;text-align:center}.al{flex:1;min-width:160px;display:flex;flex-direction:column}.al b{font:600 15px var(--hf)}.al small{color:var(--mute);font-size:12.5px}
+.seg3{display:flex;background:#eef3f7;border-radius:10px;padding:3px;gap:2px}
+.seg3 label{position:relative;cursor:pointer}.seg3 input{position:absolute;opacity:0}
+.seg3 span{display:block;padding:7px 11px;border-radius:8px;font:600 13px var(--hf);color:#5b7083;white-space:nowrap}
+.seg3 input:checked+.lv-free{background:var(--okb);color:var(--ok);box-shadow:var(--shadow)}
+.seg3 input:checked+.lv-member{background:var(--goldb);color:var(--gold);box-shadow:var(--shadow)}
+.seg3 input:checked+.lv-off{background:var(--badb);color:var(--bad);box-shadow:var(--shadow)}
+.seg3 input:focus-visible+span{outline:3px solid #0b63b655}
+table.list td.c,table.list th.c{text-align:center}
+
+/* v2.3.1 สวิตช์หลักระบบสมาชิก */
+.msw { border: 2px solid var(--line, #dde); }
+.msw.off { border-color: #2a9d8f; background: #effaf8; }
+.msw.on { border-color: #e0b100; background: #fffaea; }
+.msw .accrow { border: 0; }
+.cols.memoff .acc, .cols.memoff table, .cols.memoff .chip { opacity: .55; }

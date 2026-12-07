@@ -473,3 +473,84 @@ function viewPromos() {
     viewPromos(); drawTabs();
   };
 }
+
+/* ---------- ตั้งค่าฟรี / สมาชิก (ส่งไปกับ manifest.access แอปเปลี่ยนตามโดยไม่ต้องออกเวอร์ชันใหม่) ---------- */
+const ACCESS_FEATURES = [
+  ['explain', '💡', 'คำอธิบายวิธีคิดหลังตอบ', 'ผู้ใช้ฟรีเห็นแค่ว่าข้อไหนถูก'],
+  ['mock', '⏱️', 'ข้อสอบเสมือนจริง 100 ข้อ', 'สุ่มใหม่ทุกครั้งตามสัดส่วนจริง'],
+  ['progress', '📈', 'กราฟพัฒนาการรายวิชา', ''],
+  ['wrong', '🔁', 'ทบทวนข้อที่เคยตอบผิด', ''],
+  ['videos', '▶️', 'คลิปติว YouTube', 'ทั้งหมวด (คลิปรายตัวตั้งในเมนูคลิปได้)'],
+  ['tts', '🔊', 'อ่านออกเสียง', ''],
+  ['voice', '🎙️', 'ตอบด้วยเสียง', ''],
+  ['course', '🗓️', 'คอร์ส / แผนการเรียน', '']];
+const ACCESS_LV = [['free', '🆓 ฟรี'], ['member', '👑 สมาชิก'], ['off', '🚫 ปิด']];
+function accessOf() {
+  const s = (D.settings || []).find(x => x.id === 'access') || {};
+  const DEF = { tts: 'free', voice: 'free', course: 'free' }; // ตรงกับค่าเริ่มต้นในแอป
+  const features = {}; ACCESS_FEATURES.forEach(([k]) => features[k] = /^(free|member|off)$/.test((s.features || {})[k]) ? s.features[k] : (DEF[k] || 'member'));
+  // membership 'off' (ค่าเริ่มต้น) = ปิดระบบสมาชิก: ทุกอย่างที่เป็น "สมาชิก" ใช้ฟรีหมด ซ่อนหน้าสมัคร/ป้ายล็อก
+  return { membership: s.membership === 'on' ? 'on' : 'off', features, ads: s.ads === 'off' ? 'off' : 'on' };
+}
+function accessFreeSpread(n, keepFreeSets) {
+  // ให้ข้อสอบฟรี n ข้อต่อวิชา กระจายทุกหัวข้อ (ข้อในชุดฟรีคงฟรีถ้าเลือก) ที่เหลือเป็นสมาชิก
+  const keep = new Set(); if (keepFreeSets) D.sets.filter(s => !s.premium && s.status === 'published').forEach(s => s.question_ids.forEach(id => keep.add(id)));
+  let changed = 0;
+  D.subjects.forEach(sub => {
+    const qs = D.questions.filter(q => q.subject === sub.id && q.status === 'published' && !keep.has(q.id)).sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
+    const by = new Map(); qs.forEach(q => { const t = q.topic || ''; if (!by.has(t)) by.set(t, []); by.get(t).push(q); });
+    const lanes = [...by.values()], free = new Set();
+    for (let i = 0; free.size < n && lanes.some(l => l.length > i); i++) lanes.forEach(l => { if (free.size < n && l[i]) free.add(l[i].id); });
+    qs.forEach(q => { const p = !free.has(q.id); if (q.premium !== p) { q.premium = p; q.updatedAt = Date.now(); changed++; } });
+  });
+  D.questions.forEach(q => { if (keep.has(q.id) && q.premium) { q.premium = false; changed++; } });
+  return changed;
+}
+function viewAccess() {
+  const A = accessOf();
+  const cnt = k => { const xs = D[k].filter(x => x.status === 'published'); const f = xs.filter(x => !x.premium).length; return [f, xs.length - f]; };
+  const per = D.subjects.slice().sort(byOrder).map(s => { const xs = D.questions.filter(q => q.subject === s.id && q.status === 'published'); const f = xs.filter(q => !q.premium).length; return `<span class="chip lite">${esc(s.name)} ฟรี ${f}/${xs.length}</span>`; }).join(' ');
+  $('#main').innerHTML = head('ฟรี / สมาชิก', 'เลือกว่าอะไรใช้ฟรี อะไรเฉพาะสมาชิก กด "เผยแพร่" แล้วแอปเปลี่ยนตามทันทีโดยไม่ต้องออกเวอร์ชันใหม่') +
+    `<section class="card msw ${A.membership === 'on' ? 'on' : 'off'}"><div class="accrow"><span class="aic">${A.membership === 'on' ? '👑' : '🎁'}</span>
+      <span class="al"><b>ระบบสมาชิก: ${A.membership === 'on' ? 'เปิดอยู่' : 'ปิดอยู่ (ทุกอย่างฟรี)'}</b><small>${A.membership === 'on' ? 'ใช้ตามที่ตั้งไว้ด้านล่าง ผู้ใช้ฟรีเห็นป้ายล็อกและหน้าสมัครสมาชิก' : 'แอปปลดล็อกทุกเนื้อหาและฟีเจอร์ ซ่อนหน้าสมัครและป้ายล็อก ค่าด้านล่างเก็บไว้ใช้ตอนเปิดกลับ'}</small></span>
+      <span class="seg3"><label><input type="radio" name="ac_mem" value="off" ${A.membership !== 'on' ? 'checked' : ''}><span class="lv-free">ปิด · ฟรีหมด</span></label><label><input type="radio" name="ac_mem" value="on" ${A.membership === 'on' ? 'checked' : ''}><span class="lv-member">เปิด</span></label></span></div></section>
+    <div class="cols ${A.membership === 'on' ? '' : 'memoff'}"><section class="card"><h2>ฟีเจอร์ในแอป</h2>
+      <div class="acc">${ACCESS_FEATURES.map(([k, ic, l, h]) => `<div class="accrow"><span class="aic">${ic}</span><span class="al"><b>${esc(l)}</b>${h ? `<small>${esc(h)}</small>` : ''}</span>
+        <span class="seg3" role="radiogroup" aria-label="${esc(l)}">${ACCESS_LV.map(([v, t]) => `<label><input type="radio" name="ac_${k}" value="${v}" ${A.features[k] === v ? 'checked' : ''}><span class="lv-${v}">${t}</span></label>`).join('')}</span></div>`).join('')}
+      <div class="accrow"><span class="aic">📣</span><span class="al"><b>โฆษณาสำหรับผู้ใช้ฟรี</b><small>สมาชิกไม่เห็นโฆษณาเสมอ</small></span>
+        <span class="seg3"><label><input type="radio" name="ac_ads" value="on" ${A.ads === 'on' ? 'checked' : ''}><span class="lv-member">แสดง</span></label><label><input type="radio" name="ac_ads" value="off" ${A.ads === 'off' ? 'checked' : ''}><span class="lv-free">ไม่แสดง</span></label></span></div></div>
+      <p class="small mute">🆓 ฟรี = ทุกคนใช้ได้ · 👑 สมาชิก = สมาชิกและผู้ใช้โค้ดโปรโมชัน · 🚫 ปิด = ซ่อนจากแอป · ราคาแพ็กเกจตั้งที่ Google Play / App Store</p>
+      <button class="btn big wide" id="ac_save">บันทึกการตั้งค่า</button></section>
+    <section class="card"><h2>เนื้อหา</h2>
+      <table class="list small"><tr><th></th><th class="c">ฟรี</th><th class="c">สมาชิก</th><th></th></tr>
+      ${[['questions', 'ข้อสอบ'], ['articles', 'บทความ'], ['sets', 'ชุดข้อสอบ'], ['videos', 'คลิป']].map(([k, l]) => { const [f, m] = cnt(k); return `<tr><td>${l}</td><td class="c"><b>${f.toLocaleString()}</b></td><td class="c">${m.toLocaleString()}</td><td><button class="btn sm ghost" data-golist="${k}">เลือกทีละรายการ ›</button></td></tr>`; }).join('')}</table>
+      <p class="small">${per}</p>
+      <h3>ตั้งข้อสอบฟรีแบบรวดเร็ว</h3>
+      <div class="frow"><div class="fld sm"><label for="ac_n">ฟรีวิชาละ (ข้อ)</label><input id="ac_n" type="number" min="0" value="100"></div>
+        <div class="fld"><label class="ck"><input type="checkbox" id="ac_keep" checked> ข้อในชุดข้อสอบฟรีให้ฟรีเสมอ</label></div></div>
+      <p class="small mute">ระบบเลือกข้อฟรีกระจายทุกหัวข้อย่อย ที่เหลือเป็นของสมาชิก</p>
+      <button class="btn" id="ac_spread">ตั้งข้อสอบฟรีตามจำนวนนี้</button>
+      <h3>ทั้งหมวด</h3><div class="hacts">
+        <button class="btn sm ghost" data-all="questions:0">ข้อสอบฟรีทั้งหมด</button><button class="btn sm ghost" data-all="articles:0">บทความฟรีทั้งหมด</button><button class="btn sm ghost" data-all="articles:1">บทความสมาชิกทั้งหมด</button>
+        <button class="btn sm ghost" data-all="videos:0">คลิปฟรีทั้งหมด</button><button class="btn sm ghost" data-all="videos:1">คลิปสมาชิกทั้งหมด</button></div>
+      <p class="small mute">เลือกทีละรายการได้ในแต่ละเมนู: ติ๊กหลายรายการ แล้วกด "ฟรี" หรือ "สมาชิก" ที่แถบด้านบน</p></section></div>`;
+  $('#ac_save').onclick = async () => {
+    const features = {}; ACCESS_FEATURES.forEach(([k]) => features[k] = $(`input[name=ac_${k}]:checked`).value);
+    const x = NORM.settings({ id: 'access', membership: $('input[name=ac_mem]:checked').value, features, ads: $('input[name=ac_ads]:checked').value });
+    await quiet(mutate('settings', () => { D.settings = (D.settings || []).filter(s => s.id !== 'access').concat([x]); }, 'บันทึกแล้ว กด "เผยแพร่" เพื่อให้แอปเปลี่ยนตาม'));
+    drawTabs(); viewAccess();
+  };
+  document.querySelectorAll('input[name=ac_mem]').forEach(r => r.onchange = () => $('#ac_save').click());
+  $('#ac_spread').onclick = async () => {
+    const n = Math.max(0, +$('#ac_n').value || 0);
+    if (!confirm(`ตั้งข้อสอบฟรีวิชาละ ${n} ข้อ ที่เหลือเป็นสมาชิก?`)) return;
+    let ch = 0; await quiet(mutate('questions', () => { ch = accessFreeSpread(n, $('#ac_keep').checked); }, null)); toast(`เปลี่ยน ${ch.toLocaleString()} ข้อแล้ว กด "เผยแพร่" เพื่อให้แอปเปลี่ยนตาม`); viewAccess(); drawTabs();
+  };
+  $('#main').onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.golist) return go(b.dataset.golist);
+    if (b.dataset.all) { const [k, v] = b.dataset.all.split(':'), p = v === '1';
+      if (!confirm(`ตั้ง${KNAME[k]}ทั้งหมดเป็น${p ? 'สมาชิก' : 'ฟรี'}?`)) return;
+      await quiet(mutate(k, () => D[k].forEach(x => { if (!!x.premium !== p) { x.premium = p; x.updatedAt = Date.now(); } }), `ตั้ง${KNAME[k]}ทั้งหมดเป็น${p ? 'สมาชิก' : 'ฟรี'}แล้ว`)); viewAccess(); drawTabs(); }
+  };
+}
