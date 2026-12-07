@@ -1,4 +1,4 @@
-const CACHE = 'tiwphakko-web-18-4ab73053fd';
+const CACHE = 'tiwphakko-web-19-9b17c6dbbf';
 const FILES = ["./","ads.js","app.js","content-config.js","content-seed.js","content-sync.js","data-premium-1.js","data-pretest.js","fonts/OFL.txt","fonts/prompt-latin-600-normal.woff2","fonts/prompt-latin-700-normal.woff2","fonts/prompt-thai-600-normal.woff2","fonts/prompt-thai-700-normal.woff2","fonts/sarabun-latin-400-normal.woff2","fonts/sarabun-latin-600-normal.woff2","fonts/sarabun-latin-800-normal.woff2","fonts/sarabun-thai-400-normal.woff2","fonts/sarabun-thai-600-normal.woff2","fonts/sarabun-thai-800-normal.woff2","icon-96.png","member.js","style.css","version.js","money-config.js","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png","icons/apple-touch-icon.png","manifest.webmanifest","pwa.js"];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('tiwphakko-web-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

@@ -70,7 +70,10 @@ window.Member = (() => {
       if (!android) return true;   // เวอร์ชันเว็บ: ยังไม่มีช่องทางชำระเงิน
       try { return !!(window.AndroidApp && !window.AndroidApp.fromPlay()); } catch (e) { return false; }
     },
-    isActive() { return st.active; },
+    isActive() { return st.active || !!this.promo(); },
+    /** โค้ดโปรโมชันที่ใช้อยู่ (จากหลังบ้าน ใช้ฟรีไม่ต้องจ่ายเงิน) -> {exp} หรือ null */
+    promo() { try { return (window.TPKContent && window.TPKContent.promoActive && window.TPKContent.promoActive()) || null; } catch (e) { return null; } },
+    storeActive() { return st.active; },
     state() { return st; },
     onChange(f) { listeners.push(f); },
     trialDays() { return +cfg.trialDays || 0; },

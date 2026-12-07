@@ -193,3 +193,7 @@ a.upsell{text-decoration:none}
 .install b{font-family:var(--hfont)}
 .install .row2{margin:0}
 a.btn{text-decoration:none}
+.pform{display:flex;gap:8px;align-items:stretch}
+.pform input{flex:1;min-height:52px;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:600 17px/1.2 var(--hfont);letter-spacing:.06em;text-transform:uppercase}
+.pform input:focus{outline:none;border-color:var(--red)}
+.pform .btn{width:auto;margin:0;flex:none}

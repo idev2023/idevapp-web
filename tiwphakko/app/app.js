@@ -574,6 +574,27 @@ const benefits = () => [`ปลดล็อกข้อฝึกครบ ${tota
   'ข้อสอบเสมือนจริง 100 ข้อ 3 ชั่วโมง สุ่มใหม่ทุกครั้ง', 'ทบทวนข้อที่เคยตอบผิด และกราฟพัฒนาการรายวิชา', 'ไม่มีโฆษณาทั้งแอป'];
 const ERR = { cancelled: 'ยกเลิกการสมัครแล้ว', purchase_failed: 'สมัครไม่สำเร็จ ลองใหม่อีกครั้ง', product_unavailable: 'ยังไม่พร้อมขาย ลองใหม่ภายหลัง', store_unavailable: 'เชื่อมต่อร้านค้าไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่', query_failed: 'ตรวจสอบสถานะไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่' };
 let pickPlan = null;
+const thDate = d => { try { return new Date(d + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
+const PROMO_ERR = { invalid: 'โค้ดไม่ถูกต้อง ตรวจตัวสะกดแล้วลองใหม่', expired: 'โค้ดนี้หมดอายุแล้ว', 'no-list': 'ตรวจโค้ดไม่ได้ ต่ออินเทอร์เน็ตแล้วลองใหม่' };
+let promoMsg = '';
+const promoCard = () => `<div class="card promo"><h3 style="margin-top:0">มีโค้ดโปรโมชัน?</h3>
+  <form id="promoform" class="pform"><input id="promocode" type="text" inputmode="latin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ใส่โค้ด" aria-label="โค้ดโปรโมชัน" maxlength="40">
+  <button class="btn" type="submit" id="promobtn">ใช้โค้ด</button></form>
+  ${promoMsg ? `<p class="small" role="status" style="margin:8px 0 0;color:var(--bad)">${esc(promoMsg)}</p>` : ''}</div>`;
+function bindPromo() {
+  const f = $('promoform'); if (!f) return;
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const code = $('promocode').value.trim(); if (!code) return;
+    $('promobtn').disabled = true; $('promobtn').textContent = 'กำลังตรวจ…';
+    let r = { ok: false, reason: 'no-list' };
+    try { if (TC && TC.redeemPromo) r = await TC.redeemPromo(code); } catch (err) {}
+    promoMsg = r.ok ? '' : (PROMO_ERR[r.reason] || PROMO_ERR.invalid);
+    if (r.ok) rebuild();
+    member();
+    if (r.ok) Ads.banner(false);
+  };
+}
 function member() {
   setTop('สมาชิก', true);
   const st = Member.state(), store = Member.enabled(), plans = Member.plans(), trial = Member.trialDays();
@@ -587,12 +608,15 @@ function member() {
     ${!isMember() && lk ? `<span class="lockline">🔒 อีก ${lk.toLocaleString('th-TH')} รายการรอคุณอยู่</span>` : ''}</section>
     <div class="card"><ul class="ben">${benefits().map(b => `<li><span>${b}</span></li>`).join('')}</ul>`;
   if (isMember()) {
-    h += `<p class="mute">ขอบคุณที่สนับสนุน ต่ออายุหรือยกเลิกได้ที่การตั้งค่าการสมัครของ${plat}</p>
+    const pr = Member.promo();
+    if (pr) h += `<p class="soon" style="margin:14px 0 0"><b>🎟️ ใช้โค้ดโปรโมชันอยู่</b><br><span class="small">${pr.exp ? `ใช้ได้ถึง ${esc(thDate(pr.exp))}` : 'ไม่มีวันหมดอายุ'}</span></p>`;
+    if (Member.storeActive()) h += `<p class="mute">ขอบคุณที่สนับสนุน ต่ออายุหรือยกเลิกได้ที่การตั้งค่าการสมัครของ${plat}</p>
       <button class="btn ghost" id="mmanage">จัดการ/ยกเลิกการสมัคร</button>`;
   } else if (Member.comingSoon()) {
     h += `<div class="soon"><b>⏳ เปิดให้สมัครเร็ว ๆ นี้</b><p class="small" style="margin:4px 0 0">ระบบสมาชิกจะเปิดเมื่อแอปขึ้น Google Play ระหว่างนี้ใช้ข้อฝึก บทความ และชุดวัดพื้นฐานได้ฟรี</p></div>
       <div class="plans">${plans.map(p => `<div class="plan"><b>${p.months === 12 ? 'รายปี' : 'รายเดือน'}</b><span class="pp">${esc(String(p.price).replace(/\.00(?=\D*$)/, ''))}<small> / ${esc(p.unit)}</small></span>${trial ? `<span class="small">ทดลองฟรี ${trial} วัน</span>` : ''}</div>`).join('')}</div></div>`;
-    view.innerHTML = h + `<div class="card"><p class="small" style="margin:0"><a href="#terms">เงื่อนไขการใช้และการสมัครสมาชิก</a> · <a href="https://idevapp.me/tiwphakko/privacy">นโยบายความเป็นส่วนตัว</a></p></div>`;
+    view.innerHTML = h + promoCard() + `<div class="card"><p class="small" style="margin:0"><a href="#terms">เงื่อนไขการใช้และการสมัครสมาชิก</a> · <a href="https://idevapp.me/tiwphakko/privacy">นโยบายความเป็นส่วนตัว</a></p></div>`;
+    bindPromo();
     return;
   } else {
     h += `<div class="plans" role="radiogroup" aria-label="เลือกแพ็กเกจ">${plans.map(p => {
@@ -609,8 +633,8 @@ function member() {
   }
   if (st.pending) h += `<p class="small">การชำระเงินกำลังรอดำเนินการ สิทธิ์จะเปิดเมื่อชำระสำเร็จ</p>`;
   if (st.error && ERR[st.error]) h += `<p class="small" role="status" style="color:var(--bad)">${ERR[st.error]}</p>`;
-  if (!store) h += `<p class="small">สมัครสมาชิกได้ในแอปที่ติดตั้งจาก Google Play หรือ App Store</p>`;
-  h += `<button class="btn ghost" id="mrestore" ${!store || st.busy ? 'disabled' : ''}>กู้คืนการซื้อ</button></div>
+  if (!store && !isMember()) h += `<p class="small">สมัครสมาชิกได้ในแอปที่ติดตั้งจาก Google Play หรือ App Store</p>`;
+  h += `<button class="btn ghost" id="mrestore" ${!store || st.busy ? 'disabled' : ''}>กู้คืนการซื้อ</button></div>${isMember() ? '' : promoCard()}
     <div class="card"><h3 style="margin-top:0">ฟรี กับ สมาชิก</h3><table class="cmp"><tr><th></th><th>ฟรี</th><th class="m">สมาชิก</th></tr>
     <tr><td>ข้อสอบวัดพื้นฐาน + วิเคราะห์จุดอ่อน</td><td class="y">✓</td><td class="m y">✓</td></tr>
     <tr><td>ข้อฝึกพร้อมเฉลย</td><td class="">บางส่วน</td><td class="m ">ครบทุกข้อ</td></tr>
@@ -628,6 +652,7 @@ function member() {
     เมื่อยกเลิก สิทธิ์สมาชิกยังใช้ได้จนจบรอบที่จ่ายไปแล้ว ไม่มีการคืนเงินบางส่วนของรอบ</p>
     <p class="small"><a href="#terms">เงื่อนไขการใช้และการสมัครสมาชิก</a> · <a href="https://idevapp.me/tiwphakko/privacy">นโยบายความเป็นส่วนตัว</a></p></div>`;
   view.innerHTML = h;
+  bindPromo();
   view.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { pickPlan = b.dataset.plan; member(); });
   if ($('msub')) $('msub').onclick = () => Member.subscribe(pickPlan);
   if ($('mmanage')) $('mmanage').onclick = () => Member.manage();
@@ -644,6 +669,7 @@ function terms() {
     <li><b>สมาชิก</b> แบบรายเดือน หรือรายปี (${Member.plans().map(p => `${esc(p.price)}/${esc(p.unit)}`).join(', ')}) ได้รับ: ${benefits().join(', ')} ราคาอาจต่างตามประเทศและแสดงในร้านค้าก่อนยืนยันทุกครั้ง</li>
     ${Member.trialDays() ? `<li><b>ทดลองใช้ฟรี</b> ผู้สมัครครั้งแรกทดลองได้ ${Member.trialDays()} วัน เมื่อครบกำหนดจะเริ่มเรียกเก็บเงินตามแพ็กเกจที่เลือกโดยอัตโนมัติ เว้นแต่ยกเลิกอย่างน้อย 24 ชั่วโมงก่อนสิ้นช่วงทดลอง สิทธิ์ทดลองเป็นไปตามเงื่อนไขของร้านค้า</li>` : ''}
     <li><b>การต่ออายุ</b> ต่ออายุอัตโนมัติทุกรอบ (รายเดือนหรือรายปีตามที่เลือก) เรียกเก็บผ่านบัญชี Google Play หรือ Apple ID ภายใน 24 ชั่วโมงก่อนสิ้นรอบ จนกว่าผู้ใช้จะยกเลิก</li>
+    <li><b>โค้ดโปรโมชัน</b> ผู้พัฒนาอาจแจกโค้ดที่เปิดสิทธิ์สมาชิกโดยไม่เสียค่าใช้จ่าย โค้ดใช้ได้ตามวันหมดอายุที่กำหนด ผู้พัฒนาอาจยกเลิกโค้ดได้ และสิทธิ์จะสิ้นสุดเมื่อแอปซิงก์เนื้อหาครั้งถัดไป โค้ดไม่มีมูลค่าเป็นเงินและแลกเป็นเงินไม่ได้</li>
     <li><b>การยกเลิก</b> ยกเลิกได้ทุกเมื่อในการตั้งค่าการสมัครของร้านค้า อย่างน้อย 24 ชั่วโมงก่อนสิ้นรอบ สิทธิ์ใช้ได้ถึงสิ้นรอบปัจจุบัน การลบแอปไม่ใช่การยกเลิก</li>
     <li><b>การคืนเงิน</b> เป็นไปตามนโยบายของ Google Play หรือ Apple ผู้ให้บริการไม่ได้รับและไม่ได้เก็บข้อมูลการชำระเงิน</li>
     <li><b>กู้คืนการซื้อ</b> เปลี่ยนเครื่องหรือติดตั้งใหม่ ใช้ปุ่ม “กู้คืนการซื้อ” ด้วยบัญชีร้านค้าเดิม</li>
