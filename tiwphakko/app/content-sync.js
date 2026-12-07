@@ -13,7 +13,7 @@
        videos:[{id,subject,title,youtubeId,url,description,order,premium}], sets:[{id,name,desc,minutes,question_ids,order,premium}],
        byId: Map(questionId -> question), passageById: Map }
    โค้ดโปรโมชัน (ใช้ฟรีไม่จำกัด สร้างในหลังบ้าน): c.promos = [{h: sha256 ของโค้ด, exp: 'YYYY-MM-DD' หรือ ''}]
-     await TPKContent.redeemPromo(code) -> {ok:true, exp} | {ok:false, reason:'invalid'|'expired'|'no-list'}  (จำโค้ดไว้ในเครื่อง)
+     await TPKContent.redeemPromo(code) -> {ok:true, exp} | {ok:false, reason:'invalid'|'expired'|'no-list'(= ต่อเน็ตไม่ได้)}  (ไม่เจอในเครื่องจะดึงรายการล่าสุดก่อน)
      TPKContent.promoActive() -> {exp} ถ้าเครื่องนี้ใช้โค้ดที่ยังใช้ได้ หรือ null (ถ้าหลังบ้านปิดโค้ด/หมดอายุ จะเป็น null หลังซิงก์)
      TPKContent.clearPromo()
    ตัวช่วย: TPKContent.toLegacySet(set, c) -> {id,name,desc,minutes,premium,q:[[subject,topic,html,choices,answer,explanation]]}
@@ -117,7 +117,14 @@
     await ls.set('checkedAt', String(Date.now()));
     const have = JSON.parse(ls.get('manifest') || 'null');
     const haveHash = {}; (have && have.parts || []).forEach(p => { if (ls.get('part.' + p.id) != null) haveHash[p.id] = p.hash; });
-    if (have && have.version === m.version && m.parts.every(p => haveHash[p.id] === p.hash)) return { updated: false, reason: 'same' };
+    if (have && have.version === m.version && m.parts.every(p => haveHash[p.id] === p.hash)) {
+      // เนื้อหาเหมือนเดิม แต่รายการโค้ดโปรโมชันใน manifest อาจเปลี่ยน
+      if (JSON.stringify(m.promos || []) !== JSON.stringify(have.promos || [])) {
+        await ls.set('manifest', JSON.stringify(m));
+        if (current) current.promos = Array.isArray(m.promos) ? m.promos.filter(p => p && /^[0-9a-f]{64}$/.test(p.h)) : [];
+      }
+      return { updated: false, reason: 'same' };
+    }
     if (!have && current && current.version >= m.version) return { updated: false, reason: 'seed-newer' };
     const need = m.parts.filter(p => haveHash[p.id] !== p.hash).map(p => p.id);
     const got = {};
@@ -193,11 +200,15 @@
     async redeemPromo(code) {
       if (!normCode(code)) return { ok: false, reason: 'invalid' };
       const c = await this.ready();
-      let list = c && c.promos || [];
-      if (!list.length) { await this.sync({ force: true }); list = (current && current.promos) || []; }
-      if (!list.length) return { ok: false, reason: 'no-list' };
-      const h = await promoHash(code), p = list.find(x => x.h === h);
-      if (!p) return { ok: false, reason: 'invalid' };
+      const h = await promoHash(code);
+      let p = (c && c.promos || []).find(x => x.h === h);
+      if (!p) {
+        // โค้ดที่เพิ่งสร้างในหลังบ้านอาจยังไม่ถึงเครื่อง: ดึงรายการล่าสุดก่อนตัดสิน
+        let r = await this.sync({ force: true });
+        if (r && r.reason === 'recent') r = await this.sync({ force: true });   // ชนกับรอบซิงก์ตอนเปิดแอป
+        p = ((current && current.promos) || []).find(x => x.h === h);
+        if (!p) return { ok: false, reason: r && r.error ? 'no-list' : 'invalid' };
+      }
       if (!promoOk(p)) return { ok: false, reason: 'expired', exp: p.exp };
       try { localStorage.setItem(PROMO_KEY, h); } catch (e) {}
       return { ok: true, exp: p.exp || '' };
