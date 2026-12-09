@@ -1,1 +1,1 @@
-window.APP_VERSION='1.0.22 เว็บ';window.APP_BUILD=23;
+window.APP_VERSION='1.0.23 เว็บ';window.APP_BUILD=24;
