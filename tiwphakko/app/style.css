@@ -232,3 +232,25 @@ a.btn{text-decoration:none}
 .weeks summary{cursor:pointer;padding:4px 0}
 .dayrow{display:flex;gap:12px;padding:6px 0;font-size:14px;line-height:1.5}.dayrow .dd{flex:none;width:58px;color:var(--mute)}
 .dayrow.now{background:var(--redbg);border-radius:10px;padding:6px 8px;margin:0 -8px}
+/* หน้าแรก: ทำต่อ / เริ่มที่นี่ + เมนูหลักช่องเท่ากัน */
+.card.next{border:1.5px solid var(--red);padding-top:12px}
+.next .lbl{display:inline-block;margin:0 0 10px;padding:3px 10px;border-radius:999px;background:var(--redbg);color:var(--red);font:600 13px/1.4 var(--hfont)}
+.steps{list-style:none;margin:0 0 4px;padding:0;display:grid;gap:10px}
+.steps li{display:flex;gap:12px;align-items:flex-start}
+.steps .n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--grad);color:#fff;font:700 15px/1 var(--hfont)}
+.steps b{font-family:var(--hfont)}
+h2.sec{margin:20px 0 10px}
+.menu{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.menu.m3{grid-template-columns:repeat(3,1fr)}
+.mtile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;min-height:118px;padding:14px 8px 12px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:var(--shadow);text-align:center;cursor:pointer;color:var(--ink)}
+.mtile .ic{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-size:24px;line-height:1;color:#fff}
+.mtile b{font:600 15.5px/1.25 var(--hfont)}
+.mtile .small{font-size:12.5px;line-height:1.35}
+.mtile:active{transform:scale(.97)}
+.mtile:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.lead{margin:4px 2px 14px;color:var(--mute);font-size:15px;line-height:1.6}
+@media (max-width:340px){.menu.m3{grid-template-columns:repeat(2,1fr)}}
+.menu:not(.m3) .mtile:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;min-height:0;padding:12px 14px;text-align:left;gap:12px}
+.menu:not(.m3) .mtile:last-child:nth-child(odd) .ic{width:42px;height:42px;font-size:21px}
+.menu:not(.m3) .mtile:last-child:nth-child(odd) b{flex:1}
+.tiles .tile:last-child:nth-child(odd){grid-column:1/-1}

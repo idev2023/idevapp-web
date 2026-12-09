@@ -137,7 +137,7 @@ function render() {
   clearInterval(tick); tick = null; $('timer').hidden = true;
   const r = (location.hash || '#home').slice(1);
   const i = r.indexOf('/'), name = i < 0 ? r : r.slice(0, i), arg = i < 0 ? '' : decodeURIComponent(r.slice(i + 1));
-  ({ home, quiz, result, review, subject, practice, articles: artList, article, videos: vidList, history: hist, progress, about, member, terms, course }[name] || home)(arg);
+  ({ home, quiz, result, review, subject, practice, articles: artList, article, videos: vidList, history: hist, progress, about, member, terms, course, exams, subjects, stats }[name] || home)(arg);
   Ads.banner(name !== 'quiz' && adsOn());
   view.focus({ preventScroll: true });
   window.scrollTo(0, 0);
@@ -157,9 +157,65 @@ const lockPill = '<span class="pill">สมาชิก</span>';
 const SUBJ_IC = { math: '÷×', logic: '?!', thai: 'กข', eng: 'Aa', law: '§' };
 const subjIc = (id, k) => `<span class="ic s${k % 6}">${esc(SUBJ_IC[id] || (subj(id).name || '?').slice(0, 1))}</span>`;
 const ringHtml = (p, label, col) => `<span class="ring" style="--p:${Math.round(p * 100)};${col ? `--c:${col}` : ''}"><span>${label}</span></span>`;
+/* หน้าแรกแบ่งเป็น 3 ส่วน: 1) ทำต่อ/เริ่มที่นี่ 2) เมนูหลักช่องเท่ากัน 3) ผลล่าสุด — รายละเอียดอยู่ในหน้าหมวด */
+function examCards() {
+  const run = db.run;
+  const resume = (r, sid) => `<p style="margin:10px 0 0"><b>ทำค้างไว้ ${Object.keys(r.a).length}/${r.ids.length} ข้อ</b></p><div class="row2" style="margin-top:8px"><button class="btn" data-go="quiz">ทำต่อ</button><button class="btn ghost" data-start="${esc(sid)}">เริ่มใหม่</button></div>`;
+  let h = '';
+  SETS.forEach((set, k) => {
+    const open = canUse(set);
+    h += `<div class="card${locked(set) ? ' prem' : ''}"><div class="feat"><span class="ic">${locked(set) ? '★' : k === 0 ? '✓' : '✎'}</span><div>
+      <h2>${esc(set.name)}${locked(set) ? ' ' + lockPill : ''}</h2><p class="small">${esc(set.desc)}</p></div></div>
+      <div class="meta"><span>⏱ ${set.minutes} นาที</span><span>${set.ids.length} ข้อ</span><span>เทียบเกณฑ์ผ่าน</span></div>`;
+    if (!open) h += `<button class="btn gold" data-go="member">ปลดล็อกชุดนี้</button>`;
+    else if (run && !run.done && run.mode === 'exam' && run.set === set.id) h += resume(run, set.id);
+    else h += `<button class="btn" data-start="${esc(set.id)}">เริ่มทำข้อสอบ</button>`;
+    h += `</div>`;
+    if (k === 0 && shown('mock')) {
+      const mrun = run && !run.done && run.mode === 'exam' && run.set === MOCK.id;
+      h += `<div class="card${can('mock') ? '' : ' prem'}"><div class="feat"><span class="ic">★</span><div><h2>${esc(MOCK.name)}${pillFor('mock')}</h2>
+        <p class="small">${esc(MOCK.desc)}</p></div></div><div class="meta"><span>⏱ 3 ชั่วโมง</span><span>100 ข้อ</span><span>เหมือนสนามจริง</span></div>` +
+        (!can('mock') ? `<button class="btn gold" data-go="member">ปลดล็อกข้อสอบเสมือนจริง</button>` : mrun ? resume(run, 'mock') : `<button class="btn" data-start="mock">เริ่มสอบเสมือนจริง</button>`) + `</div>`;
+    }
+  });
+  return h;
+}
+function subjTiles() {
+  const subs = SUBJ.map((s, k) => ({ s, k, n: pool(s.id).length, lk: lockedCount(s.id) })).filter(x => x.n || x.lk);
+  return `<div class="tiles">` + subs.map(x => { const ids = pool(x.s.id), d = ids.filter(id => db.prog[id] !== undefined).length;
+    return `<button class="tile" data-go="subject/${encodeURIComponent(x.s.id)}">${subjIc(x.s.id, x.k)}<b>${esc(x.s.name)}</b>
+      <span class="small">${(x.n + x.lk).toLocaleString('th-TH')} ข้อ${d ? ` · ทำแล้ว ${d}` : ''}</span><span class="meter"><i style="width:${x.n ? d / x.n * 100 : 0}%"></i></span></button>`; }).join('') + `</div>`;
+}
+function lastCard() {
+  const last = db.history[0]; if (!last) return '';
+  const p = last.max ? last.total / last.max : 0;
+  return `<div class="card"><div class="last">${ringHtml(p, Math.round(p * 100) + '%', p >= .6 ? 'var(--ok)' : p >= .5 ? 'var(--mid)' : 'var(--bad)')}<div style="flex:1">
+    <b style="font-family:var(--hfont)">ผลครั้งล่าสุด ${last.total}/${last.max}</b><div class="small">${esc(last.setName || (setById(last.set) || {}).name || '')} · ${fmtDate(last.at)}</div></div></div>
+    <button class="btn ghost" data-go="result/0">ดูผลและคำแนะนำ</button></div>`;
+}
+/* ส่วน "ทำต่อ": ข้อสอบที่ค้าง > คอร์สวันนี้ > ขั้นตอนเริ่มต้นสำหรับคนใช้ครั้งแรก */
+function nextUp() {
+  const run = db.run;
+  if (run && !run.done && run.mode === 'exam') {
+    const set = setById(run.set);
+    return `<div class="card next"><span class="lbl">ทำต่อจากที่ค้างไว้</span><div class="feat"><span class="ic">⏱</span><div><h2>${esc(set ? set.name : 'ข้อสอบ')}</h2>
+      <p class="small">ตอบแล้ว ${Object.keys(run.a).length}/${run.ids.length} ข้อ · เหลือเวลา ${fmtTime(run.deadline - Date.now())}</p></div></div>
+      <button class="btn" data-go="quiz">ทำต่อ</button></div>`;
+  }
+  if (db.course && shown('course') && can('course')) return courseCard();
+  if (!db.history.length) {
+    const first = SETS.find(canUse);
+    const step = (n, t, d) => `<li><span class="n">${n}</span><span><b>${t}</b><br><span class="small">${d}</span></span></li>`;
+    return `<div class="card next start"><span class="lbl">เริ่มที่นี่ · ใช้ครั้งแรก</span><ol class="steps">
+      ${step(1, 'ทำชุดวัดพื้นฐาน', `${first ? first.ids.length : 25} ข้อ ${first ? first.minutes : 30} นาที เพื่อดูว่าเรื่องไหนยังอ่อน`)}
+      ${shown('course') ? step(2, 'สร้างคอร์สเรียน', 'แอปจัดแผนฝึกรายวันจากผลสอบให้') : step(2, 'ดูผลและคำแนะนำ', 'แอปบอกว่าควรเริ่มอ่านเรื่องไหนก่อน')}
+      ${step(3, 'ฝึกวันละนิด', 'ทำตามแผน ตอบแล้วเห็นเฉลยทันที')}</ol>
+      ${first ? `<button class="btn" data-start="${esc(first.id)}">เริ่มขั้นที่ 1 เลย</button>` : ''}</div>`;
+  }
+  return shown('course') ? courseCard() : '';
+}
 function home() {
   setTop('ติวภาค ก.', false);
-  const run = db.run;
   const last = db.history[0];
   const done = Object.values(db.daily).reduce((t, d) => t + Object.values(d).reduce((x, v) => x + (v[0] || 0), 0), 0);
   const hr = new Date().getHours();
@@ -168,57 +224,50 @@ function home() {
     <div class="stats"><div><b>${totalQuestions().toLocaleString('th-TH')}</b><span>ข้อในคลัง</span></div>
     <div><b>${done.toLocaleString('th-TH')}</b><span>ข้อที่ฝึกแล้ว</span></div>
     <div><b>${last && last.max ? Math.round(last.total / last.max * 100) + '%' : '-'}</b><span>คะแนนล่าสุด</span></div></div></section>`;
-  h += courseCard();
-  const resume = (r, sid) => `<p style="margin:10px 0 0"><b>ทำค้างไว้ ${Object.keys(r.a).length}/${r.ids.length} ข้อ</b></p><div class="row2" style="margin-top:8px"><button class="btn" data-go="quiz">ทำต่อ</button><button class="btn ghost" data-start="${esc(sid)}">เริ่มใหม่</button></div>`;
-  SETS.forEach((set, k) => {
-    const open = canUse(set);
-    h += `<div class="card${set.premium ? ' prem' : ''}"><div class="feat"><span class="ic">${set.premium ? '★' : k === 0 ? '✓' : '✎'}</span><div>
-      <h2>${esc(set.name)}${locked(set) ? ' ' + lockPill : ''}</h2><p class="small">${esc(set.desc)}</p></div></div>
-      <div class="meta"><span>⏱ ${set.minutes} นาที</span><span>คะแนนแยกเรื่อง</span><span>เทียบเกณฑ์ผ่าน</span></div>`;
-    if (!open) h += `<button class="btn gold" data-go="member">ปลดล็อกชุดนี้</button>`;
-    else if (run && !run.done && run.mode === 'exam' && run.set === set.id) h += resume(run, set.id);
-    else h += `<button class="btn" data-start="${esc(set.id)}">เริ่มทำข้อสอบ</button>`;
-    h += `</div>`;
-    if (k === 0 && shown('mock')) {
-      const mrun = run && !run.done && run.mode === 'exam' && run.set === MOCK.id;
-      h += `<div class="card prem"><div class="feat"><span class="ic">★</span><div><h2>${esc(MOCK.name)}${pillFor('mock')}</h2>
-        <p class="small">${esc(MOCK.desc)}</p></div></div><div class="meta"><span>⏱ 3 ชั่วโมง</span><span>100 ข้อ</span><span>เหมือนสนามจริง</span></div>` +
-        (!can('mock') ? `<button class="btn gold" data-go="member">ปลดล็อกข้อสอบเสมือนจริง</button>` : mrun ? resume(run, 'mock') : `<button class="btn" data-start="mock">เริ่มสอบเสมือนจริง</button>`) + `</div>`;
-    }
-  });
-  const P = window.PWA;
-  if (P && P.showHint()) h = `<div class="card install"><b>📲 ติดตั้งลงหน้าจอโฮม</b><p class="small" style="margin:4px 0 8px">${P.ios ? 'แตะปุ่มแชร์ <b>⎋</b> ของ Safari แล้วเลือก “เพิ่มไปยังหน้าจอโฮม” เปิดใช้ได้เหมือนแอป และใช้ออฟไลน์ได้' : 'เปิดใช้ได้เหมือนแอป และใช้ออฟไลน์ได้'}</p>
-    <div class="row2">${P.canPrompt() ? '<button class="btn" id="pwainstall">ติดตั้ง</button>' : P.android ? '<a class="btn" href="https://idevapp.me/tiwphakko/">โหลดแอป Android</a>' : '<span></span>'}<button class="btn ghost" id="pwahide">${P.ios ? 'เข้าใจแล้ว' : 'ไว้ทีหลัง'}</button></div></div>` + h;
-  if (webVer) h = `<a class="upsell newver" href="${esc(webVer.page || 'https://idevapp.me/tiwphakko/')}"><span class="ic">⬇</span><span><b>มีเวอร์ชันใหม่ ${esc(webVer.versionName || '')}</b><span>${esc(webVer.notes || 'แตะเพื่อดาวน์โหลดแล้วติดตั้งทับได้เลย ข้อมูลยังอยู่ครบ')}</span></span><i>›</i></a>` + h;
+  h += nextUp();
+  const na = articles().length, nv = videos().length;
+  const M = [
+    ['exams', '📝', 's0', 'ทำข้อสอบ', 'จับเวลา เหมือนสนามจริง'],
+    ['subjects', '🎯', 's1', 'ฝึกทีละเรื่อง', 'ตอบแล้วเห็นเฉลยทันที'],
+    shown('course') ? ['course', '📅', 's2', 'คอร์สของฉัน', db.course ? 'งานวันนี้' : 'แผนฝึกรายวัน'] : null,
+    na ? ['articles', '📖', 's3', 'บทความ', `วิธีคิด ${na} เรื่อง`] : null,
+    nv ? ['videos', '▶', 's4', 'คลิปติว', `${nv} คลิป`] : null,
+    ['stats', '📊', 's5', 'ผลและสถิติ', db.history.length ? `สอบแล้ว ${db.history.length} ครั้ง` : 'ประวัติ คะแนน กราฟ'],
+  ].filter(Boolean);
+  h += `<h2 class="sec">เมนูหลัก</h2><div class="menu${M.length % 3 === 0 ? ' m3' : ''}">${M.map(([go, ic, c, t, d]) =>
+    `<button class="mtile" data-go="${go}"><span class="ic ${c}">${ic}</span><b>${t}</b><span class="small">${d}</span></button>`).join('')}</div>`;
   if (memberOn() && !isMember() && !Member.comingSoon()) {
     const lk = lockedTotal();
     h += `<button class="upsell" data-go="member"><span class="ic">👑</span><span><b>${Member.trialDays() ? `ทดลองสมาชิกฟรี ${Member.trialDays()} วัน` : 'สมัครสมาชิก'}</b>
       <span>${lk ? `ปลดล็อกอีก ${lk.toLocaleString('th-TH')} ข้อ พร้อมวิธีคิด · ` : ''}ไม่มีโฆษณา · เริ่ม ${esc(Member.priceText())}</span></span><i>›</i></button>`;
   }
-  if (last) {
-    const p = last.max ? last.total / last.max : 0;
-    h += `<div class="card"><div class="last">${ringHtml(p, Math.round(p * 100) + '%', p >= .6 ? 'var(--ok)' : p >= .5 ? 'var(--mid)' : 'var(--bad)')}<div style="flex:1">
-      <b style="font-family:var(--hfont)">ผลครั้งล่าสุด ${last.total}/${last.max}</b><div class="small">${esc(last.setName || (setById(last.set) || {}).name || '')} · ${fmtDate(last.at)}</div></div></div>
-      <button class="btn ghost" data-go="result/0">ดูผลและคำแนะนำ</button></div>`;
-  }
-  const subs = SUBJ.map((s, k) => ({ s, k, n: pool(s.id).length, lk: lockedCount(s.id) })).filter(x => x.n || x.lk);
-  h += `<h2>ฝึกทีละเรื่อง</h2><p class="small" style="margin-top:-6px">ไม่จับเวลา ตอบแล้วเห็นเฉลยทันที</p><div class="tiles">` +
-    subs.map(x => { const ids = pool(x.s.id), d = ids.filter(id => db.prog[id] !== undefined).length;
-      return `<button class="tile" data-go="subject/${encodeURIComponent(x.s.id)}">${subjIc(x.s.id, x.k)}<b>${esc(x.s.name)}</b>
-        <span class="small">${(x.n + x.lk).toLocaleString('th-TH')} ข้อ${d ? ` · ทำแล้ว ${d}` : ''}</span><span class="meter"><i style="width:${x.n ? d / x.n * 100 : 0}%"></i></span></button>`; }).join('') + `</div>`;
-  const na = articles().length, nv = videos().length;
-  if (na || nv) h += `<h2>อ่านและดูเพิ่ม</h2><div class="tiles">
-    ${na ? `<button class="tile" data-go="articles"><span class="ic s3">📖</span><b>บทความวิธีทำโจทย์</b><span class="small">${na} เรื่อง</span></button>` : ''}
-    ${nv ? `<button class="tile" data-go="videos"><span class="ic s2">▶</span><b>คลิปติว</b><span class="small">${nv} คลิป${pillFor('videos')}</span></button>` : ''}</div>`;
-  h += `<h2>อื่น ๆ</h2><div class="list">
-    ${memberOn() && isMember() ? `<button class="item" data-go="member"><span>สมาชิกของคุณ</span><b>ใช้งานอยู่ ›</b></button>` : ''}
-    ${shown('progress') ? `<button class="item" data-go="progress"><span>กราฟพัฒนาการรายวิชา${pillFor('progress')}</span><b>›</b></button>` : ''}
-    <button class="item" data-go="history"><span>ประวัติคะแนน</span><b>${db.history.length} ครั้ง ›</b></button>
+  h += lastCard();
+  h += `<div class="list" style="margin-top:14px">
+    ${memberOn() && isMember() && Member.isActive() ? `<button class="item" data-go="member"><span>สมาชิกของคุณ</span><b>ใช้งานอยู่ ›</b></button>` : ''}
     <button class="item" data-go="about"><span>เกี่ยวกับแอปและความเป็นส่วนตัว</span><b>›</b></button></div>
     <p class="small foot">ข้อสอบในแอปแต่งขึ้นเองตามแนวข้อสอบ ไม่ใช่ข้อสอบจริง<br>แอปนี้ไม่ใช่แอปทางการของสำนักงาน ก.พ. · พัฒนาโดย IDevApp</p>`;
+  const P = window.PWA;
+  if (P && P.showHint()) h = `<div class="card install"><b>📲 ติดตั้งลงหน้าจอโฮม</b><p class="small" style="margin:4px 0 8px">${P.ios ? 'แตะปุ่มแชร์ <b>⎋</b> ของ Safari แล้วเลือก “เพิ่มไปยังหน้าจอโฮม” เปิดใช้ได้เหมือนแอป และใช้ออฟไลน์ได้' : 'เปิดใช้ได้เหมือนแอป และใช้ออฟไลน์ได้'}</p>
+    <div class="row2">${P.canPrompt() ? '<button class="btn" id="pwainstall">ติดตั้ง</button>' : P.android ? '<a class="btn" href="https://idevapp.me/tiwphakko/">โหลดแอป Android</a>' : '<span></span>'}<button class="btn ghost" id="pwahide">${P.ios ? 'เข้าใจแล้ว' : 'ไว้ทีหลัง'}</button></div></div>` + h;
+  if (webVer) h = `<a class="upsell newver" href="${esc(webVer.page || 'https://idevapp.me/tiwphakko/')}"><span class="ic">⬇</span><span><b>มีเวอร์ชันใหม่ ${esc(webVer.versionName || '')}</b><span>${esc(webVer.notes || 'แตะเพื่อดาวน์โหลดแล้วติดตั้งทับได้เลย ข้อมูลยังอยู่ครบ')}</span></span><i>›</i></a>` + h;
   view.innerHTML = h;
   if ($('pwainstall')) $('pwainstall').onclick = () => P.prompt().then(() => render());
   if ($('pwahide')) $('pwahide').onclick = () => { P.hide(); render(); };
+}
+/* หน้าหมวด */
+function exams() {
+  setTop('ทำข้อสอบ', true);
+  view.innerHTML = `<p class="lead">จับเวลาเหมือนสนามจริง ส่งแล้วได้คะแนนแยกเรื่อง เทียบเกณฑ์ผ่าน และคำแนะนำว่าควรอ่านอะไรต่อ</p>` + examCards();
+}
+function subjects() {
+  setTop('ฝึกทีละเรื่อง', true);
+  view.innerHTML = `<p class="lead">ไม่จับเวลา เลือกเรื่องแล้วเลือกหัวข้อ ตอบแล้วเห็นเฉลยทันที</p>` + subjTiles();
+}
+function stats() {
+  setTop('ผลและสถิติ', true);
+  view.innerHTML = (lastCard() || '<p class="empty">ยังไม่มีผลสอบ ลองทำชุดวัดพื้นฐานก่อน แล้วผลจะมาอยู่ที่นี่</p>') + `<div class="list">
+    <button class="item" data-go="history"><span>ประวัติคะแนน</span><b>${db.history.length} ครั้ง ›</b></button>
+    ${shown('progress') ? `<button class="item" data-go="progress"><span>กราฟพัฒนาการรายวิชา${pillFor('progress')}</span><b>›</b></button>` : ''}</div>`;
 }
 
 /** ข้อสำหรับโหมดฝึกของเรื่องหนึ่ง: ชุดในแอปที่เปิดได้ + คลังหลังบ้าน (ข้อ premium เฉพาะสมาชิก) */
