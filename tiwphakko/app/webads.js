@@ -11,5 +11,15 @@
     box.style.display = show ? 'block' : 'none';
     document.body.style.setProperty('--ad-space', show ? 'calc(62px + env(safe-area-inset-bottom))' : '0px');
     if (show && !pushed) { pushed = true; try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {} }
+    // โฆษณาแนะนำเนื้อหา (Multiplex) ท้ายหน้าบทความและหน้าผลคะแนนเท่านั้น
+    const route = (location.hash || '#home').slice(1).split('/')[0], view = document.getElementById('view');
+    if ("3803632068" && show && (route === 'article' || route === 'result') && view && !view.querySelector('.webmx')) {
+      const mx = document.createElement('div');
+      mx.className = 'webmx'; mx.setAttribute('data-noread', '');
+      mx.style.cssText = 'margin:18px 0 8px';
+      mx.innerHTML = '<p class="small" style="margin:0 0 6px">โฆษณา</p><ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-3825099327874088" data-ad-slot="3803632068"></ins>';
+      view.appendChild(mx);
+      try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+    }
   };
 })();
