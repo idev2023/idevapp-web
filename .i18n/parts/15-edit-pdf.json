@@ -1,10 +1,7 @@
 {
 "_pages": [
 "tools/index.html",
-"tools/edit-pdf/index.html",
-"tools/merge-pdf/index.html",
-"tools/qr-code/index.html",
-"tools/short-link/index.html"
+"tools/edit-pdf/index.html"
 ],
 "เครื่องมือออนไลน์ฟรี: รวมไฟล์ PDF แก้ไข PDF สร้าง QR Code ย่อลิงค์ | iDevApp": "Free online tools: merge PDF, edit PDF, QR code generator, URL shortener | iDevApp",
 "เครื่องมือออนไลน์ฟรีจาก iDevApp: รวมไฟล์ PDF แก้ไขข้อความใน PDF (รองรับภาษาไทย) สร้าง QR Code (ลิงค์ Wi-Fi พร้อมเพย์ นามบัตร) และย่อลิงค์ ใช้งานได้ทันที ไม่ต้องสมัคร": "Free online tools from iDevApp: merge PDF files, edit text in PDFs (Thai supported), create QR codes (links, Wi-Fi, PromptPay, contact cards) and shorten links. Works right away, no sign-up.",

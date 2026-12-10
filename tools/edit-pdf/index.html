@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/plugins/assets/docs.css">
 <link rel="stylesheet" href="/tools/assets/tools.css">
-<link rel="modulepreload" href="/tools/assets/pdfjs/pdf.min.mjs">
+<link rel="modulepreload" href="/tools/assets/pdfjs/pdf.min.js">
 
 <link rel="alternate" hreflang="th" href="https://idevapp.me/tools/edit-pdf/">
 <link rel="alternate" hreflang="en" href="https://idevapp.me/en/tools/edit-pdf/">
@@ -111,8 +111,8 @@
 <script src="/tools/assets/pdf-lib.min.js"></script>
 <script src="/tools/assets/fontkit.min.js" defer></script>
 <script type="module">
-import * as pdfjs from '/tools/assets/pdfjs/pdf.min.mjs';
-pdfjs.GlobalWorkerOptions.workerSrc = '/tools/assets/pdfjs/pdf.worker.min.mjs';
+import * as pdfjs from '/tools/assets/pdfjs/pdf.min.js';
+pdfjs.GlobalWorkerOptions.workerSrc = '/tools/assets/pdfjs/pdf.worker.min.js';
 
 var FONT = { 400: '/tools/assets/fonts/Sarabun-Regular.ttf', 700: '/tools/assets/fonts/Sarabun-Bold.ttf' };
 var LH = 1.4;                 // line height of text boxes, in font sizes (same in the preview and in the PDF)
