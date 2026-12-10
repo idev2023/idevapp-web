@@ -1,0 +1,18 @@
+{
+  // iDevApp short links (idevapp.me/s/<code>). Deploy from this folder: npx wrangler deploy
+  "name": "idevapp-short-link",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  // These routes run before the static site, so the rest of idevapp.me is untouched.
+  "routes": [
+    { "pattern": "idevapp.me/s/*", "zone_name": "idevapp.me" },
+    { "pattern": "idevapp.me/api/short-link", "zone_name": "idevapp.me" }
+  ],
+  "kv_namespaces": [
+    // Create it once with: npx wrangler kv namespace create LINKS  -> paste the id it prints here
+    { "binding": "LINKS", "id": "PASTE_KV_NAMESPACE_ID_HERE" }
+  ],
+  "vars": { "DAILY_LIMIT": "30" }
+  // Optional, so only you can create links: npx wrangler secret put CREATE_KEY
+}
