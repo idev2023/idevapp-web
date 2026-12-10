@@ -1,6 +1,6 @@
 /* ติวภาค ก. — ระบบหลังบ้าน (เพิ่ม/ลบ/แก้ ข้อสอบ บทอ่าน บทความ คลิป YouTube ชุดข้อสอบ แล้วกดเผยแพร่ให้แอปดึงไปใช้) */
 'use strict';
-const ADMIN_VERSION = '2.3.2';
+const ADMIN_VERSION = '2.4.0';
 const { esc, sanitize, textToHtml, md, ytId, fnv, bytes, parseCSV, toCSV } = TL;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -84,7 +84,7 @@ const NORM = {
     id: String(r.id || '').trim(), subject: String(r.subject || '').trim(), title: String(r.title || '').trim(), url: String(r.url || r.youtube || '').trim(),
     description: String(r.description || ''), order: num(r.order, 99), premium: bool(r.premium), status: status(r.status)
   }),
-  settings: r => ({ id: String(r.id || 'access'), membership: r.membership === 'on' ? 'on' : 'off', features: Object.assign({}, r.features || {}), ads: r.ads === 'off' ? 'off' : 'on' }),
+  settings: r => ({ id: String(r.id || 'access'), membership: r.membership === 'on' ? 'on' : 'off', features: Object.assign({}, r.features || {}), ads: r.ads === 'off' ? 'off' : 'on', plans: planNorm(r.plans), pay: payNorm(r.pay) }),
   promos: r => ({
     id: String(r.id || '').trim(), code: String(r.code || '').trim().toUpperCase(), h: /^[0-9a-f]{64}$/.test(r.h) ? r.h : '', note: String(r.note || ''),
     exp: /^\d{4}-\d{2}-\d{2}$/.test(r.exp) ? r.exp : '', active: r.active !== false, createdAt: num(r.createdAt, 0)

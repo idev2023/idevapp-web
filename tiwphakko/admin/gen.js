@@ -524,12 +524,17 @@ const ACCESS_FEATURES = [
   ['voice', '🎙️', 'ตอบด้วยเสียง', ''],
   ['course', '🗓️', 'คอร์ส / แผนการเรียน', '']];
 const ACCESS_LV = [['free', '🆓 ฟรี'], ['member', '👑 สมาชิก'], ['off', '🚫 ปิด']];
+/* แพ็กเกจและการชำระเงิน: ค่าสาธารณะเท่านั้น (ราคา/ช่องทาง/ที่อยู่ server) — API key และ webhook secret เก็บที่ server เท่านั้น ห้ามใส่ที่นี่ */
+function planNorm(r) { r = r || {}; const n = (v, d, max) => { const x = Math.round(+v); return isFinite(x) && x >= 0 && x <= max ? x : d; };
+  return { trialDays: n(r.trialDays, 30, 365), monthly: n(r.monthly, 99, 99999), yearly: n(r.yearly, 999, 999999), currency: 'THB' }; }
+function payNorm(r) { r = r || {}; const api = String(r.api || '').trim().replace(/\/+$/, '');
+  return { ipayment: r.ipayment === 'on' ? 'on' : 'off', api: /^https:\/\/[^\s]+$/.test(api) ? api : '' }; }
 function accessOf() {
   const s = (D.settings || []).find(x => x.id === 'access') || {};
   const DEF = { tts: 'free', voice: 'free', course: 'free' }; // ตรงกับค่าเริ่มต้นในแอป
   const features = {}; ACCESS_FEATURES.forEach(([k]) => features[k] = /^(free|member|off)$/.test((s.features || {})[k]) ? s.features[k] : (DEF[k] || 'member'));
   // membership 'off' (ค่าเริ่มต้น) = ปิดระบบสมาชิก: ทุกอย่างที่เป็น "สมาชิก" ใช้ฟรีหมด ซ่อนหน้าสมัคร/ป้ายล็อก
-  return { membership: s.membership === 'on' ? 'on' : 'off', features, ads: s.ads === 'off' ? 'off' : 'on' };
+  return { membership: s.membership === 'on' ? 'on' : 'off', features, ads: s.ads === 'off' ? 'off' : 'on', plans: planNorm(s.plans), pay: payNorm(s.pay) };
 }
 function accessFreeSpread(n, keepFreeSets) {
   // ให้ข้อสอบฟรี n ข้อต่อวิชา กระจายทุกหัวข้อ (ข้อในชุดฟรีคงฟรีถ้าเลือก) ที่เหลือเป็นสมาชิก
@@ -553,6 +558,17 @@ function viewAccess() {
     `<section class="card msw ${A.membership === 'on' ? 'on' : 'off'}"><div class="accrow"><span class="aic">${A.membership === 'on' ? '👑' : '🎁'}</span>
       <span class="al"><b>ระบบสมาชิก: ${A.membership === 'on' ? 'เปิดอยู่' : 'ปิดอยู่ (ทุกอย่างฟรี)'}</b><small>${A.membership === 'on' ? 'ใช้ตามที่ตั้งไว้ด้านล่าง ผู้ใช้ฟรีเห็นป้ายล็อกและหน้าสมัครสมาชิก' : 'แอปปลดล็อกทุกเนื้อหาและฟีเจอร์ ซ่อนหน้าสมัครและป้ายล็อก ค่าด้านล่างเก็บไว้ใช้ตอนเปิดกลับ'}</small></span>
       <span class="seg3"><label><input type="radio" name="ac_mem" value="off" ${A.membership !== 'on' ? 'checked' : ''}><span class="lv-free">ปิด · ฟรีหมด</span></label><label><input type="radio" name="ac_mem" value="on" ${A.membership === 'on' ? 'checked' : ''}><span class="lv-member">เปิด</span></label></span></div></section>
+    <section class="card"><h2>แพ็กเกจสมาชิก</h2>
+      <div class="frow"><div class="fld sm"><label for="pl_t">ทดลองใช้ฟรี (วัน)</label><input id="pl_t" type="number" min="0" max="365" value="${A.plans.trialDays}"></div>
+        <div class="fld sm"><label for="pl_m">รายเดือน (บาท)</label><input id="pl_m" type="number" min="0" value="${A.plans.monthly}"></div>
+        <div class="fld sm"><label for="pl_y">รายปี (บาท)</label><input id="pl_y" type="number" min="0" value="${A.plans.yearly}"></div></div>
+      <p class="small mute">ทดลองใช้ = นับจากวันที่ผู้ใช้กดเริ่มทดลองในแอป ใช้ได้ครั้งเดียวต่อบัญชี · ราคาใน Google Play / App Store ต้องตั้งให้ตรงกันที่ร้านค้าเอง</p>
+      <h3>ชำระเงินผ่าน I-Payment (QR พร้อมเพย์)</h3>
+      <div class="accrow"><span class="aic">💳</span><span class="al"><b>เปิดรับชำระผ่าน I-Payment</b><small>${A.pay.api ? 'ตัวรับชำระ: ' + esc(A.pay.api) : 'ยังไม่ได้ใส่ที่อยู่ตัวรับชำระ (server)'}</small></span>
+        <span class="seg3"><label><input type="radio" name="pay_on" value="off" ${A.pay.ipayment !== 'on' ? 'checked' : ''}><span class="lv-off">ปิด</span></label><label><input type="radio" name="pay_on" value="on" ${A.pay.ipayment === 'on' ? 'checked' : ''}><span class="lv-free">เปิด</span></label></span></div>
+      <div class="fld"><label for="pay_api">ที่อยู่ตัวรับชำระ (server ของติวภาค ก.)</label><input id="pay_api" value="${esc(A.pay.api)}" placeholder="https://…"></div>
+      <p class="small mute">🔒 API key และ Webhook secret ของ I-Payment <b>ไม่ใส่ในหน้านี้</b> เพราะทุกอย่างในหน้านี้ส่งไปถึงแอป ให้ใส่ที่ตัวรับชำระ (server) เท่านั้น · Webhook URL ที่ตั้งในร้าน I-Payment = ที่อยู่ตัวรับชำระ + <code>/ipayment/webhook</code></p>
+      <button class="btn" id="pl_save">บันทึกแพ็กเกจ</button></section>
     <div class="cols ${A.membership === 'on' ? '' : 'memoff'}"><section class="card"><h2>ฟีเจอร์ในแอป</h2>
       <div class="acc">${ACCESS_FEATURES.map(([k, ic, l, h]) => `<div class="accrow"><span class="aic">${ic}</span><span class="al"><b>${esc(l)}</b>${h ? `<small>${esc(h)}</small>` : ''}</span>
         <span class="seg3" role="radiogroup" aria-label="${esc(l)}">${ACCESS_LV.map(([v, t]) => `<label><input type="radio" name="ac_${k}" value="${v}" ${A.features[k] === v ? 'checked' : ''}><span class="lv-${v}">${t}</span></label>`).join('')}</span></div>`).join('')}
@@ -573,9 +589,18 @@ function viewAccess() {
         <button class="btn sm ghost" data-all="questions:0">ข้อสอบฟรีทั้งหมด</button><button class="btn sm ghost" data-all="articles:0">บทความฟรีทั้งหมด</button><button class="btn sm ghost" data-all="articles:1">บทความสมาชิกทั้งหมด</button>
         <button class="btn sm ghost" data-all="videos:0">คลิปฟรีทั้งหมด</button><button class="btn sm ghost" data-all="videos:1">คลิปสมาชิกทั้งหมด</button></div>
       <p class="small mute">เลือกทีละรายการได้ในแต่ละเมนู: ติ๊กหลายรายการ แล้วกด "ฟรี" หรือ "สมาชิก" ที่แถบด้านบน</p></section></div>`;
+  const readPlans = () => ({ trialDays: $('#pl_t').value, monthly: $('#pl_m').value, yearly: $('#pl_y').value });
+  const readPay = () => ({ ipayment: $('input[name=pay_on]:checked').value, api: $('#pay_api').value });
+  $('#pl_save').onclick = () => {
+    const api = $('#pay_api').value.trim();
+    if (api && !/^https:\/\//.test(api)) return toast('ที่อยู่ตัวรับชำระต้องขึ้นต้นด้วย https://', true);
+    if ($('input[name=pay_on]:checked').value === 'on' && !api) return toast('ใส่ที่อยู่ตัวรับชำระก่อนเปิดรับชำระ', true);
+    if (/qp_(live|test)_|sk_|secret/i.test(api)) return toast('ห้ามใส่ API key ในช่องนี้', true);
+    $('#ac_save').click();
+  };
   $('#ac_save').onclick = async () => {
     const features = {}; ACCESS_FEATURES.forEach(([k]) => features[k] = $(`input[name=ac_${k}]:checked`).value);
-    const x = NORM.settings({ id: 'access', membership: $('input[name=ac_mem]:checked').value, features, ads: $('input[name=ac_ads]:checked').value });
+    const x = NORM.settings({ id: 'access', membership: $('input[name=ac_mem]:checked').value, features, ads: $('input[name=ac_ads]:checked').value, plans: readPlans(), pay: readPay() });
     await quiet(mutate('settings', () => { D.settings = (D.settings || []).filter(s => s.id !== 'access').concat([x]); }, 'บันทึกแล้ว กด "เผยแพร่" เพื่อให้แอปเปลี่ยนตาม'));
     drawTabs(); viewAccess();
   };
