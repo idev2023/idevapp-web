@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edit PDF online, free, with Thai text support | iDevApp</title>
+<meta name="description" content="Edit text in PDF files for free: add text, delete text and change existing text. Full Thai support (vowels and tone marks placed correctly). Everything runs in your browser; your files never leave your device.">
+<link rel="canonical" href="https://idevapp.me/en/tools/edit-pdf/">
+<meta property="og:title" content="Edit PDF online, free, with Thai text support | iDevApp">
+<meta property="og:description" content="Edit text in PDF files for free: add text, delete text and change existing text. Full Thai support (vowels and tone marks placed correctly). Everything runs in your browser; your files never leave your device.">
+<meta property="og:image" content="https://idevapp.me/img/og.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1d3f8b">
+<link rel="icon" type="image/png" href="/img/favicon.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/plugins/assets/docs.css">
+<link rel="stylesheet" href="/tools/assets/tools.css">
+<link rel="modulepreload" href="/en/tools/assets/pdfjs/pdf.min.mjs">
+
+<link rel="alternate" hreflang="th" href="https://idevapp.me/tools/edit-pdf/">
+<link rel="alternate" hreflang="en" href="https://idevapp.me/en/tools/edit-pdf/">
+<link rel="alternate" hreflang="x-default" href="https://idevapp.me/tools/edit-pdf/">
+<style id="lang-sw-css">.lang-sw{display:inline-flex;border:1px solid #d6dce6;border-radius:999px;overflow:hidden;font:700 13px/1 inherit;margin:0 10px;flex:none}.lang-sw a{padding:7px 11px;color:#4b5563;text-decoration:none}.lang-sw a[aria-current]{background:#1d3f8b;color:#fff}.nav ul a{white-space:nowrap}.nav .brand{flex:none}html[lang=en] .nav ul{gap:20px}@media (max-width:1240px){.nav ul{gap:14px!important}.nav ul a{font-size:14px!important}}@media (max-width:640px){.lang-sw{margin:0 6px}.lang-sw a{padding:6px 9px}}</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="/en/" aria-label="iDevApp home"><img src="/img/idevapp-logo.png" alt="iDevApp" width="46" height="40"><span>Free tools</span></a>
+    <ul>
+      <li><a href="/en/#products">Products</a></li>
+      <li><a href="/en/plugins/">WordPress plugins</a></li>
+      <li><a href="/en/themes/">WordPress themes</a></li>
+      <li><a href="/en/tools/" aria-current="page">Free tools</a></li>
+      <li><a href="/en/#contact">Contact</a></li>
+    </ul>
+    <nav class="lang-sw" aria-label="Language / ภาษา"><a href="/tools/edit-pdf/" hreflang="th" lang="th">TH</a><a href="/en/tools/edit-pdf/" hreflang="en" lang="en" aria-current="true">EN</a></nav><a class="btn btn-primary" href="/en/#contact">Get it / demo</a>
+  </div>
+</header>
+<main>
+<div class="chero tools-hero" id="top"><div class="wrap">
+  <p class="crumb"><a href="/en/">Home</a> / <a href="/en/tools/">Free tools</a></p>
+  <span class="eyebrow">Edit PDF</span>
+  <h1>Edit text in a PDF</h1>
+  <p class="lead">Change existing text, delete text and add new text to a PDF. Thai is supported, with vowels and tone marks in the right place. Everything happens in your browser; nothing is uploaded to a server.</p>
+  <ul class="checks"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Free, no sign-up</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Files stay on your device</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Thai supported</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Works on phones</li></ul>
+  <ul class="tool-tabs"><li><a href="/en/tools/merge-pdf/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>Merge PDF</a></li><li><a href="/en/tools/edit-pdf/" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M14 3v5h5"/><path d="M18.4 12.6a1.9 1.9 0 0 1 2.7 2.7L15 21.4l-3.5.6.6-3.5z"/></svg>Edit PDF</a></li><li><a href="/en/tools/qr-code/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>QR code generator</a></li><li><a href="/en/tools/short-link/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Shorten a link</a></li></ul>
+</div></div>
+
+<div class="wrap">
+<section class="tool one" id="pickStep">
+  <div class="card">
+    <h2><span class="n">1</span>Choose a PDF file</h2>
+    <label class="drop" id="drop">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M14 3v5h5"/><path d="M18.4 12.6a1.9 1.9 0 0 1 2.7 2.7L15 21.4l-3.5.6.6-3.5z"/></svg>
+      <b>Drop a PDF here, or click to choose a file</b>
+      <span class="muted">One file at a time · nothing is uploaded</span>
+      <input type="file" id="pick" accept="application/pdf,.pdf">
+    </label>
+    <p class="msg" id="pickMsg" role="status" aria-live="polite"></p>
+  </div>
+</section>
+
+<section class="ed" id="editor" hidden>
+  <div class="ed-bar" id="bar">
+    <div class="ed-row">
+      <div class="seg ed-tools" role="tablist" aria-label="Tools">
+        <button type="button" data-tool="edit" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Edit text</button>
+        <button type="button" data-tool="add" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h12v2M10 5v14M7 19h6M17 14v6M14 17h6"/></svg>Add text</button>
+        <button type="button" data-tool="erase" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 19"/><path d="M22 21H7M5 11l9 9"/></svg>Delete text</button>
+      </div>
+      <div class="ed-act">
+        <button type="button" class="btn btn-ghost btn-sm" id="undo" disabled title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="change">Change file</button>
+        <button type="button" class="btn btn-primary btn-sm" id="save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Save PDF</button>
+      </div>
+    </div>
+    <div class="ed-row ed-props">
+      <label>Size <input type="number" id="pSize" min="4" max="200" step="0.5" value="16"></label>
+      <label>Text colour <input type="color" id="pColor" value="#000000"></label>
+      <label class="ed-b"><input type="checkbox" id="pBold"> Bold</label>
+      <label>Cover colour <input type="color" id="pCover" value="#ffffff"></label>
+      <span class="ed-hint" id="hint"></span>
+    </div>
+  </div>
+  <div class="ed-file"><span id="fileInfo"></span><label class="chk"><input type="checkbox" id="flatten"> Save as images (really removes the old text from the file)</label></div>
+  <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  <div class="ed-pages" id="pages"></div>
+</section>
+
+<section class="faq">
+  <h2>Frequently asked questions</h2>
+  <details><summary>How do I use it?</summary><p>Choose a PDF, then pick a tool at the top. "Edit text": click text in the document to change it. "Add text": click where you want it and type. "Delete text": click text, or drag a box to cover an area. When you are done, press "Save PDF".</p></details>
+  <details><summary>How does editing existing text work?</summary><p>The old text is covered with the background colour and the new text is placed in the same spot in the Sarabun font, sized to about the old width. You can change its size, colour and position. Scanned pages have no text to click: use "Delete text" to cover an area, then "Add text".</p></details>
+  <details><summary>Is Thai displayed correctly?</summary><p>Yes. New text uses the Sarabun font embedded in the file, and upper and lower vowels and tone marks are positioned just like in a word processor. The file opens in any PDF reader, and the text can still be copied and searched.</p></details>
+  <details><summary>Is deleted text really gone from the file?</summary><p>By default the old text is covered so it cannot be seen, but it is still in the file and could be copied out. For confidential information, tick "Save as images": every page becomes a picture and the old text is really gone, but the file is larger and its text cannot be searched.</p></details>
+  <details><summary>Can I use password-protected files?</summary><p>Files that need a password to open cannot be used; remove the password first.</p></details>
+</section>
+</div>
+</main>
+<footer>
+  <div class="wrap foot">
+    <a class="brand" href="/en/"><img src="/img/idevapp-logo.png" alt="iDevApp" width="39" height="34"></a>
+    <div>© <span id="yr">2026</span> iDevApp · Free tools</div>
+    <div class="foot-c"><a href="tel:0956380007">Call 095-638-0007</a> · <a href="https://line.me/ti/p/gq9me8enag" target="_blank" rel="noopener">LINE</a> · <a href="mailto:idevapp2023@gmail.com">idevapp2023@gmail.com</a></div>
+  </div>
+</footer>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script src="/tools/assets/pdf-lib.min.js"></script>
+<script src="/tools/assets/fontkit.min.js" defer></script>
+<script type="module">
+import * as pdfjs from '/tools/assets/pdfjs/pdf.min.mjs';
+pdfjs.GlobalWorkerOptions.workerSrc = '/tools/assets/pdfjs/pdf.worker.min.mjs';
+
+var FONT = { 400: '/tools/assets/fonts/Sarabun-Regular.ttf', 700: '/tools/assets/fonts/Sarabun-Bold.ttf' };
+var LH = 1.4;                 // line height of text boxes, in font sizes (same in the preview and in the PDF)
+var HINTS = {
+  edit: 'Click text in the document to edit it',
+  add: 'Click where you want new text, then type',
+  erase: 'Click text to delete it, or drag a box to cover an area'
+};
+var $ = function (id) { return document.getElementById(id); };
+var pagesEl = $('pages'), msg = $('msg');
+var doc = null, srcBytes = null, srcName = '', pages = [], tool = 'edit', sel = null, seq = 0, hist = [], dirty = false;
+var baseRatio = { 400: 1.05, 700: 1.05 };   // first baseline below the box top, in font sizes (measured once the font loads)
+var dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+function say(text, cls) { msg.textContent = text; msg.className = 'msg ' + (cls || ''); }
+function el(tag, cls) { var e = document.createElement(tag); if (cls) e.className = cls; return e; }
+
+// ---------- fonts: the preview uses the same Sarabun files that get embedded in the PDF ----------
+var fontsReady = (function () {
+  var css = '';
+  [400, 700].forEach(function (w) { css += '@font-face{font-family:PdfSarabun;font-weight:' + w + ';font-style:normal;src:url(' + FONT[w] + ') format("truetype")}'; });
+  var st = el('style'); st.textContent = css; document.head.appendChild(st);
+  return Promise.all([document.fonts.load('400 20px PdfSarabun', 'กข'), document.fonts.load('700 20px PdfSarabun', 'กข')]).then(function () {
+    [400, 700].forEach(function (w) {
+      var probe = el('div'); probe.style.cssText = 'position:absolute;left:-9999px;top:0;font:' + w + ' 100px/' + LH + ' PdfSarabun;white-space:pre';
+      probe.appendChild(document.createTextNode('ก'));
+      var mark = el('span'); mark.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+      probe.appendChild(mark); document.body.appendChild(probe);
+      baseRatio[w] = (mark.getBoundingClientRect().top - probe.getBoundingClientRect().top) / 100;
+      probe.remove();
+    });
+  });
+})();
+var measureCtx = document.createElement('canvas').getContext('2d');
+function textWidth(str, bold) { measureCtx.font = (bold ? 700 : 400) + ' 100px PdfSarabun'; return measureCtx.measureText(str).width / 100; }
+
+// Thai PDFs often store shifted vowels / tone marks as private-use glyphs (U+F700–F71A): map them back
+var PUA = { 0xF700: 0xE10, 0xF701: 0xE34, 0xF702: 0xE35, 0xF703: 0xE36, 0xF704: 0xE37, 0xF705: 0xE48, 0xF706: 0xE49, 0xF707: 0xE4A, 0xF708: 0xE4B, 0xF709: 0xE4C,
+  0xF70A: 0xE48, 0xF70B: 0xE49, 0xF70C: 0xE4A, 0xF70D: 0xE4B, 0xF70E: 0xE4C, 0xF70F: 0xE0D, 0xF710: 0xE31, 0xF711: 0xE4D, 0xF712: 0xE47, 0xF713: 0xE48,
+  0xF714: 0xE49, 0xF715: 0xE4A, 0xF716: 0xE4B, 0xF717: 0xE4C, 0xF718: 0xE38, 0xF719: 0xE39, 0xF71A: 0xE3A };
+function cleanThai(s) {
+  s = s.replace(/[-]/g, function (c) { return String.fromCharCode(PUA[c.charCodeAt(0)]); });
+  return s.replace(/ํ([่-๋]?)า/g, '$1ำ').replace(/ำ([่-๋])/g, '$1ำ');
+}
+
+// ---------- open a file ----------
+function openFile(f) {
+  if (!f) return;
+  if (!(f.type === 'application/pdf' || /\.pdf$/i.test(f.name))) { $('pickMsg').textContent = 'Please choose a PDF file'; $('pickMsg').className = 'msg err'; return; }
+  if (dirty && !confirm('Your changes to the current file are not saved. Open the new file anyway?')) return;
+  $('pickMsg').textContent = 'Opening file…'; $('pickMsg').className = 'msg';
+  f.arrayBuffer().then(function (buf) {
+    srcBytes = new Uint8Array(buf);
+    return pdfjs.getDocument({ data: srcBytes.slice(), isEvalSupported: false, standardFontDataUrl: '/tools/assets/pdfjs/standard_fonts/' }).promise;
+  }).then(function (d) {
+    if (doc) doc.destroy();
+    doc = d; srcName = f.name; hist = []; sel = null; dirty = false; updUndo();
+    $('pickStep').hidden = true; $('editor').hidden = false; say('');   // visible first: page sizes follow its width
+    return setup();
+  }).then(function () {
+    $('pickMsg').textContent = '';
+    $('fileInfo').textContent = srcName + ' · ' + doc.numPages + ' pages';
+    $('editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }).catch(function (e) {
+    console.error(e);
+    $('pickMsg').textContent = e && e.name === 'PasswordException' ? 'This file has a password. Please remove the password first.' : 'Cannot open this file (it may be damaged)';
+    $('pickMsg').className = 'msg err';
+  });
+}
+
+var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (ents) {
+  ents.forEach(function (en) { if (en.isIntersecting) renderPage(pages[+en.target.dataset.i]); });
+}, { rootMargin: '800px 0px' }) : null;
+
+function setup() {
+  pagesEl.innerHTML = ''; pages = [];
+  var jobs = [];
+  for (var n = 1; n <= doc.numPages; n++) jobs.push(doc.getPage(n));
+  return Promise.all(jobs).then(function (list) {
+    list.forEach(function (page, i) {
+      var pg = { i: i, page: page, vp: page.getViewport({ scale: 1 }), objs: [], runs: null, z: 1, drawn: 0 };
+      pg.el = el('div', 'pg'); pg.el.dataset.i = i;
+      pg.canvas = el('canvas'); pg.hits = el('div', 'hits'); pg.layer = el('div', 'ov');
+      pg.el.appendChild(pg.canvas); pg.el.appendChild(pg.hits); pg.el.appendChild(pg.layer);
+      var cap = el('div', 'pg-n'); cap.textContent = 'Page ' + (i + 1);
+      var box = el('div', 'pg-box'); box.appendChild(pg.el); box.appendChild(cap);
+      pagesEl.appendChild(box);
+      bindPage(pg);
+      pages.push(pg);
+    });
+    return fontsReady;
+  }).then(function () {
+    layout();
+    pages.forEach(function (pg) { if (io) io.observe(pg.el); else renderPage(pg); });
+  });
+}
+
+function layout() {
+  var cs = getComputedStyle(pagesEl), avail = pagesEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  avail = Math.max(200, Math.min(avail, 1000));
+  pages.forEach(function (pg) {
+    pg.z = avail / Math.max(pg.vp.width, 1) > 2.2 ? 2.2 : avail / pg.vp.width;
+    pg.el.style.width = Math.floor(pg.vp.width * pg.z) + 'px';
+    pg.el.style.height = Math.floor(pg.vp.height * pg.z) + 'px';
+    pg.objs.forEach(drawObj);
+    drawHits(pg);
+  });
+}
+
+function renderPage(pg) {
+  if (pg.drawn === pg.z || pg.busy) return;
+  pg.busy = true;
+  var z = pg.z, vp = pg.page.getViewport({ scale: z * dpr });
+  var c = document.createElement('canvas');
+  c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+  pg.page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise.then(function () {
+    c.className = pg.canvas.className; pg.el.replaceChild(c, pg.canvas); pg.canvas = c; pg.drawn = z;
+    return pg.runs ? null : textRuns(pg).then(function (r) { pg.runs = r; });
+  }).catch(function (e) { console.error(e); }).then(function () {
+    pg.busy = false; drawHits(pg);
+    if (pg.drawn !== pg.z) renderPage(pg);
+  });
+}
+
+// text items on the page, joined into runs (one line of words) in page units (scale-1 viewport, top-left origin)
+function textRuns(pg) {
+  return pg.page.getTextContent().then(function (tc) {
+    var runs = [], last = null;
+    tc.items.forEach(function (it) {
+      if (!it.str || !it.transform) { if (it.hasEOL) last = null; return; }
+      var tx = pdfjs.Util.transform(pg.vp.transform, it.transform);
+      var size = Math.hypot(tx[2], tx[3]);
+      if (size < 1 || Math.abs(Math.atan2(tx[1], tx[0])) > 0.02) { last = null; return; }
+      if (!it.str.trim()) { if (it.hasEOL) last = null; return; }
+      var x = tx[4], base = tx[5], w = it.width * pg.vp.scale, str = cleanThai(it.str), font = '';
+      try { if (pg.page.commonObjs.has(it.fontName)) font = pg.page.commonObjs.get(it.fontName).name || ''; } catch (e) {}
+      var gap = last ? x - (last.x + last.w) : 0;
+      if (last && Math.abs(base - last.base) < 0.3 * size && Math.abs(size - last.size) < 0.3 * size && gap > -0.5 * size && gap < 1.5 * size) {
+        if (gap > 0.2 * size && !/\s$/.test(last.str) && !/^\s/.test(str)) last.str += ' ';
+        last.str += str; last.w = Math.max(last.w, x + w - last.x);
+      } else {
+        last = { x: x, base: base, w: w, size: size, str: str, bold: /bold|black|heavy/i.test(font) };
+        runs.push(last);
+      }
+      if (it.hasEOL) last = null;
+    });
+    runs.forEach(function (r) { r.str = r.str.replace(/\s+/g, ' ').trim(); r.top = r.base - 1.12 * r.size; r.bot = r.base + 0.36 * r.size; });
+    return runs.filter(function (r) { return r.str && r.w > 0; });
+  });
+}
+
+function drawHits(pg) {
+  pg.hits.innerHTML = '';
+  (pg.runs || []).forEach(function (r, k) {
+    var h = el('div', 'hit'); h.dataset.k = k;
+    h.style.left = r.x * pg.z + 'px'; h.style.top = r.top * pg.z + 'px';
+    h.style.width = r.w * pg.z + 'px'; h.style.height = (r.bot - r.top) * pg.z + 'px';
+    pg.hits.appendChild(h);
+  });
+}
+
+function runAt(pg, x, y) {
+  var best = null;
+  (pg.runs || []).forEach(function (r) {
+    if (x >= r.x - 1 && x <= r.x + r.w + 1 && y >= r.top && y <= r.bot && (!best || r.w * r.size < best.w * best.size)) best = r;
+  });
+  return best;
+}
+
+// background / text colour under a box, read from the rendered page
+function sample(pg, x, y, w, h) {
+  var k = pg.drawn * dpr, ctx = pg.canvas.getContext('2d', { willReadFrequently: true });
+  var X = Math.max(0, Math.floor(x * k) - 3), Y = Math.max(0, Math.floor(y * k) - 3);
+  var W = Math.min(pg.canvas.width - X, Math.ceil(w * k) + 6), H = Math.min(pg.canvas.height - Y, Math.ceil(h * k) + 6);
+  if (!pg.drawn || W < 4 || H < 4) return { bg: '#ffffff', fg: '#000000' };
+  var d = ctx.getImageData(X, Y, W, H).data, ring = [[], [], []];
+  function px(i, j) { var o = (j * W + i) * 4; return [d[o], d[o + 1], d[o + 2]]; }
+  for (var i = 0; i < W; i++) [0, 1, H - 2, H - 1].forEach(function (j) { var p = px(i, j); ring[0].push(p[0]); ring[1].push(p[1]); ring[2].push(p[2]); });
+  for (var j = 0; j < H; j++) [0, 1, W - 2, W - 1].forEach(function (i) { var p = px(i, j); ring[0].push(p[0]); ring[1].push(p[1]); ring[2].push(p[2]); });
+  var bg = ring.map(function (a) { a.sort(function (p, q) { return p - q; }); return a[a.length >> 1]; });
+  var fg = [0, 0, 0], far = 0;
+  for (var jj = 3; jj < H - 3; jj++) for (var ii = 3; ii < W - 3; ii++) {
+    var p = px(ii, jj), dist = Math.abs(p[0] - bg[0]) + Math.abs(p[1] - bg[1]) + Math.abs(p[2] - bg[2]);
+    if (dist > far) { far = dist; fg = p; }
+  }
+  if (far < 120) fg = [0, 0, 0];
+  function hex(c) { return '#' + c.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join(''); }
+  return { bg: hex(bg), fg: hex(fg) };
+}
+
+// ---------- objects (cover boxes and text boxes) ----------
+function props() { return { size: Math.min(200, Math.max(4, +$('pSize').value || 16)), color: $('pColor').value, bold: $('pBold').checked, cover: $('pCover').value }; }
+
+function addObj(pg, o) { o.id = ++seq; o.pg = pg.i; pg.objs.push(o); drawObj(o); dirty = true; return o; }
+function removeObj(o) {
+  var pg = pages[o.pg]; pg.objs = pg.objs.filter(function (x) { return x !== o; });
+  if (o.el) o.el.remove(); if (sel === o) sel = null; dirty = true;
+}
+
+function drawObj(o) {
+  var pg = pages[o.pg], z = pg.z;
+  if (!o.el) {
+    o.el = el('div', 'o ' + (o.type === 'text' ? 'o-t' : 'o-r'));
+    var x = el('button', 'o-x'); x.type = 'button'; x.setAttribute('aria-label', 'Delete');
+    x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+    x.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    x.addEventListener('click', function (e) { e.stopPropagation(); snap(); removeObj(o); updUndo(); });
+    o.el.appendChild(x);
+    if (o.type === 'text') {
+      var mv = el('span', 'o-mv'); mv.title = 'Drag to move';
+      mv.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>';
+      o.el.appendChild(mv); dragger(o, mv, 'move');
+      var tb = el('div', 'o-tb'); tb.contentEditable = 'true'; tb.spellcheck = false; tb.setAttribute('data-ph', 'Type text');
+      tb.textContent = o.text; o.tb = tb; o.el.appendChild(tb);
+      tb.addEventListener('focus', function () { select(o); o.before = o.text; if (!o.fresh) o.snapAt = JSON.stringify(state()); });
+      tb.addEventListener('input', function () { o.text = readText(tb); dirty = true; });
+      tb.addEventListener('blur', function () {
+        o.text = readText(tb);
+        if (!o.text.trim() && o.fresh) { removeObj(o); return; }
+        if (o.fresh || o.text !== o.before) { hist.push(o.snapAt); updUndo(); }
+        o.fresh = false;
+      });
+      tb.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); document.execCommand('insertText', false, '\n'); }
+        if (e.key === 'Escape') tb.blur();
+      });
+      tb.addEventListener('paste', function (e) { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/\r\n?/g, '\n')); });
+    } else {
+      var rs = el('span', 'o-rs'); rs.title = 'Drag to resize';
+      o.el.appendChild(rs); dragger(o, rs, 'size'); dragger(o, o.el, 'move');
+    }
+    o.el.addEventListener('pointerdown', function (e) { e.stopPropagation(); select(o); });
+    pg.layer.appendChild(o.el);
+  }
+  o.el.style.left = o.x * z + 'px'; o.el.style.top = o.y * z + 'px';
+  if (o.type === 'text') {
+    o.tb.style.fontSize = o.size * z + 'px'; o.tb.style.lineHeight = LH; o.tb.style.color = o.color;
+    o.tb.style.fontWeight = o.bold ? 700 : 400;
+  } else {
+    o.el.style.width = o.w * z + 'px'; o.el.style.height = o.h * z + 'px'; o.el.style.background = o.color;
+  }
+}
+
+function readText(tb) { return (tb.innerText || '').replace(/\r/g, '').replace(/ /g, ' ').replace(/\n$/, ''); }
+
+function dragger(o, handle, mode) {
+  handle.addEventListener('pointerdown', function (e) {
+    if (e.button) return;
+    e.preventDefault(); e.stopPropagation(); select(o);
+    if (document.activeElement && document.activeElement.blur && document.activeElement !== document.body) document.activeElement.blur();
+    var pg = pages[o.pg], sx = e.clientX, sy = e.clientY, ox = o.x, oy = o.y, ow = o.w, oh = o.h, moved = false, before = JSON.stringify(state());
+    handle.setPointerCapture(e.pointerId);
+    function mvf(ev) {
+      var dx = (ev.clientX - sx) / pg.z, dy = (ev.clientY - sy) / pg.z;
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 2 / pg.z) return;
+      moved = true;
+      if (mode === 'move') { o.x = ox + dx; o.y = oy + dy; } else { o.w = Math.max(2, ow + dx); o.h = Math.max(2, oh + dy); }
+      drawObj(o);
+    }
+    function up() {
+      handle.removeEventListener('pointermove', mvf); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up);
+      if (moved) { hist.push(before); dirty = true; updUndo(); }
+    }
+    handle.addEventListener('pointermove', mvf); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
+  });
+}
+
+function select(o) {
+  if (sel === o) return;
+  if (sel && sel.el) sel.el.classList.remove('sel');
+  sel = o;
+  if (!o) return;
+  o.el.classList.add('sel');
+  if (o.type === 'text') { $('pSize').value = +o.size.toFixed(1); $('pColor').value = o.color; $('pBold').checked = o.bold; }
+  else $('pCover').value = o.color;
+}
+
+function bindPage(pg) {
+  var drag = null;
+  pg.layer.addEventListener('pointerdown', function (e) {
+    if (e.button || e.target !== pg.layer) return;
+    var b = pg.layer.getBoundingClientRect(), x = (e.clientX - b.left) / pg.z, y = (e.clientY - b.top) / pg.z;
+    if (document.activeElement && document.activeElement.blur && document.activeElement !== document.body) document.activeElement.blur();
+    select(null);
+    if (tool === 'add') {
+      e.preventDefault();
+      var p = props();
+      var before = JSON.stringify(state());
+      // the undo step is added only once something is typed: an empty box just disappears again
+      var o = addObj(pg, { type: 'text', x: x, y: y - baseRatio[p.bold ? 700 : 400] * p.size, text: '', size: p.size, color: p.color, bold: p.bold, fresh: true });
+      o.snapAt = before;
+      focusEnd(o);
+      return;
+    }
+    if (tool === 'edit') {
+      var r = runAt(pg, x, y);
+      if (r) { e.preventDefault(); editRun(pg, r); }
+      return;
+    }
+    if (tool === 'erase') {
+      e.preventDefault();
+      drag = { x: x, y: y, box: el('div', 'o o-r o-new') };
+      drag.box.style.background = props().cover;
+      pg.layer.appendChild(drag.box);
+      pg.layer.setPointerCapture(e.pointerId);
+    }
+  });
+  pg.layer.addEventListener('pointermove', function (e) {
+    var b = pg.layer.getBoundingClientRect(), x = (e.clientX - b.left) / pg.z, y = (e.clientY - b.top) / pg.z;
+    if (drag) {
+      drag.x2 = x; drag.y2 = y;
+      var s = drag.box.style;
+      s.left = Math.min(drag.x, x) * pg.z + 'px'; s.top = Math.min(drag.y, y) * pg.z + 'px';
+      s.width = Math.abs(x - drag.x) * pg.z + 'px'; s.height = Math.abs(y - drag.y) * pg.z + 'px';
+      return;
+    }
+    if (tool === 'add' || e.pointerType === 'touch') return;
+    var r = e.target === pg.layer ? runAt(pg, x, y) : null, k = r ? pg.runs.indexOf(r) : -1;
+    if (pg.hot === k) return;
+    var old = pg.hits.querySelector('.hot'); if (old) old.classList.remove('hot');
+    pg.hot = k; if (k >= 0 && pg.hits.children[k]) pg.hits.children[k].classList.add('hot');
+  });
+  pg.layer.addEventListener('pointerleave', function () { var old = pg.hits.querySelector('.hot'); if (old) old.classList.remove('hot'); pg.hot = -1; });
+  function end() {
+    if (!drag) return;
+    var d = drag; drag = null; d.box.remove();
+    var w = Math.abs((d.x2 == null ? d.x : d.x2) - d.x), h = Math.abs((d.y2 == null ? d.y : d.y2) - d.y);
+    if (w * pg.z < 5 && h * pg.z < 5) {
+      var r = runAt(pg, d.x, d.y);
+      if (r) { snap(); var c = coverFor(pg, r); addObj(pg, c); updUndo(); }
+      return;
+    }
+    snap();
+    select(addObj(pg, { type: 'rect', x: Math.min(d.x, d.x2), y: Math.min(d.y, d.y2), w: w, h: h, color: props().cover }));
+    updUndo();
+  }
+  pg.layer.addEventListener('pointerup', end);
+  pg.layer.addEventListener('pointercancel', end);
+}
+
+function coverFor(pg, r) {
+  var pad = 0.15 * r.size, c = sample(pg, r.x - pad, r.top, r.w + 2 * pad, r.bot - r.top);
+  return { type: 'rect', x: r.x - pad, y: r.top, w: r.w + 2 * pad, h: r.bot - r.top, color: c.bg, fg: c.fg };
+}
+
+function editRun(pg, r) {
+  snap();
+  var c = coverFor(pg, r), cover = { type: 'rect', x: c.x, y: c.y, w: c.w, h: c.h, color: c.color };
+  addObj(pg, cover);
+  // the new text keeps the old baseline; its size makes Sarabun about as wide as the old text
+  var size = r.size, tw = textWidth(r.str, r.bold);
+  if (tw > 0) size = Math.max(r.size * 0.5, Math.min(r.size * 1.15, r.w / tw));
+  size = Math.round(size * 2) / 2;
+  var o = addObj(pg, { type: 'text', x: r.x, y: r.base - baseRatio[r.bold ? 700 : 400] * size, text: r.str, size: size, color: c.fg, bold: r.bold });
+  updUndo();
+  focusEnd(o);
+}
+
+function focusEnd(o) {
+  select(o);
+  o.tb.focus();
+  var rg = document.createRange(); rg.selectNodeContents(o.tb); rg.collapse(false);
+  var s = window.getSelection(); s.removeAllRanges(); s.addRange(rg);
+}
+
+// ---------- undo ----------
+function state() { return pages.map(function (pg) { return pg.objs.map(function (o) { return { type: o.type, x: o.x, y: o.y, w: o.w, h: o.h, text: o.text, size: o.size, color: o.color, bold: o.bold }; }); }); }
+function snap() { hist.push(JSON.stringify(state())); if (hist.length > 80) hist.shift(); }
+function updUndo() { $('undo').disabled = !hist.length; }
+function undo() {
+  if (!hist.length) return;
+  var s = JSON.parse(hist.pop());
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  sel = null;
+  pages.forEach(function (pg, i) {
+    pg.objs.forEach(function (o) { if (o.el) o.el.remove(); });
+    pg.objs = [];
+    (s[i] || []).forEach(function (d) { d.id = ++seq; d.pg = i; pg.objs.push(d); drawObj(d); });
+  });
+  updUndo();
+}
+
+// ---------- toolbar ----------
+Array.prototype.forEach.call(document.querySelectorAll('[data-tool]'), function (b) {
+  b.addEventListener('click', function () { setTool(b.dataset.tool); });
+});
+function setTool(t) {
+  tool = t;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-tool]'), function (b) { b.setAttribute('aria-selected', b.dataset.tool === t ? 'true' : 'false'); });
+  pagesEl.dataset.tool = t; $('hint').textContent = HINTS[t];
+}
+setTool('edit');
+
+['pSize', 'pColor', 'pBold', 'pCover'].forEach(function (id) {
+  $(id).addEventListener('change', function () {
+    if (!sel) return;
+    var p = props(), o = sel;
+    if (o.type === 'text' && id !== 'pCover') {
+      snap();
+      var oldBase = o.y + baseRatio[o.bold ? 700 : 400] * o.size;
+      o.size = p.size; o.color = p.color; o.bold = p.bold;
+      o.y = oldBase - baseRatio[o.bold ? 700 : 400] * o.size;   // keep the baseline where it was
+    } else if (o.type === 'rect' && id === 'pCover') { snap(); o.color = p.cover; }
+    else return;
+    drawObj(o); dirty = true; updUndo();
+  });
+});
+// keep the text box focused while using the colour / size controls
+$('bar').addEventListener('pointerdown', function (e) { if (e.target.closest('button')) e.preventDefault(); });
+
+$('undo').addEventListener('click', undo);
+$('change').addEventListener('click', function () { $('pick').click(); });
+document.addEventListener('keydown', function (e) {
+  if ($('editor').hidden) return;
+  var editing = e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !editing) { e.preventDefault(); undo(); }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && sel && !editing) { e.preventDefault(); snap(); removeObj(sel); updUndo(); }
+  else if (e.key === 'Escape' && !editing) select(null);
+});
+
+var rz;
+window.addEventListener('resize', function () {
+  clearTimeout(rz);
+  rz = setTimeout(function () { if (!pages.length) return; layout(); pages.forEach(function (pg) { var b = pg.el.getBoundingClientRect(); if (b.bottom > -800 && b.top < innerHeight + 800) renderPage(pg); }); }, 200);
+});
+window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------- file picking ----------
+var pick = $('pick'), drop = $('drop');
+pick.addEventListener('change', function () { openFile(pick.files[0]); pick.value = ''; });
+['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+['dragleave', 'drop'].forEach(function (t) { drop.addEventListener(t, function () { drop.classList.remove('over'); }); });
+window.addEventListener('dragover', function (e) { e.preventDefault(); });
+window.addEventListener('drop', function (e) { e.preventDefault(); if (e.dataTransfer.files.length) openFile(e.dataTransfer.files[0]); });
+
+// ---------- save ----------
+function rgb(hex) { var n = parseInt(hex.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
+
+function buildPdf() {
+  var L = PDFLib, out, fonts = {};
+  function font(bold) {
+    var w = bold ? 700 : 400;
+    if (!fonts[w]) fonts[w] = fetch(FONT[w]).then(function (r) { if (!r.ok) throw new Error('font'); return r.arrayBuffer(); })
+      .then(function (b) { return out.embedFont(b, { subset: true }); });
+    return fonts[w];
+  }
+  return L.PDFDocument.load(srcBytes, { ignoreEncryption: true, updateMetadata: false }).then(function (d) {
+    out = d; out.registerFontkit(window.fontkit);
+    return pages.reduce(function (p, pg) {
+      return p.then(function () {
+        var objs = pg.objs.filter(function (o) { return o.type === 'rect' || (o.text && o.text.trim()); });
+        if (!objs.length) return;
+        var page = out.getPage(pg.i), vp = pg.vp;
+        var P = function (x, y) { return vp.convertToPdfPoint(x, y); };
+        var ops = [L.pushGraphicsState()];
+        objs.filter(function (o) { return o.type === 'rect'; }).forEach(function (o) {
+          var c = rgb(o.color), a = P(o.x, o.y), b = P(o.x + o.w, o.y), e = P(o.x + o.w, o.y + o.h), f = P(o.x, o.y + o.h);
+          ops.push(L.setFillingRgbColor(c[0], c[1], c[2]), L.moveTo(a[0], a[1]), L.lineTo(b[0], b[1]), L.lineTo(e[0], e[1]), L.lineTo(f[0], f[1]), L.closePath(), L.fill());
+        });
+        var texts = objs.filter(function (o) { return o.type === 'text'; });
+        return texts.reduce(function (q, o) {
+          return q.then(function () { return font(o.bold); }).then(function (pf) {
+            var key = page.node.newFontDictionary(pf.name, pf.ref), fk = pf.embedder.font, upm = fk.unitsPerEm;
+            var c = rgb(o.color), br = baseRatio[o.bold ? 700 : 400];
+            ops.push(L.beginText(), L.setFillingRgbColor(c[0], c[1], c[2]), L.setFontAndSize(key, 1));
+            o.text.split('\n').forEach(function (line, i) {
+              if (!line.trim()) return;
+              var run = fk.layout(line), yb = o.y + (br + i * LH) * o.size;
+              var o0 = P(o.x, yb), o1 = P(o.x + 1, yb), o2 = P(o.x, yb - 1);
+              var A = (o1[0] - o0[0]) * o.size, B = (o1[1] - o0[1]) * o.size, C = (o2[0] - o0[0]) * o.size, D = (o2[1] - o0[1]) * o.size;
+              // one TJ string per line, with the shaper's offsets as adjustments, so Thai vowels and tone marks sit
+              // where they should and the line still copies / searches as one piece of text
+              // glyphs swapped in by the shaper (smaller tone marks, น้ำ ligature) carry no characters: take them from
+              // their uniXXXX names so the text still copies correctly, then register them for the font's tables
+              run.glyphs.forEach(function (g) {
+                var m = !(g.codePoints && g.codePoints.length) && /^uni((?:[0-9A-F]{4})+)\./.exec(g.name || '');
+                if (m) g.codePoints = m[1].match(/.{4}/g).map(function (h) { return parseInt(h, 16); });
+              });
+              pf.encodeText(line);   // adds the glyphs to the embedded subset; glyphIdMap gives their new numbers
+              var ids = pf.embedder.glyphIdMap;
+              var k1 = 1000 / upm, parts = [], rise = 0, adj = 0;
+              ops.push(L.setTextMatrix(A, B, C, D, o0[0], o0[1]));
+              function flush() { if (parts.length) ops.push(L.PDFOperator.of('TJ', [out.context.obj(parts)])); parts = []; }
+              run.glyphs.forEach(function (g, k) {
+                var ps = run.positions[k], dy = ps.yOffset / upm;
+                if (Math.abs(dy - rise) > 1e-6) { flush(); ops.push(L.setTextRise(dy)); rise = dy; }
+                adj -= ps.xOffset * k1;
+                if (Math.abs(adj) > 1e-3) parts.push(+adj.toFixed(3));
+                parts.push(L.PDFHexString.of(('000' + (ids && ids.has(g.id) ? ids.get(g.id) : g.id).toString(16)).slice(-4)));
+                adj = ps.xOffset * k1 + (g.advanceWidth - ps.xAdvance) * k1;
+              });
+              flush();
+              if (rise) ops.push(L.setTextRise(0));
+            });
+            ops.push(L.endText());
+          });
+        }, Promise.resolve()).then(function () {
+          ops.push(L.popGraphicsState());
+          page.pushOperators.apply(page, ops);
+        });
+      });
+    }, Promise.resolve());
+  }).then(function () {
+    out.setModificationDate(new Date());
+    return out.save();
+  });
+}
+
+// every page becomes a picture, so covered text is really gone
+function flatten(bytes) {
+  var out;
+  return Promise.all([pdfjs.getDocument({ data: bytes, isEvalSupported: false, standardFontDataUrl: '/tools/assets/pdfjs/standard_fonts/' }).promise, PDFLib.PDFDocument.create()]).then(function (r) {
+    var src = r[0]; out = r[1];
+    var chain = Promise.resolve();
+    for (var n = 1; n <= src.numPages; n++) (function (n) {
+      chain = chain.then(function () { return src.getPage(n); }).then(function (page) {
+        var v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: 2.5 });
+        var c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+        var ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+        return page.render({ canvasContext: ctx, viewport: vp }).promise.then(function () {
+          say('Converting page ' + n + ' / ' + src.numPages + '…');
+          return new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.9); });
+        }).then(function (b) { return b.arrayBuffer(); }).then(function (jpg) { return out.embedJpg(jpg); }).then(function (img) {
+          var pgOut = out.addPage([v1.width, v1.height]);
+          pgOut.drawImage(img, { x: 0, y: 0, width: v1.width, height: v1.height });
+        });
+      });
+    })(n);
+    return chain.then(function () { src.destroy(); return out.save(); });
+  });
+}
+
+var saving = false;
+$('save').addEventListener('click', function () {
+  if (saving || !doc) return;
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if (!window.fontkit) { say('Still loading, please try again', 'err'); return; }
+  saving = true; $('save').disabled = true; say('Creating the file…');
+  var flat = $('flatten').checked;
+  buildPdf().then(function (bytes) { return flat ? flatten(bytes) : bytes; }).then(function (bytes) {
+    var name = srcName.replace(/\.pdf$/i, '') + '-edited.pdf';
+    var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    dirty = false;
+    say('Saved (downloads automatically) · ' + (bytes.length < 1048576 ? Math.max(1, Math.round(bytes.length / 1024)) + ' KB' : (bytes.length / 1048576).toFixed(1) + ' MB'), 'ok');
+  }).catch(function (e) {
+    console.error(e);
+    say('Could not save: this file may be locked or use a structure that is not supported', 'err');
+  }).then(function () { saving = false; $('save').disabled = false; });
+});
+</script>
+</body>
+</html>
