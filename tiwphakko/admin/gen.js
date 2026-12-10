@@ -522,7 +522,9 @@ const ACCESS_FEATURES = [
   ['videos', '▶️', 'คลิปติว YouTube', 'ทั้งหมวด (คลิปรายตัวตั้งในเมนูคลิปได้)'],
   ['tts', '🔊', 'อ่านออกเสียง', ''],
   ['voice', '🎙️', 'ตอบด้วยเสียง', ''],
-  ['course', '🗓️', 'คอร์ส / แผนการเรียน', '']];
+  ['course', '🗓️', 'คอร์ส / แผนการเรียน', ''],
+  ['hint', '🧭', 'คำใบ้วิธีคิดระหว่างทำข้อ', ''],
+  ['gen', '🎲', 'สร้างชุดข้อสอบเอง', 'เลือกจำนวนข้อและความยาก']];
 const ACCESS_LV = [['free', '🆓 ฟรี'], ['member', '👑 สมาชิก'], ['off', '🚫 ปิด']];
 /* แพ็กเกจและการชำระเงิน: ค่าสาธารณะเท่านั้น (ราคา/ช่องทาง/ที่อยู่ server) — API key และ webhook secret เก็บที่ server เท่านั้น ห้ามใส่ที่นี่ */
 function planNorm(r) { r = r || {}; const n = (v, d, max) => { const x = Math.round(+v); return isFinite(x) && x >= 0 && x <= max ? x : d; };
@@ -531,7 +533,7 @@ function payNorm(r) { r = r || {}; const api = String(r.api || '').trim().replac
   return { ipayment: r.ipayment === 'on' ? 'on' : 'off', api: /^https:\/\/[^\s]+$/.test(api) ? api : '' }; }
 function accessOf() {
   const s = (D.settings || []).find(x => x.id === 'access') || {};
-  const DEF = { tts: 'free', voice: 'free', course: 'free' }; // ตรงกับค่าเริ่มต้นในแอป
+  const DEF = { tts: 'free', voice: 'free', course: 'free', hint: 'free', gen: 'free' }; // ตรงกับค่าเริ่มต้นในแอป
   const features = {}; ACCESS_FEATURES.forEach(([k]) => features[k] = /^(free|member|off)$/.test((s.features || {})[k]) ? s.features[k] : (DEF[k] || 'member'));
   // membership 'off' (ค่าเริ่มต้น) = ปิดระบบสมาชิก: ทุกอย่างที่เป็น "สมาชิก" ใช้ฟรีหมด ซ่อนหน้าสมัคร/ป้ายล็อก
   return { membership: s.membership === 'on' ? 'on' : 'off', features, ads: s.ads === 'off' ? 'off' : 'on', plans: planNorm(s.plans), pay: payNorm(s.pay) };
@@ -616,5 +618,62 @@ function viewAccess() {
     if (b.dataset.all) { const [k, v] = b.dataset.all.split(':'), p = v === '1';
       if (!confirm(`ตั้ง${KNAME[k]}ทั้งหมดเป็น${p ? 'สมาชิก' : 'ฟรี'}?`)) return;
       await quiet(mutate(k, () => D[k].forEach(x => { if (!!x.premium !== p) { x.premium = p; x.updatedAt = Date.now(); } }), `ตั้ง${KNAME[k]}ทั้งหมดเป็น${p ? 'สมาชิก' : 'ฟรี'}แล้ว`)); viewAccess(); drawTabs(); }
+  };
+}
+
+/* ---------- วันสอบ (manifest.exam) — ไม่ตั้ง = แอปใช้ปฏิทินที่ฝังไว้ ---------- */
+const EXAM_KINDS = [['apply', '📝 สมัคร'], ['exam', '✏️ วันสอบ'], ['result', '📣 ประกาศผล'], ['other', '📌 อื่น ๆ']];
+const EXAM_SEED = { url: 'https://job3.ocsc.go.th', note: 'ตามประกาศสำนักงาน ก.พ. ปี 2570 กำหนดการอาจเปลี่ยนได้ ตรวจสอบประกาศล่าสุดที่ job3.ocsc.go.th', events: [
+  { id: 'pre70', title: 'ลงทะเบียนล่วงหน้า (ยังไม่ใช่การสมัคร)', from: '2026-12-01', to: '2027-01-03', kind: 'apply' },
+  { id: 'ap-e70', title: 'สมัครสอบ e-Exam', from: '2027-01-06', to: '2027-01-26', kind: 'apply' },
+  { id: 'ap-p70', title: 'สมัครสอบ Paper & Pencil', from: '2027-01-13', to: '2027-02-02', kind: 'apply' },
+  { id: 'e70-1', title: 'สอบ e-Exam รอบ 1–5', from: '2027-03-26', to: '2027-03-28', kind: 'exam' },
+  { id: 'e70-2', title: 'สอบ e-Exam รอบ 6–10', from: '2027-04-23', to: '2027-04-25', kind: 'exam' },
+  { id: 'e70-3', title: 'สอบ e-Exam รอบ 11–15', from: '2027-05-28', to: '2027-05-30', kind: 'exam' },
+  { id: 'r70-1', title: 'ประกาศผล e-Exam รอบ 1–5', from: '2027-05-12', to: '', kind: 'result' },
+  { id: 'r70-2', title: 'ประกาศผล e-Exam รอบ 6–10', from: '2027-06-09', to: '', kind: 'result' },
+  { id: 'r70-3', title: 'ประกาศผล e-Exam รอบ 11–15', from: '2027-07-14', to: '', kind: 'result' },
+  { id: 'p70', title: 'สอบ Paper & Pencil (กระดาษ)', from: '2027-07-25', to: '', kind: 'exam' },
+  { id: 'r70-p', title: 'ประกาศผล Paper & Pencil', from: '2027-09-28', to: '', kind: 'result' }] };
+const isYmd = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
+function examNorm(r) {
+  r = r || {};
+  const events = (Array.isArray(r.events) ? r.events : []).map((e, i) => ({ id: String(e.id || 'ev' + (i + 1)).replace(/[^\w-]/g, '').slice(0, 40) || 'ev' + (i + 1), title: String(e.title || '').trim().slice(0, 120),
+    from: isYmd(e.from) ? e.from : '', to: isYmd(e.to) && e.to >= e.from ? e.to : '', kind: EXAM_KINDS.some(k => k[0] === e.kind) ? e.kind : 'other' })).filter(e => e.title && e.from);
+  const url = String(r.url || '').trim();
+  return { id: 'exam', events, note: String(r.note || '').trim().slice(0, 300), url: /^https:\/\/\S+$/.test(url) ? url : '' };
+}
+function examOf() { const s = (D.settings || []).find(x => x.id === 'exam'); if (!s || !s.events || !s.events.length) return undefined; const e = examNorm(s); return { events: e.events.map(x => { const o = Object.assign({}, x); if (!o.to) delete o.to; return o; }), note: e.note, url: e.url }; }
+function viewExam() {
+  const cur = (D.settings || []).find(x => x.id === 'exam');
+  const E = UI.exam = UI.exam || JSON.parse(JSON.stringify(cur && cur.events && cur.events.length ? examNorm(cur) : EXAM_SEED));
+  const row = (e, i) => `<tr><td><input data-k="title" data-i="${i}" value="${esc(e.title)}" placeholder="เช่น สอบ e-Exam รอบ 1–5"></td>
+    <td><select data-k="kind" data-i="${i}">${EXAM_KINDS.map(([v, t]) => `<option value="${v}" ${e.kind === v ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
+    <td><input type="date" data-k="from" data-i="${i}" value="${esc(e.from)}"></td><td><input type="date" data-k="to" data-i="${i}" value="${esc(e.to || '')}"></td>
+    <td><button class="btn sm ghost danger" data-del="${i}" aria-label="ลบ">✕</button></td></tr>`;
+  $('#main').innerHTML = head('วันสอบ', 'กำหนดการสมัคร/สอบ/ประกาศผล ที่แอปแสดงและให้ผู้ใช้เลือก "วันสอบของฉัน" กด "เผยแพร่" แล้วแอปเปลี่ยนตามโดยไม่ต้องออกเวอร์ชันใหม่') +
+    `<section class="card">${cur && cur.events && cur.events.length ? '' : '<p class="small mute">ยังไม่ได้ตั้งในหลังบ้าน แอปใช้ปฏิทิน ก.พ. 2570 ที่ฝังไว้ ด้านล่างคือค่านั้น แก้แล้วกดบันทึกได้เลย</p>'}
+      <div class="tblwrap"><table class="list small exam"><tr><th>รายการ</th><th>ประเภท</th><th>ตั้งแต่</th><th>ถึง (ไม่ใส่ = วันเดียว)</th><th></th></tr>${E.events.map(row).join('')}</table></div>
+      <p><button class="btn ghost" id="ex_add">+ เพิ่มรายการ</button></p>
+      <div class="fld"><label for="ex_note">หมายเหตุ (แสดงใต้ปฏิทิน)</label><input id="ex_note" value="${esc(E.note || '')}"></div>
+      <div class="fld"><label for="ex_url">ลิงก์ประกาศ / สมัครสอบ</label><input id="ex_url" value="${esc(E.url || '')}" placeholder="https://job3.ocsc.go.th"></div>
+      <p><button class="btn big" id="ex_save">บันทึกวันสอบ</button> ${cur ? '<button class="btn ghost" id="ex_reset">ใช้ค่าในแอปแทน</button>' : ''}</p>
+      <p class="small mute">ตรวจวันที่กับประกาศสำนักงาน ก.พ. ล่าสุดเสมอ</p></section>`;
+  const m = $('#main');
+  m.oninput = e => { const t = e.target; if (t.dataset.k) E.events[+t.dataset.i][t.dataset.k] = t.value; else if (t.id === 'ex_note') E.note = t.value; else if (t.id === 'ex_url') E.url = t.value; };
+  m.onchange = m.oninput;
+  m.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.del != null) { E.events.splice(+b.dataset.del, 1); return viewExam(); }
+    if (b.id === 'ex_add') { E.events.push({ id: 'ev' + Date.now().toString(36), title: '', kind: 'exam', from: '', to: '' }); return viewExam(); }
+    if (b.id === 'ex_reset') { if (!confirm('ลบกำหนดการในหลังบ้าน ให้แอปใช้ค่าที่ฝังไว้?')) return; await quiet(mutate('settings', () => { D.settings = D.settings.filter(s => s.id !== 'exam'); }, 'ลบแล้ว กด "เผยแพร่"')); UI.exam = null; return viewExam(); }
+    if (b.id === 'ex_save') {
+      const bad = E.events.filter(x => !x.title.trim() || !isYmd(x.from) || (x.to && x.to < x.from));
+      if (bad.length) return toast(`มี ${bad.length} รายการที่ชื่อว่าง หรือวันที่ไม่ถูกต้อง`, true);
+      if (E.url && !/^https:\/\//.test(E.url.trim())) return toast('ลิงก์ต้องขึ้นต้นด้วย https://', true);
+      const x = examNorm(E);
+      await quiet(mutate('settings', () => { D.settings = (D.settings || []).filter(s => s.id !== 'exam').concat([x]); }, 'บันทึกแล้ว กด "เผยแพร่" เพื่อให้แอปเปลี่ยนตาม'));
+      UI.exam = null; viewExam(); drawTabs();
+    }
   };
 }
