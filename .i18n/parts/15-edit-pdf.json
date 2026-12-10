@@ -58,5 +58,11 @@
 "กำลังโหลดเครื่องมือ ลองกดอีกครั้ง": "Still loading, please try again",
 "กำลังสร้างไฟล์…": "Creating the file…",
 "บันทึกแล้ว (ดาวน์โหลดอัตโนมัติ) ·": "Saved (downloads automatically) ·",
-"บันทึกไม่สำเร็จ: ไฟล์นี้อาจถูกล็อกหรือมีโครงสร้างที่ไม่รองรับ": "Could not save: this file may be locked or use a structure that is not supported"
+"บันทึกไม่สำเร็จ: ไฟล์นี้อาจถูกล็อกหรือมีโครงสร้างที่ไม่รองรับ": "Could not save: this file may be locked or use a structure that is not supported",
+"ลบหน้านี้": "Delete this page",
+"นำหน้านี้กลับ": "Bring this page back",
+"หน้านี้จะถูกลบออกตอนบันทึก": "This page will be removed when you save",
+"เหลือ": "leaving",
+"ต้องเหลืออย่างน้อย 1 หน้า": "At least 1 page must remain",
+"ลบแล้ว": "deleted"
 }
