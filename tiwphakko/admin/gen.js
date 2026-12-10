@@ -677,3 +677,57 @@ function viewExam() {
     }
   };
 }
+
+/* ---------- ข่าว ก.พ. (manifest.news) — ตัวรับชำระ (Worker) ดึงข่าวอัตโนมัติ + รวมข่าวที่เพิ่ม/ปักหมุดเองที่นี่ ---------- */
+const NEWS_TAGS = [['apply', '📝 สมัครสอบ'], ['exam', '✏️ การสอบ'], ['result', '📣 ประกาศผล'], ['other', '📌 อื่น ๆ']];
+function newsNorm(r) {
+  r = r || {};
+  const items = (Array.isArray(r.items) ? r.items : []).map((x, i) => ({ id: String(x.id || 'm' + Date.now().toString(36) + i).replace(/[^\w-]/g, '').slice(0, 40), title: String(x.title || '').trim().slice(0, 220),
+    url: String(x.url || '').trim(), date: isYmd(x.date) ? x.date : '', tag: NEWS_TAGS.some(t => t[0] === x.tag) ? x.tag : 'other', important: !!x.important, pinned: !!x.pinned }))
+    .filter(x => x.title && /^https:\/\/\S+$/.test(x.url));
+  return { id: 'news', auto: r.auto === 'off' ? 'off' : 'on', items, hide: (Array.isArray(r.hide) ? r.hide : []).map(String).slice(0, 300) };
+}
+function newsOf() { const s = (D.settings || []).find(x => x.id === 'news'); if (!s) return undefined; const n = newsNorm(s); return { auto: n.auto, items: n.items, hide: n.hide }; }
+function viewNews() {
+  const cur = newsNorm((D.settings || []).find(x => x.id === 'news'));
+  const N = UI.news = UI.news || JSON.parse(JSON.stringify(cur));
+  const api = accessOf().pay.api;
+  const row = (e, i) => `<tr><td><input data-k="title" data-i="${i}" value="${esc(e.title)}" placeholder="หัวข้อข่าว"><input data-k="url" data-i="${i}" value="${esc(e.url)}" placeholder="https://… ลิงก์ข่าว" style="margin-top:4px"></td>
+    <td><select data-k="tag" data-i="${i}">${NEWS_TAGS.map(([v, t]) => `<option value="${v}" ${e.tag === v ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
+    <td><input type="date" data-k="date" data-i="${i}" value="${esc(e.date)}"></td>
+    <td class="c"><input type="checkbox" data-k="important" data-i="${i}" ${e.important ? 'checked' : ''} aria-label="แจ้งเตือน"></td>
+    <td class="c"><input type="checkbox" data-k="pinned" data-i="${i}" ${e.pinned ? 'checked' : ''} aria-label="ปักหมุด"></td>
+    <td><button class="btn sm ghost danger" data-del="${i}" aria-label="ลบ">✕</button></td></tr>`;
+  $('#main').innerHTML = head('ข่าว ก.พ.', 'ข่าวที่แอปแสดงในหน้า "ข่าว ก.พ." และแจ้งเตือนผู้ใช้เมื่อมีข่าวสำคัญ กด "เผยแพร่" แล้วแอปเปลี่ยนตาม') +
+    `<section class="card"><div class="accrow"><span class="aic">🤖</span><span class="al"><b>ดึงข่าวจากเว็บสำนักงาน ก.พ. อัตโนมัติ</b><small>ทุก 3 ชั่วโมง เฉพาะลิงก์ใน ocsc.go.th ที่เกี่ยวกับการสอบ · ข่าวรับสมัคร/สอบ/ประกาศผลภาค ก. จะแจ้งเตือนผู้ใช้</small></span>
+      <span class="seg3"><label><input type="radio" name="nw_auto" value="on" ${N.auto !== 'off' ? 'checked' : ''}><span class="lv-free">เปิด</span></label><label><input type="radio" name="nw_auto" value="off" ${N.auto === 'off' ? 'checked' : ''}><span class="lv-off">ปิด</span></label></span></div>
+      <div id="nw_auto_list" class="small mute">${api ? 'กำลังโหลดข่าวที่ดึงได้…' : 'ยังไม่ได้ใส่ที่อยู่ตัวรับชำระ (เมนู ฟรี / สมาชิก) จึงยังดึงข่าวอัตโนมัติไม่ได้'}</div></section>
+    <section class="card"><h2>ข่าวที่เพิ่มเอง / ปักหมุด</h2>
+      <div class="tblwrap"><table class="list small exam"><tr><th>ข่าว</th><th>ประเภท</th><th>วันที่</th><th class="c">แจ้งเตือน</th><th class="c">ปักหมุด</th><th></th></tr>${N.items.map(row).join('') || '<tr><td colspan="6" class="mute">ยังไม่มี</td></tr>'}</table></div>
+      <p><button class="btn ghost" id="nw_add">+ เพิ่มข่าว</button></p>
+      <p><button class="btn big" id="nw_save">บันทึกข่าว</button></p>
+      <p class="small mute">"แจ้งเตือน" = แอปเด้งแจ้งเตือนเมื่อเห็นข่าวนี้ครั้งแรก · "ปักหมุด" = อยู่บนสุดเสมอ · ลิงก์ต้องขึ้นต้นด้วย https://</p></section>`;
+  const m = $('#main');
+  m.oninput = e => { const t = e.target; if (t.dataset.k) N.items[+t.dataset.i][t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value; else if (t.name === 'nw_auto') N.auto = t.value; };
+  m.onchange = m.oninput;
+  const save = async msg => {
+    const bad = N.items.filter(x => !x.title.trim() || !/^https:\/\/\S+$/.test(x.url.trim()));
+    if (bad.length) return toast(`มี ${bad.length} ข่าวที่หัวข้อว่าง หรือลิงก์ไม่ขึ้นต้นด้วย https://`, true);
+    const x = newsNorm(N);
+    await quiet(mutate('settings', () => { D.settings = (D.settings || []).filter(s => s.id !== 'news').concat([x]); }, msg || 'บันทึกแล้ว กด "เผยแพร่" เพื่อให้แอปเปลี่ยนตาม'));
+    UI.news = null; viewNews(); drawTabs();
+  };
+  m.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.del != null) { N.items.splice(+b.dataset.del, 1); return viewNews(); }
+    if (b.id === 'nw_add') { N.items.unshift({ id: 'm' + Date.now().toString(36), title: '', url: '', date: new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10), tag: 'apply', important: true, pinned: false }); return viewNews(); }
+    if (b.id === 'nw_save') return save();
+    if (b.dataset.hide) { const id = b.dataset.hide; N.hide = N.hide.includes(id) ? N.hide.filter(x => x !== id) : N.hide.concat(id); return save(N.hide.includes(id) ? 'ซ่อนข่าวแล้ว กด "เผยแพร่"' : 'แสดงข่าวแล้ว กด "เผยแพร่"'); }
+  };
+  if (api) fetch(api + '/news').then(r => r.json()).then(j => {
+    const el = $('#nw_auto_list'); if (!el) return;
+    const auto = (j.items || []).filter(x => !x.pinned && !N.items.some(m => m.id === x.id));
+    el.innerHTML = auto.length ? `<p class="small">ข่าวที่ดึงได้ตอนนี้ (${auto.length}) — แอปเห็นแบบนี้ กด "ซ่อน" ถ้าไม่อยากให้แสดง</p><table class="list small">${auto.slice(0, 30).map(x => `<tr><td>${esc(x.date || '')}</td><td>${x.important ? '🔔 ' : ''}<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></td><td><button class="btn sm ghost" data-hide="${esc(x.id)}">${N.hide.includes(x.id) ? 'แสดง' : 'ซ่อน'}</button></td></tr>`).join('')}</table>`
+      : 'ยังไม่มีข่าวที่ดึงได้ (ตัวรับชำระอาจต้องอัปเดตเป็นเวอร์ชัน 1.1.0 หรือยังไม่มีข่าวการสอบในหน้าเว็บ ก.พ. ตอนนี้)';
+  }).catch(() => { const el = $('#nw_auto_list'); if (el) el.textContent = 'โหลดข่าวจากตัวรับชำระไม่ได้ (ตรวจว่าอัปเดต Worker เป็น 1.1.0 แล้ว)'; });
+}
