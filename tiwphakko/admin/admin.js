@@ -1,6 +1,6 @@
 /* ติวภาค ก. — ระบบหลังบ้าน (เพิ่ม/ลบ/แก้ ข้อสอบ บทอ่าน บทความ คลิป YouTube ชุดข้อสอบ แล้วกดเผยแพร่ให้แอปดึงไปใช้) */
 'use strict';
-const ADMIN_VERSION = '2.6.1';
+const ADMIN_VERSION = '2.7.0';
 const { esc, sanitize, textToHtml, md, ytId, fnv, bytes, parseCSV, toCSV } = TL;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -12,6 +12,11 @@ const ORIGINS = { ai: ['🤖', 'แต่งโดย AI'], formula: ['🧮', '�
 const originOf = r => ORIGINS[r.origin] ? r.origin : /^Gen \(สูตร\)/.test(r.source || '') ? 'formula' : 'ai';
 const originPill = o => `<span class="pill org-${o}" title="ที่มาของข้อสอบ">${ORIGINS[o][0]} ${ORIGINS[o][1]}</span>`;
 const DIFF = [['easy', 'ง่าย'], ['medium', 'ปานกลาง'], ['hard', 'ยาก']];
+const DIFF_IC = { easy: '🟢', medium: '🟡', hard: '🔴' };
+const diffPill = d => `<span class="pill dif-${esc(d)}" title="ระดับความยาก">${DIFF_IC[d] || ''} ${esc((DIFF.find(x => x[0] === d) || ['', d])[1])}</span>`;
+// ตัวกรองระดับความยาก: '' = ทุกระดับ, 'mh' = ปานกลางขึ้นไป
+const DIFF_F = [['easy', '🟢 ง่าย'], ['medium', '🟡 ปานกลาง'], ['hard', '🔴 ยาก'], ['mh', '🟡🔴 ปานกลางขึ้นไป']];
+const diffOk = (q, f) => !f || (f === 'mh' ? q.difficulty !== 'easy' : q.difficulty === f);
 const DEFAULT_SUBJECTS = [
   { id: 'math', name: 'คณิต/ตัวเลข', tip: '', order: 1 }, { id: 'logic', name: 'เหตุผล', tip: '', order: 2 },
   { id: 'thai', name: 'ภาษาไทย', tip: '', order: 3 }, { id: 'eng', name: 'ภาษาอังกฤษ', tip: '', order: 4 },
@@ -299,7 +304,7 @@ const badge = x => `${x.premium ? '<span class="pill gold">👑 สมาชิ�
 const LIST = {
   questions: { noun: 'ข้อสอบ', title: 'ข้อสอบ', sub: 'ข้อสอบพร้อมเฉลยทั้งหมด แตะข้อที่ต้องการเพื่อแก้ไข',
     row: q => `<div class="rt">${esc((q.question || q.question_html.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').slice(0, 160)) || '<span class="mute">(ไม่มีโจทย์)</span>'}</div>
-      <div class="rm"><span class="chip">${esc(subjName(q.subject))}</span>${q.topic ? `<span class="chip lite">${esc(q.topic)}</span>` : ''}${originPill(q.origin)}<span class="mute">ตอบ ${LETTERS[q.answer] || '?'}</span>${q.passage_id ? '<span class="mute">· มีบทอ่าน</span>' : ''}<span class="id">${esc(q.id)}</span></div>`,
+      <div class="rm"><span class="chip">${esc(subjName(q.subject))}</span>${q.topic ? `<span class="chip lite">${esc(q.topic)}</span>` : ''}${diffPill(q.difficulty)}${originPill(q.origin)}<span class="mute">ตอบ ${LETTERS[q.answer] || '?'}</span>${q.passage_id ? '<span class="mute">· มีบทอ่าน</span>' : ''}<span class="id">${esc(q.id)}</span></div>`,
     text: q => [q.id, q.topic, q.question, q.question_html, q.explanation, q.choices.join(' '), q.tags.join(' '), q.passage_id].join(' ') },
   passages: { noun: 'บทอ่าน', title: 'บทอ่าน', sub: 'บทความยาวที่ใช้กับข้อสอบหลายข้อ เช่น อ่านแล้วตอบ 3 ข้อ (ในข้อสอบเลือก "บทอ่านที่ใช้ร่วม")',
     row: p => `<div class="rt"><b>${esc(p.title || p.id)}</b> ${esc(p.text.slice(0, 120))}</div><div class="rm"><span class="chip">${esc(subjName(p.subject))}</span><span class="mute">ใช้ใน ${D.questions.filter(q => q.passage_id === p.id).length} ข้อ</span><span class="id">${esc(p.id)}</span></div>`,
@@ -326,6 +331,7 @@ function filtered(kind) {
   if (f.status) list = list.filter(x => x.status === f.status);
   if (f.premium) list = list.filter(x => !!x.premium === (f.premium === 'yes'));
   if (f.origin) list = list.filter(x => x.origin === f.origin);
+  if (kind === 'questions' && f.difficulty) list = list.filter(x => diffOk(x, f.difficulty));
   if (q) list = list.filter(x => LIST[kind].text(x).toLowerCase().includes(q));
   if (kind === 'subjects' || kind === 'articles' || kind === 'videos' || kind === 'sets') list.sort(byOrder);
   else { const so = new Map(D.subjects.slice().sort(byOrder).map((x, i) => [x.id, i])); list.sort((a, b) => ((so.get(a.subject) ?? 99) - (so.get(b.subject) ?? 99)) || String(a.id).localeCompare(String(b.id), 'en', { numeric: true })); }
@@ -348,13 +354,16 @@ function viewList(kind) {
     const topics = [...new Set(D.questions.filter(q => q.subject === f.subject).map(q => q.topic).filter(Boolean))];
     h += `<select data-f="topic" aria-label="หัวข้อย่อย"><option value="">ทุกหัวข้อย่อย</option>${topics.map(t => `<option ${f.topic === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   }
+  if (kind === 'questions') { const dq = D.questions.filter(q => (!f.subject || q.subject === f.subject) && (!f.topic || q.topic === f.topic));
+    h += `<select data-f="difficulty" aria-label="ระดับความยาก"><option value="">ทุกระดับความยาก</option>${DIFF_F.map(([k, l]) => `<option value="${k}" ${f.difficulty === k ? 'selected' : ''}>${l} (${dq.filter(q => diffOk(q, k)).length})</option>`).join('')}</select>`; }
   if (kind === 'questions') h += `<select data-f="origin" aria-label="ที่มา"><option value="">ทุกที่มา</option>${Object.entries(ORIGINS).map(([k, [ic, l]]) => `<option value="${k}" ${f.origin === k ? 'selected' : ''}>${ic} ${l} (${D.questions.filter(q => q.origin === k).length})</option>`).join('')}</select>`;
   if (HAS_FLAGS(kind)) h += `<select data-f="premium" aria-label="ใครเห็นได้"><option value="">ฟรี + สมาชิก</option><option value="no" ${f.premium === 'no' ? 'selected' : ''}>เฉพาะที่ฟรี</option><option value="yes" ${f.premium === 'yes' ? 'selected' : ''}>เฉพาะสมาชิก</option></select>
     <select data-f="status" aria-label="สถานะ"><option value="">แสดง + ซ่อน</option><option value="published" ${f.status === 'published' ? 'selected' : ''}>แสดงในแอป</option><option value="draft" ${f.status === 'draft' ? 'selected' : ''}>ซ่อนอยู่</option></select>`;
   h += `<span class="count">${list.length.toLocaleString()} รายการ</span></div>`;
   if (UI.sel.size) h += `<div class="bulk"><b>เลือกไว้ ${UI.sel.size} รายการ</b>${HAS_FLAGS(kind) ? `
     <button class="btn sm ghost" data-bulk="free">ให้ใช้ฟรี</button><button class="btn sm ghost" data-bulk="premium">👑 เฉพาะสมาชิก</button>
-    <button class="btn sm ghost" data-bulk="published">แสดงในแอป</button><button class="btn sm ghost" data-bulk="draft">ซ่อน</button>` : ''}
+    <button class="btn sm ghost" data-bulk="published">แสดงในแอป</button><button class="btn sm ghost" data-bulk="draft">ซ่อน</button>` : ''}${kind === 'questions' ? `
+    <select class="bsel" data-bulkdif aria-label="ตั้งระดับความยาก"><option value="">ตั้งระดับความยาก…</option>${DIFF.map(([k, l]) => `<option value="${k}">${DIFF_IC[k]} ${l}</option>`).join('')}</select>` : ''}
     <button class="btn sm danger" data-bulk="delete">ลบ</button><button class="btn sm plain" data-bulk="none">ยกเลิก</button></div>`;
   if (!list.length) h += `<div class="empty"><div class="eic">🗒️</div><b>${D[kind].length ? 'ไม่พบรายการที่ตรงกับที่ค้นหา' : `ยังไม่มี${L.noun}`}</b><p>${D[kind].length ? 'ลองล้างคำค้นหรือเลือก "ทั้งหมด"' : `กด "＋ เพิ่ม${L.noun}" หรือนำเข้าจากไฟล์`}</p></div>`;
   else {
@@ -368,6 +377,7 @@ function viewList(kind) {
   const m = $('#main'); m.innerHTML = h;
   const qi = $('#q'); qi.oninput = () => { UI.q[kind] = qi.value; UI.page[kind] = 0; const pos = qi.selectionStart; viewList(kind); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
   $$('[data-f]', m).forEach(s => s.onchange = () => { f[s.dataset.f] = s.value; UI.page[kind] = 0; viewList(kind); });
+  const bd = $('[data-bulkdif]', m); if (bd) bd.onchange = () => { if (bd.value) bulk(kind, 'd:' + bd.value); };
   m.onkeydown = e => { const r = e.target.closest('.row'); if (r && e.target === r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); edit(kind, r.dataset.id); } };
   m.onclick = async e => {
     const b = e.target.closest('button, input[type=checkbox]');
@@ -391,7 +401,8 @@ async function bulk(kind, act) {
   } else {
     await mutate(kind, () => D[kind].forEach(x => {
       if (!ids.has(x.id)) return;
-      if (act === 'published' || act === 'draft') x.status = act; else x.premium = act === 'premium';
+      if (act.startsWith('d:')) x.difficulty = act.slice(2);
+      else if (act === 'published' || act === 'draft') x.status = act; else x.premium = act === 'premium';
       x.updatedAt = Date.now();
     }), `อัปเดต ${ids.size} รายการแล้ว`);
   }
@@ -400,7 +411,7 @@ async function bulk(kind, act) {
 
 /* ---------- ฟอร์มแก้ไข ---------- */
 const FIELDS = {
-  questions: [['#', 'วิชาและหัวข้อ'], ['subject', 'วิชา', 'subject'], ['topic', 'หัวข้อย่อย', 'topic'], ['passage_id', 'บทอ่านที่ใช้ร่วม (เฉพาะข้ออ่านจับใจความ)', 'passage'],
+  questions: [['#', 'วิชาและหัวข้อ'], ['subject', 'วิชา', 'subject'], ['topic', 'หัวข้อย่อย', 'topic'], ['difficulty', 'ระดับความยาก', 'diff'], ['passage_id', 'บทอ่านที่ใช้ร่วม (เฉพาะข้ออ่านจับใจความ)', 'passage'],
     ['#', 'โจทย์'], ['question', '', 'area', 'กด Enter 2 ครั้ง = ขึ้นย่อหน้าใหม่'],
     ['#', 'ตัวเลือกและคำตอบ'], ['choices', '', 'choices'],
     ['#', 'เฉลยและวิธีคิด'], ['explanation', '', 'area', 'อธิบายว่าทำไมข้อนี้ถูก ผู้ใช้จะเห็นหลังตอบ'],
@@ -408,7 +419,7 @@ const FIELDS = {
     ['#', 'ใครเห็นได้'], ['premium', '', 'premium'], ['status', '', 'status'],
     ['#', 'ที่มาของข้อสอบ'], ['origin', '', 'origin'],
     ['+', 'ตั้งค่าเพิ่มเติม (ไม่กรอกก็ได้)'], ['question_html', 'โจทย์แบบมีตาราง', 'html', 'ถ้าใส่ช่องนี้ แอปจะแสดงช่องนี้แทนโจทย์ด้านบน'],
-    ['difficulty', 'ระดับความยาก', 'diff'], ['tags', 'แท็ก (คั่นด้วย ,)', 'tags'], ['source', 'ที่มา', 'text'], ['id', 'รหัสข้อ', 'id']],
+    ['tags', 'แท็ก (คั่นด้วย ,)', 'tags'], ['source', 'ที่มา', 'text'], ['id', 'รหัสข้อ', 'id']],
   passages: [['#', 'บทอ่าน'], ['subject', 'วิชา', 'subject'], ['title', 'ชื่อบทอ่าน', 'text'], ['text', 'เนื้อหาบทอ่าน', 'area', 'กด Enter 2 ครั้ง = ขึ้นย่อหน้าใหม่', 12],
     ['+', 'ตั้งค่าเพิ่มเติม'], ['id', 'รหัส', 'id']],
   articles: [['#', 'บทความ'], ['title', 'ชื่อบทความ', 'text'], ['subject', 'วิชา', 'subjectg'], ['summary', 'สรุปสั้น ๆ (แสดงในรายการ)', 'area', '', 2],
@@ -763,7 +774,7 @@ function openBulk() {
 function editSet(id, preset) {
   const isNew = !id, orig = id && D.sets.find(s => s.id === id);
   const x = NORM.sets(Object.assign({}, preset || orig || BLANK.sets()));
-  let ids = x.question_ids.slice(), dirty = false, tab = 'auto', pickSub = '', pickQ = '';
+  let ids = x.question_ids.slice(), dirty = false, tab = 'auto', pickSub = '', pickQ = '', pickDif = '', rollDif = '';
   const qm = new Map(D.questions.map(q => [q.id, q]));
   const subs = D.subjects.slice().sort(byOrder);
   const dlg = $('#dlg'), form = $('#dlgForm');
@@ -790,7 +801,7 @@ function editSet(id, preset) {
     $('#st_cnt').textContent = `ข้อสอบในชุด ${ids.length} ข้อ`;
     $('#st_by').innerHTML = Object.entries(by).map(([k, n]) => `<span class="chip">${esc(subjName(k))} ${n}</span>`).join('');
     $('#st_list').innerHTML = ids.length ? ids.map((i, n) => { const q = qm.get(i);
-      return `<div class="stq" draggable="true" data-i="${n}"><span class="grip" aria-hidden="true">⋮⋮</span><span class="no">${n + 1}</span><span class="chip ${q ? '' : 'bad'}">${esc(q ? subjName(q.subject) : 'ไม่พบ')}</span><span class="tx">${esc(q ? (q.question || q.question_html.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').slice(0, 90) : i)}</span>${q && q.premium ? '<span class="pill gold">👑</span>' : ''}<button type="button" class="rm" data-rm="${n}" aria-label="เอาออก">✕</button></div>`; }).join('')
+      return `<div class="stq" draggable="true" data-i="${n}"><span class="grip" aria-hidden="true">⋮⋮</span><span class="no">${n + 1}</span><span class="chip ${q ? '' : 'bad'}">${esc(q ? subjName(q.subject) : 'ไม่พบ')}</span><span class="tx">${esc(q ? (q.question || q.question_html.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').slice(0, 90) : i)}</span>${q ? `<span class="dot dif-${esc(q.difficulty)}" title="${esc((DIFF.find(x => x[0] === q.difficulty) || ['', ''])[1])}">${DIFF_IC[q.difficulty] || ''}</span>` : ''}${q && q.premium ? '<span class="pill gold">👑</span>' : ''}<button type="button" class="rm" data-rm="${n}" aria-label="เอาออก">✕</button></div>`; }).join('')
       : '<div class="empty small"><div class="eic">🗂️</div><b>ยังไม่มีข้อสอบในชุด</b><p>กด "สุ่มข้อสอบ" ทางขวา หรือเลือกเองทีละข้อ</p></div>';
   };
   const drawPanel = () => {
@@ -798,25 +809,29 @@ function editSet(id, preset) {
     if (tab === 'auto') {
       const src = $('#st_src') ? $('#st_src').value : 'all';
       $('#st_panel').innerHTML = `<p class="small mute">ตั้งจำนวนข้อของแต่ละวิชา แล้วกด "สุ่มข้อสอบ" ระบบจะเลือกเฉพาะข้อที่แสดงในแอปและเรียงตามวิชาเหมือนข้อสอบจริง</p>
-        ${subs.map(s => { const avail = D.questions.filter(q => q.subject === s.id && q.status === 'published').length; return `<div class="rec"><span class="rn">${esc(s.name)}<small>มี ${avail} ข้อ</small></span><button type="button" class="stp" data-dec="${esc(s.id)}" aria-label="ลด">−</button><input type="number" min="0" max="${avail}" value="${recipe[s.id]}" data-rec="${esc(s.id)}" aria-label="จำนวนข้อ ${esc(s.name)}"><button type="button" class="stp" data-inc="${esc(s.id)}" aria-label="เพิ่ม">＋</button></div>`; }).join('')}
+        ${subs.map(s => { const avail = D.questions.filter(q => q.subject === s.id && q.status === 'published' && diffOk(q, rollDif)).length; return `<div class="rec"><span class="rn">${esc(s.name)}<small>มี ${avail} ข้อ</small></span><button type="button" class="stp" data-dec="${esc(s.id)}" aria-label="ลด">−</button><input type="number" min="0" max="${avail}" value="${recipe[s.id]}" data-rec="${esc(s.id)}" aria-label="จำนวนข้อ ${esc(s.name)}"><button type="button" class="stp" data-inc="${esc(s.id)}" aria-label="เพิ่ม">＋</button></div>`; }).join('')}
         <div class="rec tot"><span class="rn">รวม</span><b id="st_tot">${Object.values(recipe).reduce((a, b) => a + b, 0)} ข้อ</b></div>
         <div class="fld"><label for="st_src">สุ่มจาก</label><select id="st_src"><option value="all">ทุกข้อ</option><option value="free" ${src === 'free' ? 'selected' : ''}>เฉพาะข้อฟรี</option><option value="premium" ${src === 'premium' ? 'selected' : ''}>เฉพาะข้อสมาชิก</option></select></div>
+        <div class="fld"><label for="st_dif">ระดับความยาก</label><select id="st_dif"><option value="">ทุกระดับ</option>${DIFF_F.map(([k, l]) => `<option value="${k}" ${rollDif === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <button type="button" class="btn wide" id="st_roll">🎲 สุ่มข้อสอบ${ids.length ? ' (แทนที่ของเดิม)' : ''}</button>`;
+      $('#st_dif').onchange = e => { rollDif = e.target.value; drawPanel(); };
     } else {
       const have = new Set(ids), qq = pickQ.trim().toLowerCase();
-      let list = D.questions.filter(q => q.status === 'published' && (!pickSub || q.subject === pickSub) && (!qq || LIST.questions.text(q).toLowerCase().includes(qq)));
+      let list = D.questions.filter(q => q.status === 'published' && (!pickSub || q.subject === pickSub) && diffOk(q, pickDif) && (!qq || LIST.questions.text(q).toLowerCase().includes(qq)));
       const total = list.length; list = list.slice(0, 60);
       $('#st_panel').innerHTML = `<div class="fchips">${['', ...subs.map(s => s.id)].map(sid => `<button type="button" class="fchip ${pickSub === sid ? 'on' : ''}" data-ps="${esc(sid)}">${esc(sid ? subjName(sid) : 'ทั้งหมด')}</button>`).join('')}</div>
         <div class="search"><span aria-hidden="true">🔍</span><input type="search" id="st_q" value="${esc(pickQ)}" placeholder="ค้นหาโจทย์ หัวข้อ หรือรหัส"></div>
+        <select id="st_pd" aria-label="ระดับความยาก"><option value="">ทุกระดับความยาก</option>${DIFF_F.map(([k, l]) => `<option value="${k}" ${pickDif === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <p class="small mute">กด ＋ เพื่อเพิ่ม หรือลากข้อไปวางในรายการทางซ้าย · พบ ${total} ข้อ${total > 60 ? ' (แสดง 60 ข้อแรก)' : ''}</p>
-        <div class="picklist">${list.map(q => `<div class="pk" draggable="true" data-qid="${esc(q.id)}"><span class="chip lite">${esc(q.topic || subjName(q.subject))}</span><span class="tx">${esc((q.question || q.question_html.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').slice(0, 80))}</span>${have.has(q.id) ? '<span class="pill free">✓ อยู่ในชุด</span>' : `<button type="button" class="stp add" data-add="${esc(q.id)}" aria-label="เพิ่มข้อนี้">＋</button>`}</div>`).join('')}</div>`;
+        <div class="picklist">${list.map(q => `<div class="pk" draggable="true" data-qid="${esc(q.id)}"><span class="chip lite">${esc(q.topic || subjName(q.subject))}</span><span class="tx">${esc((q.question || q.question_html.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').slice(0, 80))}</span><span class="dot" title="${esc((DIFF.find(x => x[0] === q.difficulty) || ['', ''])[1])}">${DIFF_IC[q.difficulty] || ''}</span>${have.has(q.id) ? '<span class="pill free">✓ อยู่ในชุด</span>' : `<button type="button" class="stp add" data-add="${esc(q.id)}" aria-label="เพิ่มข้อนี้">＋</button>`}</div>`).join('')}</div>`;
+      $('#st_pd').onchange = e => { pickDif = e.target.value; drawPanel(); };
       const qi = $('#st_q'); qi.oninput = () => { pickQ = qi.value; const pos = qi.selectionStart; drawPanel(); const n = $('#st_q'); n.focus(); n.setSelectionRange(pos, pos); };
     }
   };
   const roll = () => {
-    const src = $('#st_src').value, out = [];
+    const src = $('#st_src').value, out = []; rollDif = $('#st_dif').value;
     subs.forEach(s => {
-      const pool = D.questions.filter(q => q.subject === s.id && q.status === 'published' && (src === 'all' || !!q.premium === (src === 'premium')));
+      const pool = D.questions.filter(q => q.subject === s.id && q.status === 'published' && diffOk(q, rollDif) && (src === 'all' || !!q.premium === (src === 'premium')));
       for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
       out.push(...pool.slice(0, recipe[s.id]).sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true })).map(q => q.id));
     });
