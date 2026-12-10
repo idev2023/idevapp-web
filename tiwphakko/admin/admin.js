@@ -1,6 +1,6 @@
 /* ติวภาค ก. — ระบบหลังบ้าน (เพิ่ม/ลบ/แก้ ข้อสอบ บทอ่าน บทความ คลิป YouTube ชุดข้อสอบ แล้วกดเผยแพร่ให้แอปดึงไปใช้) */
 'use strict';
-const ADMIN_VERSION = '2.5.0';
+const ADMIN_VERSION = '2.6.0';
 const { esc, sanitize, textToHtml, md, ytId, fnv, bytes, parseCSV, toCSV } = TL;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -84,7 +84,7 @@ const NORM = {
     id: String(r.id || '').trim(), subject: String(r.subject || '').trim(), title: String(r.title || '').trim(), url: String(r.url || r.youtube || '').trim(),
     description: String(r.description || ''), order: num(r.order, 99), premium: bool(r.premium), status: status(r.status)
   }),
-  settings: r => String(r.id) === 'exam' ? examNorm(r) : ({ id: String(r.id || 'access'), membership: r.membership === 'on' ? 'on' : 'off', features: Object.assign({}, r.features || {}), ads: r.ads === 'off' ? 'off' : 'on', plans: planNorm(r.plans), pay: payNorm(r.pay) }),
+  settings: r => String(r.id) === 'exam' ? examNorm(r) : String(r.id) === 'news' ? newsNorm(r) : ({ id: String(r.id || 'access'), membership: r.membership === 'on' ? 'on' : 'off', features: Object.assign({}, r.features || {}), ads: r.ads === 'off' ? 'off' : 'on', plans: planNorm(r.plans), pay: payNorm(r.pay) }),
   promos: r => ({
     id: String(r.id || '').trim(), code: String(r.code || '').trim().toUpperCase(), h: /^[0-9a-f]{64}$/.test(r.h) ? r.h : '', note: String(r.note || ''),
     exp: /^\d{4}-\d{2}-\d{2}$/.test(r.exp) ? r.exp : '', active: r.active !== false, createdAt: num(r.createdAt, 0)
@@ -224,7 +224,7 @@ function buildContent(version) {
   const promos = (D.promos || []).filter(p => p.active && p.h).map(p => ({ h: p.h, exp: p.exp || '' }));
   const access = accessOf();
   const manifest = {
-    schema: 'tiwphakko-content/v1', version, publishedAt: new Date().toISOString(), subjects, counts, promos, access, exam: examOf(),
+    schema: 'tiwphakko-content/v1', version, publishedAt: new Date().toISOString(), subjects, counts, promos, access, exam: examOf(), news: newsOf(),
     parts: Object.keys(parts).map(id => ({ id, kind: parts[id].kind, count: parts[id].items.length, hash: fnv(json[id]) }))
   };
   return { manifest, json, warn, counts };
@@ -233,7 +233,7 @@ function buildContent(version) {
 /* ---------- เมนูข้าง ---------- */
 const TABS = [
   ['home', 'หน้าแรก', '🏠'], ['questions', 'ข้อสอบ', '📝'], ['articles', 'บทความ', '📖'], ['videos', 'คลิป YouTube', '▶️'], ['sets', 'ชุดข้อสอบ', '⏱️'],
-  ['gen', 'สร้างอัตโนมัติ (Gen)', '🪄'], ['promos', 'โค้ดโปรโมชัน', '🎟️'], ['access', 'ฟรี / สมาชิก', '💎'], ['exam', 'วันสอบ', '📅'],
+  ['gen', 'สร้างอัตโนมัติ (Gen)', '🪄'], ['promos', 'โค้ดโปรโมชัน', '🎟️'], ['access', 'ฟรี / สมาชิก', '💎'], ['exam', 'วันสอบ', '📅'], ['news', 'ข่าว ก.พ.', '📰'],
   ['-', 'เพิ่มเติม'], ['passages', 'บทอ่าน', '📄'], ['subjects', 'หมวดวิชา', '🗂️'], ['io', 'นำเข้า / สำรอง', '📥'], ['settings', 'ตั้งค่า', '⚙️']];
 const pending = () => META.editedAt > META.lastPublished;
 function drawWho() {
@@ -252,7 +252,7 @@ $('#side').addEventListener('click', e => { const b = e.target.closest('[data-ta
 function go(tab, f) { TAB = tab; UI.sel.clear(); if (f) UI.f[tab] = Object.assign({}, f); render(); window.scrollTo(0, 0); }
 function render() {
   drawTabs();
-  ({ home: viewHome, io: viewIO, publish: viewPublish, settings: viewSettings, gen: viewGen, promos: viewPromos, access: viewAccess, exam: viewExam }[TAB] || viewList)(TAB);
+  ({ home: viewHome, io: viewIO, publish: viewPublish, settings: viewSettings, gen: viewGen, promos: viewPromos, access: viewAccess, exam: viewExam, news: viewNews }[TAB] || viewList)(TAB);
 }
 const head = (title, sub, action) => `<header class="ph"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${action || ''}</header>`;
 
