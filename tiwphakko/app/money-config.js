@@ -1,1 +1,1 @@
-window.MONEY_CONFIG={"ads":{"enabled":false},"subscription":{"enabled":true,"trialDays":7,"plans":[{"id":"monthly","months":1,"displayPrice":"50 บาท","unit":"เดือน"},{"id":"yearly","months":12,"displayPrice":"399 บาท","unit":"ปี"}]}};
+window.MONEY_CONFIG={"ads":{"enabled":false},"subscription":{"enabled":true,"trialDays":30,"plans":[{"id":"monthly","months":1,"displayPrice":"99 บาท","unit":"เดือน"},{"id":"yearly","months":12,"displayPrice":"999 บาท","unit":"ปี"}]}};
