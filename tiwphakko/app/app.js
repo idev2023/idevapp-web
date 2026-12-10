@@ -144,7 +144,7 @@ function render() {
   const r = (location.hash || '#home').slice(1);
   const i = r.indexOf('/'), name = i < 0 ? r : r.slice(0, i), arg = i < 0 ? '' : decodeURIComponent(r.slice(i + 1));
   if (name !== 'member') renewing = false;
-  ({ home, quiz, result, review, subject, practice, articles: artList, article, videos: vidList, history: hist, progress, about, member, terms, course, exams, subjects, stats, examdate, settings, remind, account, pay: payPage }[name] || home)(arg);
+  ({ home, quiz, result, review, subject, practice, articles: artList, article, videos: vidList, history: hist, progress, about, member, terms, course, exams, subjects, stats, examdate, settings, remind, account, pay: payPage, news, drill }[name] || home)(arg);
   Ads.banner(name !== 'quiz' && adsOn());
   view.focus({ preventScroll: true });
   window.scrollTo(0, 0);
@@ -227,11 +227,14 @@ function home() {
   const done = Object.values(db.daily).reduce((t, d) => t + Object.values(d).reduce((x, v) => x + (v[0] || 0), 0), 0);
   const hr = new Date().getHours();
   const greet = hr < 11 ? 'อรุณสวัสดิ์' : hr < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนค่ำ';
-  let h = `<section class="hello"><small>${greet} ว่าที่ข้าราชการ</small><span class="hl">วันนี้ฝึกเรื่องไหนดี?</span>
+  const u = Account.user(), who = u ? (u.name || (u.email || '').split('@')[0]) : '';
+  const m = myExam(), dleft = m && m.date >= today() ? daysTo(m.date) : null;
+  let h = `<section class="hello"><button class="me" data-go="${u ? 'account' : 'settings'}" aria-label="บัญชีและตั้งค่า">${u ? esc((who || '?').slice(0, 1).toUpperCase()) : '👤'}</button>
+    <small>${greet}${who ? ' คุณ' + esc(who) : ' ว่าที่ข้าราชการ'}</small><span class="hl">${dleft !== null ? (dleft ? `อีก ${dleft} วันถึงวันสอบ สู้ ๆ!` : 'วันนี้วันสอบ ขอให้โชคดี!') : 'วันนี้ฝึกเรื่องไหนดี?'}</span>
     <div class="stats"><div><b>${totalQuestions().toLocaleString('th-TH')}</b><span>ข้อในคลัง</span></div>
     <div><b>${done.toLocaleString('th-TH')}</b><span>ข้อที่ฝึกแล้ว</span></div>
     <div><b>${last && last.max ? Math.round(last.total / last.max * 100) + '%' : '-'}</b><span>คะแนนล่าสุด</span></div></div></section>`;
-  h += examCard() + nextUp();
+  h += quickRow() + newsCard() + (dleft === null ? examCard() : '') + nextUp();
   const na = articles().length, nv = videos().length;
   const M = [
     ['exams', '📝', 's0', 'ทำข้อสอบ', 'จับเวลา เหมือนสนามจริง'],
@@ -251,16 +254,45 @@ function home() {
   h += lastCard();
   h += `<div class="list" style="margin-top:14px">
     ${memberOn() && isMember() && Member.isActive() ? `<button class="item" data-go="member"><span>สมาชิกของคุณ</span><b>ใช้งานอยู่ ›</b></button>` : ''}
-    <button class="item" data-go="settings"><span>⚙️ ตั้งค่า · บัญชี · แจ้งเตือนทบทวน</span><b>›</b></button>
     <button class="item" data-go="about"><span>เกี่ยวกับแอปและความเป็นส่วนตัว</span><b>›</b></button></div>
     <p class="small foot">ข้อสอบในแอปแต่งขึ้นเองตามแนวข้อสอบ ไม่ใช่ข้อสอบจริง<br>แอปนี้ไม่ใช่แอปทางการของสำนักงาน ก.พ. · พัฒนาโดย IDevApp</p>`;
   const P = window.PWA;
   if (P && P.showHint()) h = `<div class="card install"><b>📲 ติดตั้งลงหน้าจอโฮม</b><p class="small" style="margin:4px 0 8px">${P.ios ? 'แตะปุ่มแชร์ <b>⎋</b> ของ Safari แล้วเลือก “เพิ่มไปยังหน้าจอโฮม” เปิดใช้ได้เหมือนแอป และใช้ออฟไลน์ได้' : 'เปิดใช้ได้เหมือนแอป และใช้ออฟไลน์ได้'}</p>
     <div class="row2">${P.canPrompt() ? '<button class="btn" id="pwainstall">ติดตั้ง</button>' : P.android ? '<a class="btn" href="https://idevapp.me/tiwphakko/">โหลดแอป Android</a>' : '<span></span>'}<button class="btn ghost" id="pwahide">${P.ios ? 'เข้าใจแล้ว' : 'ไว้ทีหลัง'}</button></div></div>` + h;
-  if (webVer) h = `<a class="upsell newver" href="${esc(webVer.page || 'https://idevapp.me/tiwphakko/')}"><span class="ic">⬇</span><span><b>มีเวอร์ชันใหม่ ${esc(webVer.versionName || '')}</b><span>${esc(webVer.notes || 'แตะเพื่อดาวน์โหลดแล้วติดตั้งทับได้เลย ข้อมูลยังอยู่ครบ')}</span></span><i>›</i></a>` + h;
+  if (webVer) h = updCard(webVer) + h;
+  else if (justUpdated()) h = updatedCard() + h;
   view.innerHTML = h;
   if ($('pwainstall')) $('pwainstall').onclick = () => P.prompt().then(() => render());
   if ($('pwahide')) $('pwahide').onclick = () => { P.hide(); render(); };
+  if ($('updok')) $('updok').onclick = () => { localStorage.setItem(SEENVER, String(window.APP_BUILD || 0)); render(); };
+}
+/* ---------- แจ้งเวอร์ชันใหม่ / มีอะไรใหม่ ---------- */
+const WHATS_NEW = ['ดึงหน้าจอลงเพื่อรีเฟรชเนื้อหาและเช็กเวอร์ชันใหม่', 'ข่าวสำคัญจาก ก.พ. แจ้งเตือนพร้อมลิงก์', 'ฝึกโจทย์จากบทความ เลือกหัวข้อ จำนวนข้อ ความยาก', 'เลือกธีมสว่าง/มืดเอง ตัวหนังสือชัดขึ้น', 'แก้เสียงอ่านให้ใช้ได้ทุกเครื่อง'];
+const SEENVER = 'tiwphakko-seen-build';
+const justUpdated = () => { const b = +window.APP_BUILD || 0, s = +localStorage.getItem(SEENVER) || 0; if (!s) { localStorage.setItem(SEENVER, String(b)); return false; } return b > s; };
+const updList = a => `<ul class="whats">${a.slice(0, 5).map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
+function updCard(v) {
+  const list = Array.isArray(v.changes) && v.changes.length ? v.changes : null;
+  return `<section class="upd"><div class="uh"><span class="ub">🚀</span><div><span class="tagnew">ใหม่</span><h2>มีเวอร์ชันใหม่ ${esc(v.versionName || '')}</h2>
+    <p>เวอร์ชันของคุณ ${esc(String(window.APP_VERSION || '').split(' ')[0])}</p></div></div>
+    ${list ? updList(list) : `<p class="un">${esc(v.notes || 'ติดตั้งทับได้เลย ข้อมูลยังอยู่ครบ')}</p>`}
+    <a class="btn ub2" href="${esc(v.page || 'https://idevapp.me/tiwphakko/')}">⬇ ดาวน์โหลดและติดตั้ง</a>
+    <p class="small un">ติดตั้งทับได้เลย คะแนนและความคืบหน้ายังอยู่ครบ</p></section>`;
+}
+function updatedCard() {
+  return `<section class="upd done"><div class="uh"><span class="ub">🎉</span><div><span class="tagnew">อัปเดตแล้ว</span><h2>ยินดีต้อนรับสู่เวอร์ชัน ${esc(String(window.APP_VERSION || '').split(' ')[0])}</h2><p>มีอะไรใหม่</p></div></div>
+    ${updList(WHATS_NEW)}<button class="btn ub2" id="updok">เข้าใจแล้ว เริ่มใช้งาน</button></section>`;
+}
+/* ---------- ทางลัด: บัญชี แจ้งเตือน ข่าว ตั้งค่า (ช่องเท่ากัน) ---------- */
+function quickRow() {
+  const u = Account.user(), r = Reminders.get(), nn = News.available() ? News.important().length : 0;
+  const Q = [
+    ['account', '👤', 'q1', 'บัญชี', u ? (Account.active() ? 'สมาชิก' : 'เข้าสู่ระบบแล้ว') : 'เข้าสู่ระบบ'],
+    ['remind', '⏰', 'q2', 'แจ้งเตือน', r.on ? r.times[0] + ' น.' : 'ปิดอยู่'],
+    News.available() ? ['news', '📰', 'q3', 'ข่าว ก.พ.', nn ? `${nn} ข่าวสำคัญ` : 'ล่าสุด'] : ['examdate', '📅', 'q3', 'วันสอบ', myExam() ? thD(myExam().date) : 'เลือกรอบ'],
+    ['settings', '⚙️', 'q4', 'ตั้งค่า', 'ธีม เสียง'],
+  ];
+  return `<div class="quick">${Q.map(([g, ic, c, t, d]) => `<button class="qt" data-go="${g}"><span class="qi ${c}">${ic}</span><b>${t}</b><span>${esc(d)}</span></button>`).join('')}</div>`;
 }
 /* หน้าหมวด */
 /* ---------- สร้างชุดข้อสอบเมื่อกดปุ่ม (ไม่มีชุดสำเร็จรูป) ---------- */
@@ -281,8 +313,8 @@ function split(n, w) {
   return out;
 }
 /** เลือกข้อจากคลังของวิชาเดียว ตามระดับความยาก ข้อที่ยังไม่เคยทำมาก่อน ถ้าระดับที่เลือกมีไม่พอ เติมจากระดับใกล้เคียง */
-function pickFrom(sid, n, diff) {
-  const all = pool(sid); if (!all.length || n <= 0) return { ids: [], short: 0 };
+function pickFrom(sid, n, diff, topics) {
+  const all = pool(sid).filter(id => !topics || topics.includes(getQ(id)[1] || 'ทั่วไป')); if (!all.length || n <= 0) return { ids: [], short: 0 };
   const by = { easy: [], medium: [], hard: [] };
   all.forEach(id => by[qDiff(id)].push(id));
   const fresh = a => { const f = shuffle(a.filter(id => db.prog[id] === undefined)), o = shuffle(a.filter(id => db.prog[id] !== undefined)); return f.concat(o); };
@@ -610,7 +642,8 @@ function subject(sid) {
   const arts = articles().filter(a => a.subject === sid), vids = videos().filter(v => v.subject === sid);
   let h = `<div class="card hero"><p class="mute" style="margin:0 0 6px">คลังข้อฝึก ${ids.length} ข้อ · ทำแล้ว ${done} ข้อ</p>
     <div class="meter"><i style="width:${ids.length ? done / ids.length * 100 : 0}%"></i></div>
-    ${ids.length ? `<button class="btn" data-prac="${esc(sid)}" data-mode="mix">สุ่ม ${Math.min(PRACTICE_N, ids.length)} ข้อ (เน้นข้อที่ยังไม่เคยทำ)</button>` : ''}
+    ${ids.length ? `<button class="btn" data-prac="${esc(sid)}" data-mode="mix">สุ่ม ${Math.min(PRACTICE_N, ids.length)} ข้อ (เน้นข้อที่ยังไม่เคยทำ)</button>
+      <button class="btn ghost" data-go="drill/s:${esc(sid)}">🎯 เลือกหัวข้อ จำนวนข้อ ความยากเอง</button>` : ''}
     ${wrong && shown('wrong') ? (can('wrong') ? `<button class="btn ghost" data-prac="${esc(sid)}" data-mode="wrong">ทบทวนข้อที่เคยตอบผิด (${wrong})</button>`
       : `<button class="btn ghost" data-go="member">ทบทวนข้อที่เคยตอบผิด (${wrong}) ${lockPill}</button>`) : ''}
     ${lk ? `<button class="btn gold" data-go="member">🔓 อีก ${lk} ข้อรอคุณอยู่ · ปลดล็อกเลย</button>` : ''}</div>`;
@@ -691,7 +724,8 @@ function article(id) {
   if (!a) { go('articles', true); return; }
   if (locked(a)) { go('member', true); return; }
   setTop(a.title, true);
-  const rel = a.subject ? `<button class="btn" data-go="subject/${encodeURIComponent(a.subject)}">ฝึกโจทย์${esc(subj(a.subject).name)}</button>` : '';
+  const rel = a.subject && pool(a.subject).length ? `<div class="card drillc"><b>🎯 อ่านจบแล้ว ลองทำโจทย์เรื่องนี้</b><p class="small" style="margin:4px 0 10px">เลือกหัวข้อ จำนวนข้อ และความยากได้เอง</p>
+    <button class="btn" data-go="drill/${encodeURIComponent(a.id)}">ฝึกโจทย์จากบทความนี้</button></div>` : '';
   view.innerHTML = `<article class="card art"><h2 style="margin-top:0">${esc(a.title)}</h2>${a.html}</article>${rel}`;
   view.querySelectorAll('.art table').forEach(t => { const w = document.createElement('div'); w.className = 'tw'; t.replaceWith(w); w.appendChild(t); });   // ตารางกว้างเลื่อนแนวนอนได้
 }
@@ -891,16 +925,44 @@ function critCard() {
   return h + `<p class="small" style="margin:6px 0 0">คิดจากทุกข้อที่ตอบ ทั้งโหมดฝึกและข้อสอบจับเวลา (120 วันล่าสุด) · เกณฑ์เป็นการประมาณการ</p></div>`;
 }
 
-/* ---------- ตั้งค่า ---------- */
+/* ---------- ธีม (อัตโนมัติ/สว่าง/มืด) ---------- */
+const THEME_KEY = 'tpk.theme';
+const themeOf = () => { const v = localStorage.getItem(THEME_KEY); return v === 'light' || v === 'dark' ? v : 'auto'; };
+function applyTheme() {
+  const v = themeOf(), el = document.documentElement;
+  if (v === 'auto') el.removeAttribute('data-theme'); else el.setAttribute('data-theme', v);
+  const dark = v === 'dark' || (v === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  const mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.setAttribute('content', dark ? '#0e1620' : '#f2f6f9');
+}
+applyTheme();
+
+/* ---------- ตั้งค่า: แบ่งเป็นกลุ่ม ---------- */
+const sRow = (go, ic, c, t, d, right) => `<button class="srw" ${go ? `data-go="${go}"` : ''}><span class="si ${c}">${ic}</span><span class="st"><b>${t}</b>${d ? `<span>${d}</span>` : ''}</span>${right || '<i>›</i>'}</button>`;
 function settings() {
   setTop('ตั้งค่า', true);
-  const u = Account.user(), r = Reminders.get(), m = myExam();
-  view.innerHTML = `<div class="list">
-    <button class="item" data-go="account"><span>👤 บัญชีผู้ใช้<br><span class="small">${u ? esc(u.email || u.name || 'เข้าสู่ระบบแล้ว') : 'เข้าสู่ระบบด้วย Google หรืออีเมล'}</span></span><b>›</b></button>
-    <button class="item" data-go="remind"><span>⏰ แจ้งเตือนนัดทบทวน<br><span class="small">${r.on ? `${r.times.join(', ')} น. · ${r.sound ? 'ขึ้นจอพร้อมเสียง' : 'ขึ้นจออย่างเดียว'}` : 'ปิดอยู่'}</span></span><b>›</b></button>
-    <button class="item" data-go="examdate"><span>📅 วันสอบ<br><span class="small">${m ? esc(m.title + ' · ' + thD(m.date)) : 'ยังไม่ได้เลือก'}</span></span><b>›</b></button>
-    ${memberOn() ? `<button class="item" data-go="member"><span>👑 สมาชิก<br><span class="small">${Member.isActive() ? 'ใช้งานอยู่' : 'ดูแพ็กเกจ'}</span></span><b>›</b></button>` : ''}
-    <button class="item" data-go="about"><span>ℹ️ เกี่ยวกับแอปและความเป็นส่วนตัว</span><b>›</b></button></div>`;
+  const u = Account.user(), r = Reminders.get(), m = myExam(), th = themeOf(), rate = window.TTS ? TTS.rate() : 1;
+  const who = u ? (u.name || u.email || 'ผู้ใช้') : '';
+  view.innerHTML = `<button class="prof" data-go="account"><span class="av">${u ? esc(who.slice(0, 1).toUpperCase()) : '👤'}</span>
+      <span class="st"><b>${u ? esc(who) : 'ยังไม่ได้เข้าสู่ระบบ'}</b><span>${u ? esc(u.email || '') + (Account.active() ? ' · 👑 สมาชิก' : '') : 'เข้าสู่ระบบด้วย Google หรืออีเมล เพื่อใช้สิทธิ์สมาชิก'}</span></span><i>›</i></button>
+    <h3 class="sh">การเรียน</h3><div class="sgrp">
+      ${sRow('examdate', '📅', 'q3', 'วันสอบ', m ? esc(m.title + ' · ' + thD(m.date)) : 'ยังไม่ได้เลือก')}
+      ${sRow('remind', '⏰', 'q2', 'แจ้งเตือนนัดทบทวน', r.on ? `${r.times.join(', ')} น. · ${r.sound ? 'มีเสียง' : 'ขึ้นจออย่างเดียว'}` : 'ปิดอยู่')}
+      ${shown('course') ? sRow('course', '🗓️', 'q1', 'คอร์สของฉัน', db.course ? 'มีแผนอยู่' : 'ยังไม่ได้สร้าง') : ''}</div>
+    <h3 class="sh">การแสดงผลและเสียง</h3><div class="sgrp">
+      <div class="srw"><span class="si q4">🌗</span><span class="st"><b>ธีม</b><span>${th === 'auto' ? 'ตามเครื่อง' : th === 'dark' ? 'มืด' : 'สว่าง'}</span></span></div>
+      <div class="seg pad">${[['auto', '📱 ตามเครื่อง'], ['light', '☀️ สว่าง'], ['dark', '🌙 มืด']].map(([k, t]) => `<button class="seg-b${th === k ? ' on' : ''}" data-theme="${k}" aria-pressed="${th === k}">${t}</button>`).join('')}</div>
+      ${window.TTS && TTS.available() ? `<div class="srw"><span class="si q5">🔊</span><span class="st"><b>ความเร็วเสียงอ่าน</b><span>${rate === 1 ? 'ปกติ' : rate < 1 ? 'ช้า' : 'เร็ว'}</span></span><button class="chip" id="ttstest">ลองฟัง</button></div>
+      <div class="seg pad">${[[0.8, 'ช้า'], [1, 'ปกติ'], [1.25, 'เร็ว']].map(([k, t]) => `<button class="seg-b${rate === k ? ' on' : ''}" data-rate="${k}">${t}</button>`).join('')}</div>` : ''}</div>
+    ${News.available() || Account.api() ? `<h3 class="sh">ข่าวสาร</h3><div class="sgrp">
+      ${News.available() ? sRow('news', '📰', 'q3', 'ข่าวจาก ก.พ.', 'สมัครสอบ ประกาศผล และข่าวสำคัญ') : ''}
+      <label class="srw"><span class="si q2">🔔</span><span class="st"><b>แจ้งเตือนข่าวสำคัญ</b><span>สมัครสอบ ประกาศผล แนบลิงก์ให้</span></span><input type="checkbox" class="tgl" id="newsn" ${News.notifyOn() ? 'checked' : ''}></label></div>` : ''}
+    <h3 class="sh">อื่น ๆ</h3><div class="sgrp">
+      ${memberOn() ? sRow('member', '👑', 'q6', 'สมาชิก', Member.isActive() ? 'ใช้งานอยู่' : 'ดูแพ็กเกจ') : ''}
+      ${sRow('about', 'ℹ️', 'q4', 'เกี่ยวกับแอปและความเป็นส่วนตัว', 'เวอร์ชัน ' + esc(window.APP_VERSION || ''))}</div>`;
+  view.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { localStorage.setItem(THEME_KEY, b.dataset.theme); applyTheme(); settings(); });
+  view.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => { TTS.setRate(+b.dataset.rate); settings(); TTS.speak('ทดสอบเสียงอ่าน ติวภาค ก. ความเร็วนี้'); });
+  if ($('ttstest')) $('ttstest').onclick = () => { const e = TTS.speak('สวัสดีครับ นี่คือเสียงอ่านของแอป ติวภาค ก. Hello, this is English.'); if (e) toast(e); };
+  if ($('newsn')) $('newsn').onchange = e => { News.setNotify(e.target.checked); if (e.target.checked && Reminders.permission() !== 'granted') Reminders.ask(); };
 }
 
 /* ---------- แจ้งเตือนนัดทบทวน ---------- */
@@ -909,17 +971,18 @@ function remind() {
   setTop('แจ้งเตือนนัดทบทวน', true);
   const r = Reminders.get(), perm = Reminders.permission();
   const days = r.days, all = days.length === 7;
-  view.innerHTML = `<div class="card"><label class="sw"><input type="checkbox" id="ron" ${r.on ? 'checked' : ''}><span><b>เปิดการแจ้งเตือน</b><br><span class="small">ถึงเวลาแล้วแอปจะเตือนให้มาทบทวน</span></span></label></div>
-    <div class="card${r.on ? '' : ' dim'}"><h3 style="margin-top:0">เวลา</h3>
+  view.innerHTML = `<label class="card rhead"><span class="si q2 big">⏰</span><span class="st"><b>เตือนให้มาทบทวน</b><span>${r.on ? `เปิดอยู่ · ${r.times.join(', ')} น. · ${all ? 'ทุกวัน' : days.map(d => WD[d]).join(' ')}` : 'ปิดอยู่ แตะสวิตช์เพื่อเปิด'}</span></span>
+      <input type="checkbox" class="tgl" id="ron" ${r.on ? 'checked' : ''} aria-label="เปิดการแจ้งเตือน"></label>
+    <div class="card"><h3 class="ch">🕖 เวลา</h3>
       <div class="times">${r.times.map((t, i) => `<span class="tm"><input type="time" value="${t}" data-ti="${i}" aria-label="เวลาที่ ${i + 1}">${r.times.length > 1 ? `<button class="x" data-rm="${i}" aria-label="ลบเวลานี้">✕</button>` : ''}</span>`).join('')}
-      ${r.times.length < 3 ? '<button class="chip" id="radd">+ เพิ่มเวลา</button>' : ''}</div>
-      <h3>วัน</h3><div class="seg">${WD.map((d, i) => `<button class="seg-b${days.includes(i) ? ' on' : ''}" data-wd="${i}" aria-pressed="${days.includes(i)}">${d}</button>`).join('')}</div>
-      <p class="small" style="margin:6px 0 0">${all ? 'ทุกวัน' : days.length ? 'เฉพาะวันที่เลือก' : ''}</p>
-      <h3>เมื่อถึงเวลา</h3>
-      <div class="radios"><label><input type="radio" name="rmode" value="screen" ${r.sound ? '' : 'checked'}><span><b>ขึ้นจออย่างเดียว</b><br><span class="small">ไม่มีเสียง เหมาะกับที่ทำงาน</span></span></label>
-      <label><input type="radio" name="rmode" value="sound" ${r.sound ? 'checked' : ''}><span><b>ขึ้นจอพร้อมเล่นเสียง</b><br><span class="small">มีเสียงเตือน ไม่พลาดแน่นอน</span></span></label></div>
+      ${r.times.length < 3 ? '<button class="chip" id="radd">+ เพิ่มเวลา</button>' : ''}</div></div>
+    <div class="card"><h3 class="ch">📆 วัน <span class="small">${all ? 'ทุกวัน' : 'เฉพาะวันที่เลือก'}</span></h3>
+      <div class="seg days">${WD.map((d, i) => `<button class="seg-b${days.includes(i) ? ' on' : ''}" data-wd="${i}" aria-pressed="${days.includes(i)}">${d}</button>`).join('')}</div></div>
+    <div class="card"><h3 class="ch">🔔 เมื่อถึงเวลา</h3>
+      <div class="mode2">${[['screen', '📱', 'ขึ้นจออย่างเดียว', 'ไม่มีเสียง เหมาะกับที่ทำงาน', !r.sound], ['sound', '🔊', 'ขึ้นจอพร้อมเสียง', 'มีเสียงเตือน ไม่พลาด', r.sound]].map(([v, ic, t, d, on]) =>
+        `<button class="mopt${on ? ' on' : ''}" data-rmode="${v}" aria-pressed="${on}"><span class="mi">${ic}</span><b>${t}</b><span>${d}</span></button>`).join('')}</div>
       <button class="btn ghost" id="rtest">ทดลองแจ้งเตือน</button></div>
-    <p class="small">${Reminders.background() ? 'แจ้งเตือนได้แม้ปิดแอปอยู่' : 'เวอร์ชันเว็บแจ้งเตือนได้เฉพาะตอนเปิดหน้านี้ค้างไว้ในเบราว์เซอร์ ถ้าต้องการแจ้งเตือนแม้ปิดแอป ใช้แอป Android'}${perm === 'denied' ? '<br><b style="color:var(--bad)">เครื่องปิดการแจ้งเตือนของแอปนี้อยู่ เปิดได้ในการตั้งค่าของเครื่อง/เบราว์เซอร์</b>' : ''}</p>`;
+    <p class="small">${Reminders.background() ? 'แจ้งเตือนได้แม้ปิดแอปอยู่' : 'เวอร์ชันเว็บแจ้งเตือนได้เฉพาะตอนเปิดหน้านี้ค้างไว้ ถ้าต้องการแจ้งเตือนแม้ปิดแอป ใช้แอป Android'}${perm === 'denied' ? '<br><b style="color:var(--bad)">เครื่องปิดการแจ้งเตือนของแอปนี้อยู่ เปิดได้ในการตั้งค่าของเครื่อง/เบราว์เซอร์</b>' : ''}</p>`;
   const setR = async patch => { await Reminders.set(patch); remind(); };
   $('ron').onchange = async e => {
     if (e.target.checked && Reminders.permission() !== 'granted') { const ok = await Reminders.ask(); if (!ok && Reminders.kind !== 'inapp') toast('ไม่ได้รับอนุญาตให้แจ้งเตือน แอปจะเตือนได้เฉพาะตอนเปิดอยู่'); }
@@ -929,9 +992,74 @@ function remind() {
   view.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const t = Reminders.get().times; t.splice(+b.dataset.rm, 1); setR({ times: t }); });
   if ($('radd')) $('radd').onclick = () => { const t = Reminders.get().times; t.push(t.includes('12:00') ? '21:00' : '12:00'); setR({ times: t }); };
   view.querySelectorAll('[data-wd]').forEach(b => b.onclick = () => { const i = +b.dataset.wd, d = Reminders.get().days; const n = d.includes(i) ? d.filter(x => x !== i) : d.concat(i); if (n.length) setR({ days: n }); });
-  view.querySelectorAll('[name=rmode]').forEach(x => x.onchange = () => setR({ sound: x.value === 'sound' }));
+  view.querySelectorAll('[data-rmode]').forEach(b => b.onclick = () => setR({ sound: b.dataset.rmode === 'sound' }));
   $('rtest').onclick = async () => { if (Reminders.permission() !== 'granted') await Reminders.ask(); Reminders.test(); toast('ส่งแจ้งเตือนทดสอบแล้ว'); };
 }
+
+/* ---------- ข่าวจาก ก.พ. ---------- */
+const NTAG = { apply: ['📝', 'สมัครสอบ', 'q2'], result: ['📣', 'ประกาศผล', 'q6'], exam: ['🎯', 'การสอบ', 'q1'], other: ['📰', 'ข่าว', 'q4'] };
+const newsItem = x => { const t = NTAG[x.tag] || NTAG.other; return `<a class="nitem" href="${esc(x.url)}" target="_blank" rel="noopener"><span class="si ${t[2]}">${t[0]}</span><span class="st"><b>${esc(x.title)}</b><span>${x.pinned ? '📌 ปักหมุด · ' : ''}${esc(t[1])}${x.date ? ' · ' + esc(thD(x.date)) : ''}${x.important ? ' · <em>สำคัญ</em>' : ''}</span></span><i>↗</i></a>`; };
+function newsCard() {
+  if (!News.available()) return '';
+  const it = News.important().slice(0, 2); if (!it.length) return '';
+  return `<div class="card ncard"><div class="nh"><b>📰 ข่าวสำคัญจาก ก.พ.</b><button class="linkbtn" data-go="news">ดูทั้งหมด ›</button></div>${it.map(newsItem).join('')}</div>`;
+}
+function news() {
+  setTop('ข่าวจาก ก.พ.', true);
+  const items = News.items();
+  view.innerHTML = (items.length ? `<p class="lead">ข่าวสมัครสอบ ประกาศผล และข่าวสำคัญจากสำนักงาน ก.พ. ดึงให้อัตโนมัติ แตะเพื่อเปิดลิงก์ต้นทาง</p><div class="card nlist">${items.map(newsItem).join('')}</div>`
+    : '<p class="empty">ยังไม่มีข่าว ดึงหน้าจอลงเพื่อลองโหลดใหม่</p>')
+    + `<p class="small">ข่าวมาจากเว็บไซต์สำนักงาน ก.พ. (ocsc.go.th) ตรวจสอบรายละเอียดจากประกาศทางการเสมอ · <button class="linkbtn" data-go="settings">ตั้งค่าการแจ้งเตือนข่าว</button></p>`;
+}
+News.onChange(fresh => {
+  if (fresh && fresh.length) {
+    const x = fresh[0];
+    try { if (window.AndroidReminder && AndroidReminder.notifyNews) fresh.forEach(f => AndroidReminder.notifyNews(JSON.stringify(f))); else if ('Notification' in window && Notification.permission === 'granted') new Notification('ข่าวสำคัญจาก ก.พ.', { body: x.title, icon: 'icon-96.png', tag: 'tpk-news-' + x.id }); } catch (e) {}
+    toast('📰 ข่าวใหม่จาก ก.พ.: ' + x.title.slice(0, 60));
+  }
+  if (routeName() === 'home' || routeName() === 'news') render();
+});
+
+/* ---------- ฝึกโจทย์จากบทความ/วิชา: เลือกหัวข้อ จำนวนข้อ ความยาก ---------- */
+let dr = null;
+function drill(arg) {
+  const a = articles().find(x => x.id === arg);
+  const sid = a ? a.subject : arg.replace(/^s:/, '');
+  if (!sid || !pool(sid).length) { go('home', true); return; }
+  setTop(a ? 'ฝึกโจทย์จากบทความ' : 'ฝึก' + subj(sid).name, true);
+  const counts = {}; pool(sid).forEach(id => { const t = getQ(id)[1] || 'ทั่วไป'; counts[t] = (counts[t] || 0) + 1; });
+  const rel = a && Array.isArray(a.related_topics) ? a.related_topics.filter(t => counts[t]) : [];
+  const tops = Object.keys(counts).sort((x, y) => (rel.includes(y) - rel.includes(x)) || counts[y] - counts[x]);
+  if (!dr || dr.key !== arg) dr = { key: arg, topics: rel.length ? rel.slice() : [], n: 10, diff: 'mix' };
+  const sel = dr.topics.length ? dr.topics : tops;
+  const avail = sel.reduce((t, k) => t + (counts[k] || 0), 0);
+  const chip = (k, v, label, on) => `<button class="seg-b${on ? ' on' : ''}" data-dk="${k}" data-dv="${esc(v)}" aria-pressed="${on}">${label}</button>`;
+  view.innerHTML = `<div class="card gen">${a ? `<p class="small" style="margin:0 0 4px">จากบทความ</p><h2 style="margin:0 0 6px">${esc(a.title)}</h2>` : `<h2 style="margin:0 0 6px">${esc(subj(sid).name)}</h2>`}
+    <div class="fl">1. เลือกหัวข้อ <span class="small">(เลือกได้หลายหัวข้อ)</span></div>
+    <div class="seg wrap">${chip('all', '', 'ทุกหัวข้อ', !dr.topics.length)}${tops.map(t => chip('t', t, `${esc(t)} <small>${counts[t]}</small>`, dr.topics.includes(t))).join('')}</div>
+    <div class="fl">2. จำนวนข้อ</div><div class="seg">${[5, 10, 20, 30].map(v => chip('n', v, v + ' ข้อ', dr.n === v)).join('')}</div>
+    <div class="fl">3. ความยาก</div><div class="seg">${['easy', 'medium', 'hard', 'mix'].map(v => chip('diff', v, DIFF[v], dr.diff === v)).join('')}</div>
+    <p class="small" style="margin:10px 0 0">มีข้อให้สุ่ม ${avail} ข้อ · ${dr.diff === 'mix' ? 'ง่าย 30% กลาง 50% ยาก 20%' : 'ถ้าระดับนี้มีไม่พอ จะเติมระดับใกล้เคียง'}</p>
+    <div class="row2" style="margin-top:12px"><button class="btn" id="dprac">🎯 ฝึก เห็นเฉลยทันที</button><button class="btn ghost" id="dexam">⏱ สอบจับเวลา</button></div></div>
+    ${a ? `<button class="btn ghost" data-go="article/${encodeURIComponent(a.id)}">‹ กลับไปอ่านบทความ</button>` : ''}`;
+  view.querySelectorAll('[data-dk]').forEach(b => b.onclick = () => {
+    const k = b.dataset.dk, v = b.dataset.dv;
+    if (k === 'all') dr.topics = [];
+    else if (k === 't') dr.topics = dr.topics.includes(v) ? dr.topics.filter(x => x !== v) : dr.topics.concat(v);
+    else dr[k] = k === 'n' ? +v : v;
+    drill(arg);
+  });
+  const pick = () => { const r = pickFrom(sid, dr.n, dr.diff, dr.topics.length ? dr.topics : null); if (!r.ids.length) toast('ไม่มีข้อในหัวข้อที่เลือก'); else if (r.short) setTimeout(() => toast(`ข้อระดับ${DIFF[dr.diff]}มีไม่พอ เติมระดับใกล้เคียงให้ ${r.short} ข้อ`), 400); return r.ids; };
+  const title = () => (dr.topics.length === 1 ? dr.topics[0] : a ? a.title.split(':')[0] : subj(sid).name) + ` · ${DIFF[dr.diff]}`;
+  $('dprac').onclick = () => { const ids = pick(); if (!ids.length) return; pr = { sid, title: title(), ids, cur: 0, a: {}, task: null }; go('practice'); };
+  $('dexam').onclick = () => {
+    const ids = pick(); if (!ids.length) return;
+    const minutes = Math.max(5, Math.ceil(ids.length * MIN_PER_Q)), name = title() + ` ${ids.length} ข้อ`;
+    db.run = { set: GEN_ID, mode: 'exam', ids, a: {}, cur: 0, start: Date.now(), deadline: Date.now() + minutes * 60000, done: false, task: null, gen: { name, minutes, opt: { scope: sid, n: dr.n, diff: dr.diff } } };
+    save(); go('quiz');
+  };
+}
+
 Reminders.onFire(r => { toast(r.title + ' ' + r.body); if (routeName() === 'home') render(); });
 
 /* ---------- บัญชีผู้ใช้ ---------- */
@@ -1448,18 +1576,49 @@ async function micOnce(btn) {
   else if (a.cmd === 'repeat' && can('tts')) TTS.speak(cardText());
 }
 if (sttOK) view.addEventListener('click', e => { const b = e.target.closest('[data-mic]'); if (b) { e.stopPropagation(); micOnce(b); } }, true);
+/* ---------- ดึงหน้าจอลงเพื่อรีเฟรช: ตรวจเนื้อหาใหม่ สิทธิ์สมาชิก ข่าว และเวอร์ชันใหม่ ---------- */
+(() => {
+  const ind = document.createElement('div'); ind.className = 'ptr'; ind.innerHTML = '<span>↓</span>'; ind.setAttribute('aria-hidden', 'true'); document.body.appendChild(ind);
+  let y0 = null, dy = 0, busy = false;
+  const TH = 80, can = () => !busy && window.scrollY <= 0 && !['quiz', 'practice'].includes(routeName()) && !document.querySelector('.ptr-off');
+  const set = (d, txt) => { ind.style.transform = `translate(-50%, ${Math.min(d, 110) - 60}px) rotate(${Math.min(d, TH) / TH * 180}deg)`; ind.style.opacity = Math.min(1, d / TH); ind.classList.toggle('ready', d >= TH); if (txt) ind.firstChild.textContent = txt; };
+  document.addEventListener('touchstart', e => { if (e.touches.length === 1 && can()) { y0 = e.touches[0].clientY; dy = 0; } else y0 = null; }, { passive: true });
+  document.addEventListener('touchmove', e => { if (y0 === null) return; dy = (e.touches[0].clientY - y0) * 0.5; if (dy > 4 && window.scrollY <= 0) set(dy, '↓'); else if (dy <= 0) { y0 = null; set(0); } }, { passive: true });
+  document.addEventListener('touchend', () => {
+    if (y0 === null) return; y0 = null;
+    if (dy < TH) { set(0); return; }
+    busy = true; ind.classList.add('spin'); set(TH, '⟳');
+    pullRefresh().finally(() => { busy = false; ind.classList.remove('spin', 'ready'); set(0); });
+  });
+})();
+async function pullRefresh() {
+  const was = C && C.version;
+  const web = /^https?:$/.test(location.protocol) && !window.AndroidApp && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  let r = {};
+  try { r = await Promise.race([TC ? TC.sync({ force: true }) : Promise.resolve({}), new Promise(ok => setTimeout(() => ok({ error: 'timeout' }), 12000))]) || {}; } catch (e) { r = { error: 1 }; }
+  await Promise.all([Account.refreshMe(), News.sync(true)].map(p => p.catch(() => {})));
+  try { if (window.AndroidApp && !window.AndroidApp.fromPlay()) window.AndroidApp.checkWebVersion(); } catch (e) {}
+  if (web && navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+    // เวอร์ชันเว็บ: ถ้ามีไฟล์แอปรุ่นใหม่ โหลดหน้าใหม่ทันที
+    try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) { await reg.update(); if (reg.installing || reg.waiting) { toast('กำลังอัปเดตเป็นเวอร์ชันใหม่…'); setTimeout(() => location.reload(), 900); return; } } } catch (e) {}
+  }
+  rebuild(); render();
+  toast(r.error ? 'ต่ออินเทอร์เน็ตไม่ได้ ใช้ข้อมูลในเครื่องไปก่อน' : C && C.version !== was ? `อัปเดตเนื้อหาใหม่แล้ว (ชุดที่ ${C.version})` : 'ข้อมูลล่าสุดแล้ว ✓');
+}
 /* ---------- เริ่มต้น: รอเนื้อหาในเครื่อง (ไม่เกิน 1.5 วินาที) แล้วจึงวาด จากนั้นตรวจของใหม่เบื้องหลัง ---------- */
 const refresh = () => { rebuild(); const n = routeName(); if (n !== 'quiz' && n !== 'practice') render(); };
 rebuild();
 Ads.start();
 Member.start();
 Reminders.start();
+News.start();
 if (TC) {
   Promise.race([TC.ready(), new Promise(r => setTimeout(r, 1500))]).then(() => {
     rebuild(); render();
     TC.onUpdate(refresh);
-    TC.ready().then(c => { if (c !== C) refresh(); TC.sync().then(() => Account.refreshMe(), () => Account.refreshMe()); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { TC.sync(); Account.refreshMe(); } });
+    const after = () => { Account.refreshMe(); News.sync(); };
+    TC.ready().then(c => { if (c !== C) refresh(); TC.sync().then(after, after); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { TC.sync().then(after, after); } });
   });
 } else render();
 })();
