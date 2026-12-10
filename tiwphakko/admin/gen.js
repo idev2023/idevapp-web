@@ -36,7 +36,7 @@ const genShuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Mat
 const genRand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const genOne = a => a[Math.floor(Math.random() * a.length)];
 const genSrcOk = (q, src) => src === 'all' || !!q.premium === (src === 'premium');
-const genPool = (rule, src) => D.questions.filter(q => q.status === 'published' && q.subject === rule[0] && rule[2].test(q.topic || '') && genSrcOk(q, src));
+const genPool = (rule, src) => D.questions.filter(q => q.status === 'published' && q.subject === rule[0] && rule[2].test(q.topic || '') && genSrcOk(q, src) && diffOk(q, (UI.gen || {}).dif || ''));
 
 /* เลือกข้อตามกติกาเดียว: กระจายทุกหัวข้อย่อย และเก็บข้อที่ใช้บทอ่านเดียวกันไว้ด้วยกัน */
 function genPick(rule, src, used) {
@@ -83,6 +83,80 @@ function genMk(o) {   // o: {topic, question, correct, wrong[], explanation, uni
   const choices = genShuffle([c, ...genShuffle(ws).slice(0, 3)]);
   return { topic: o.topic, question: o.question, choices, answer: choices.indexOf(c), explanation: o.explanation, difficulty: o.difficulty || 'medium' };
 }
+/* ---------- ตีความตาราง (สูตรสำเร็จ): สุ่มตารางใหม่ทุกครั้ง คำนวณเฉลยจากตัวเลขในตารางจริง ---------- */
+const GEN_TBL_DATA = [
+  { title: 'งบประมาณที่ได้รับจัดสรรของหน่วยงาน', unit: 'ล้านบาท', rowH: 'หน่วยงาน', rows: ['กรมการปกครอง', 'กรมป่าไม้', 'กรมทางหลวง', 'กรมอนามัย', 'กรมศิลปากร', 'กรมประมง'], cols: ['2564', '2565', '2566', '2567'], step: 20, lo: 6, hi: 40 },
+  { title: 'ยอดขายสินค้าของบริษัทแห่งหนึ่ง', unit: 'พันบาท', rowH: 'สินค้า', rows: ['สินค้า A', 'สินค้า B', 'สินค้า C', 'สินค้า D', 'สินค้า E'], cols: ['ไตรมาส 1', 'ไตรมาส 2', 'ไตรมาส 3', 'ไตรมาส 4'], step: 20, lo: 5, hi: 30 },
+  { title: 'จำนวนผู้สมัครสอบในแต่ละจังหวัด', unit: 'คน', rowH: 'จังหวัด', rows: ['เชียงใหม่', 'ขอนแก่น', 'ชลบุรี', 'นครราชสีมา', 'สงขลา', 'นครปฐม'], cols: ['2565', '2566', '2567'], step: 40, lo: 10, hi: 50 },
+  { title: 'ปริมาณผลผลิตทางการเกษตร', unit: 'พันตัน', rowH: 'พืช', rows: ['ข้าว', 'ข้าวโพด', 'มันสำปะหลัง', 'อ้อย', 'ยางพารา'], cols: ['2564', '2565', '2566'], step: 20, lo: 5, hi: 45 },
+  { title: 'จำนวนนักท่องเที่ยวที่เข้าชมอุทยาน', unit: 'พันคน', rowH: 'อุทยาน', rows: ['อุทยาน ก', 'อุทยาน ข', 'อุทยาน ค', 'อุทยาน ง', 'อุทยาน จ'], cols: ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.'], step: 20, lo: 3, hi: 25 }
+];
+function genTblMake() {
+  const T = genOne(GEN_TBL_DATA), nr = genRand(4, Math.min(5, T.rows.length)), nc = T.cols.length;
+  const rows = genShuffle(T.rows.slice()).slice(0, nr), v = rows.map(() => T.cols.map(() => genRand(T.lo, T.hi) * T.step));
+  return { T, rows, cols: T.cols, v };
+}
+function genTableHtml(t) {   // t: {title, unit, head[], rows[][]}
+  const cell = x => esc(typeof x === 'number' ? genFmt(x) : String(x));
+  return `<p><b>${esc(t.title || 'ตาราง')}</b>${t.unit ? ` (หน่วย: ${esc(t.unit)})` : ''}</p><table><tr>${t.head.map(h => `<th>${cell(h)}</th>`).join('')}</tr>${t.rows.map(r => `<tr>${r.map((c, i) => i ? `<td>${cell(c)}</td>` : `<th>${cell(c)}</th>`).join('')}</tr>`).join('')}</table>`;
+}
+function genTblQ(o) {   // ห่อโจทย์ตาราง: question = ข้อความโจทย์, question_html = ตาราง + โจทย์
+  const tb = { title: o.tb.T.title, unit: o.tb.T.unit, head: [o.tb.T.rowH, ...o.tb.cols], rows: o.tb.rows.map((r, i) => [r, ...o.tb.v[i]]) };
+  const q = o.choices ? Object.assign({ topic: 'ตีความตาราง', question: o.question, explanation: o.explanation, difficulty: o.difficulty }, { choices: o.choices, answer: o.answer })
+    : genMk(Object.assign({ topic: 'ตีความตาราง' }, o));
+  if (!q) return null;
+  q.question = `จากตาราง "${tb.title}" ${o.question}`;
+  q.question_html = genTableHtml(tb) + `<p>${esc(o.question)}</p>`;
+  return q;
+}
+const GEN_TABLE = [
+  // ร้อยละการเปลี่ยนแปลงของแถวหนึ่ง ระหว่างสองคอลัมน์ (ปานกลาง)
+  () => { const tb = genTblMake(), r = genRand(0, tb.rows.length - 1), a = genRand(0, tb.cols.length - 2), b = a + 1 + genRand(0, tb.cols.length - a - 2);
+    const p = genOne([10, 15, 20, 25, 30, 40, 50, 60, 75]), dir = genOne([1, 1, -1]), base = genRand(tb.T.lo, tb.T.hi) * tb.T.step;
+    const pp = dir < 0 ? Math.min(p, 50) : p; tb.v[r][a] = base; tb.v[r][b] = base * (100 + dir * pp) / 100;
+    if (!Number.isInteger(tb.v[r][b])) return null;
+    const w = dir > 0 ? 'เพิ่มขึ้น' : 'ลดลง', diff = Math.abs(tb.v[r][b] - base);
+    return genTblQ({ tb, question: `${tb.rows[r]} ช่วง ${tb.cols[b]} ${w}จากช่วง ${tb.cols[a]} ร้อยละเท่าใด`, correct: pp, unit: '%', difficulty: 'medium',
+      wrong: [Math.round(diff / tb.v[r][b] * 1000) / 10, pp + 5, pp - 5, pp * 2, pp + 10, 100 - pp],
+      explanation: `${w} ${genFmt(tb.v[r][b])} − ${genFmt(base)} = ${genFmt(diff)} คิดเป็นร้อยละ ${genFmt(diff)} ÷ ${genFmt(base)} × 100 = ${pp}% (หารด้วยค่าเดิม คือช่วง ${tb.cols[a]} เสมอ)` }); },
+  // ส่วนแบ่งร้อยละของแถวหนึ่งในผลรวมของคอลัมน์ (ปานกลาง)
+  () => { const tb = genTblMake(), c = genRand(0, tb.cols.length - 1), r = genRand(0, tb.rows.length - 1);
+    const others = tb.v.reduce((s, x, i) => s + (i === r ? 0 : x[c]), 0), P = genOne([10, 15, 20, 25, 30, 40]), need = others * P / (100 - P);
+    if (!Number.isInteger(need) || need <= 0) return null; tb.v[r][c] = need; const S = others + need;
+    return genTblQ({ tb, question: `ในช่วง ${tb.cols[c]} ${tb.rows[r]} คิดเป็นร้อยละเท่าใดของผลรวมทุก${tb.T.rowH}`, correct: P, unit: '%', difficulty: 'medium',
+      wrong: [P + 5, P - 5, Math.round(100 / tb.rows.length), P + 10, Math.round(need / others * 100), P * 2],
+      explanation: `รวมช่วง ${tb.cols[c]} = ${tb.v.map(x => genFmt(x[c])).join(' + ')} = ${genFmt(S)} ร้อยละ = ${genFmt(need)} ÷ ${genFmt(S)} × 100 = ${P}% (กับดัก: ถ้าหารด้วยผลรวมของแถวอื่น ${genFmt(others)} จะได้ ${Math.round(need / others * 100)}%)` }); },
+  // ค่าเฉลี่ยของแถวหนึ่ง (ปานกลาง)
+  () => { const tb = genTblMake(), r = genRand(0, tb.rows.length - 1), n = tb.cols.length;
+    const s = tb.v[r].reduce((a, b) => a + b, 0); tb.v[r][n - 1] += (n - s % n) % n; const S = tb.v[r].reduce((a, b) => a + b, 0); if (S % n) return null;
+    const avg = S / n;
+    return genTblQ({ tb, question: `ค่าเฉลี่ยของ${tb.rows[r]} ต่อ${/ไตรมาส/.test(tb.cols[0]) ? 'ไตรมาส' : /\d{4}/.test(tb.cols[0]) ? 'ปี' : 'เดือน'} เท่ากับเท่าใด`, correct: avg, unit: tb.T.unit, difficulty: 'medium',
+      wrong: [avg + tb.T.step / 2, avg - tb.T.step / 2, S / (n - 1), avg + tb.T.step, Math.max(...tb.v[r]) - Math.min(...tb.v[r])],
+      explanation: `รวม ${tb.v[r].map(genFmt).join(' + ')} = ${genFmt(S)} หารด้วย ${n} ได้ ${genFmt(avg)} ${tb.T.unit}` }); },
+  // แถวใดเพิ่มขึ้นเป็นร้อยละมากที่สุด ระหว่างคอลัมน์แรกกับคอลัมน์สุดท้าย (ยาก)
+  () => { const tb = genTblMake(), a = 0, b = tb.cols.length - 1;
+    const g = tb.v.map(x => (x[b] - x[a]) / x[a]), abs = tb.v.map(x => x[b] - x[a]);
+    const best = g.indexOf(Math.max(...g)), bestAbs = abs.indexOf(Math.max(...abs));
+    if (best === bestAbs || g.filter(x => Math.abs(x - g[best]) < 0.02).length > 1 || g[best] <= 0) return null;   // ให้กับดัก "เพิ่มมากสุดเป็นจำนวน" ≠ "เพิ่มมากสุดเป็นร้อยละ"
+    const pick = [best, bestAbs, ...genShuffle(tb.rows.map((_, i) => i).filter(i => i !== best && i !== bestAbs))].slice(0, 4), ch = genShuffle(pick.map(i => tb.rows[i]));
+    return genTblQ({ tb, question: `จากช่วง ${tb.cols[a]} ถึงช่วง ${tb.cols[b]} ${tb.T.rowH}ใดเพิ่มขึ้นคิดเป็นร้อยละมากที่สุด`, choices: ch, answer: ch.indexOf(tb.rows[best]), difficulty: 'hard',
+      explanation: `เทียบอัตราเพิ่ม (ค่าใหม่ − ค่าเดิม) ÷ ค่าเดิม: ${pick.map(i => `${tb.rows[i]} ${genFmt(abs[i])}/${genFmt(tb.v[i][a])} ≈ ${Math.round(g[i] * 1000) / 10}%`).join(', ')} · ระวังกับดัก: ${tb.rows[bestAbs]} เพิ่มมากสุดเป็น "จำนวน" แต่ไม่ใช่ "ร้อยละ"` }); },
+  // อัตราส่วนผลรวมสองแถว (ยาก)
+  () => { const tb = genTblMake(), [r1, r2] = genShuffle(tb.rows.map((_, i) => i)).slice(0, 2);
+    const s1 = tb.v[r1].reduce((a, b) => a + b, 0), s2 = tb.v[r2].reduce((a, b) => a + b, 0), gcd = (x, y) => y ? gcd(y, x % y) : x, g = gcd(s1, s2), A = s1 / g, B = s2 / g;
+    if (A > 20 || B > 20 || A === B) return null;
+    const c = `${A} : ${B}`, ws = [...new Set([`${B} : ${A}`, `${A + 1} : ${B}`, `${A} : ${B + 1}`, `${A + 1} : ${B + 1}`, `${Math.max(1, A - 1)} : ${B}`].filter(x => x !== c))].slice(0, 3);
+    if (ws.length < 3) return null; const ch = genShuffle([c, ...ws]);
+    return genTblQ({ tb, question: `อัตราส่วนของผลรวมทุก${/ไตรมาส/.test(tb.cols[0]) ? 'ไตรมาส' : 'ช่วง'}ของ ${tb.rows[r1]} ต่อ ${tb.rows[r2]} เป็นเท่าใด`, choices: ch, answer: ch.indexOf(c), difficulty: 'hard',
+      explanation: `${tb.rows[r1]} รวม ${genFmt(s1)} · ${tb.rows[r2]} รวม ${genFmt(s2)} → ${genFmt(s1)} : ${genFmt(s2)} ทอนด้วย ${genFmt(g)} ได้ ${c}` }); },
+  // ผลต่างผลรวมสองคอลัมน์ (ปานกลาง)
+  () => { const tb = genTblMake(), [c1, c2] = genShuffle(tb.cols.map((_, i) => i)).slice(0, 2).sort((a, b) => a - b);
+    const S1 = tb.v.reduce((s, x) => s + x[c1], 0), S2 = tb.v.reduce((s, x) => s + x[c2], 0), d = Math.abs(S2 - S1); if (!d) return null;
+    return genTblQ({ tb, question: `ผลรวมทุก${tb.T.rowH}ในช่วง ${tb.cols[c2]} ${S2 > S1 ? 'มากกว่า' : 'น้อยกว่า'}ช่วง ${tb.cols[c1]} อยู่เท่าใด`, correct: d, unit: tb.T.unit, difficulty: 'medium',
+      wrong: [d + tb.T.step, d - tb.T.step, d + 2 * tb.T.step, Math.abs(tb.v[0][c2] - tb.v[0][c1]), d * 2],
+      explanation: `รวมช่วง ${tb.cols[c1]} = ${genFmt(S1)} · รวมช่วง ${tb.cols[c2]} = ${genFmt(S2)} · ผลต่าง ${genFmt(d)} ${tb.T.unit}` }); }
+];
+
 const GEN_TPL = {
   math: {
     'อนุกรม': [
@@ -137,7 +211,8 @@ const GEN_TPL = {
       () => { const v = genRand(4, 12) * 10, t = genOne([1.5, 2, 2.5, 3, 4]), s = v * t;
         return genMk({ topic: 'ระยะทาง-ความเร็ว', question: `รถยนต์วิ่งด้วยความเร็วเฉลี่ย ${v} กิโลเมตรต่อชั่วโมง เป็นเวลา ${t} ชั่วโมง จะได้ระยะทางกี่กิโลเมตร`, correct: s, unit: 'กิโลเมตร', difficulty: 'easy',
           wrong: [s + v / 2, s - v / 2, v + t * 10, s + 10, s * 2],
-          explanation: `ระยะทาง = ความเร็ว × เวลา = ${v} × ${t} = ${genFmt(s)} กิโลเมตร` }); }]
+          explanation: `ระยะทาง = ความเร็ว × เวลา = ${v} × ${t} = ${genFmt(s)} กิโลเมตร` }); }],
+    'ตีความตาราง': GEN_TABLE
   },
   logic: {
     'เงื่อนไขสัญลักษณ์': [genSymbolQ],
@@ -179,12 +254,18 @@ function genSymbolQ() {
     choices: ['ข้อสรุปทั้งสองถูก', 'ข้อสรุปทั้งสองผิด', 'ข้อสรุปทั้งสองไม่แน่ชัด', 'ข้อสรุปข้อใดข้อหนึ่งไม่แน่ชัด'], answer: map[key],
     explanation: `ไล่สายเงื่อนไขระหว่างตัวที่ถาม ถ้าเครื่องหมายชี้ทางเดียวกันจึงสรุปได้ (มี > หรือ < อย่างน้อยหนึ่งตัวจึงเป็นเครื่องหมายแท้) ถ้ามีทั้ง > และ < ปนกันจะไม่แน่ชัด ข้อสรุปที่ 1 (${c1.s}) ${word[c1.v]} ข้อสรุปที่ 2 (${c2.s}) ${word[c2.v]}` };
 }
-function genFromTpl(subject, topic, n) {
+function genTplLevels(subject, topic) {
+  const fns = (GEN_TPL[subject] || {})[topic] || [], lv = new Set();
+  fns.forEach(f => { for (let i = 0; i < 30; i++) { const q = f(); if (q) { lv.add(q.difficulty); break; } } });
+  return DIFF.filter(d => lv.has(d[0])).map(d => d[1]);
+}
+const genKey = q => (q.question + (q.question_html || '')).replace(/\s+/g, '');
+function genFromTpl(subject, topic, n, dif) {
   const fns = GEN_TPL[subject] && GEN_TPL[subject][topic]; if (!fns) return [];
-  const seen = new Set(D.questions.map(q => q.question.replace(/\s+/g, ''))), out = [];
-  for (let tries = 0; out.length < n && tries < n * 40; tries++) {
-    const q = genOne(fns)(); if (!q) continue;
-    const k = q.question.replace(/\s+/g, ''); if (seen.has(k)) continue;
+  const seen = new Set(D.questions.map(genKey)), out = [];
+  for (let tries = 0; out.length < n && tries < n * 60; tries++) {
+    const q = genOne(fns)(); if (!q || !diffOk(q, dif)) continue;
+    const k = genKey(q); if (seen.has(k)) continue;
     seen.add(k); out.push(q);
   }
   return out;
@@ -256,13 +337,24 @@ const TOEIC_HINT = {
   'TOEIC Part 6': 'แบบ TOEIC Part 6 (Text Completion): บทอ่านสั้น (อีเมล ประกาศ บันทึก) 1 บทต่อ 4 ข้อ ในบทอ่านมีช่องว่างกำกับ [1] [2] [3] [4] และแต่ละข้อถามช่องตามลำดับ (ข้อหนึ่งอาจให้เลือกประโยคทั้งประโยค)',
   'TOEIC Part 7': 'แบบ TOEIC Part 7 (Reading Comprehension): บทอ่าน (อีเมล โฆษณา ประกาศ บทความ ตาราง) 1 บทต่อ 2-5 ข้อ ถามใจความ รายละเอียด การอนุมาน และความหมายคำ'
 };
+const GEN_TABLE_RE = /ตาราง|กราฟ|แผนภูมิ/;
+function aiTable(t) {   // ตรวจตารางที่ AI ส่งมา แล้วจัดรูปให้แน่นอน
+  if (!t || !Array.isArray(t.head) || !Array.isArray(t.rows)) return null;
+  const head = t.head.map(x => String(x ?? '').trim()), w = head.length;
+  const rows = t.rows.filter(Array.isArray).map(r => head.map((_, i) => r[i] == null ? '' : (typeof r[i] === 'number' ? r[i] : String(r[i]).trim())));
+  if (w < 2 || rows.length < 2) return null;
+  return { title: String(t.title || 'ตาราง').trim(), unit: String(t.unit || '').trim(), head, rows };
+}
 function aiQuestionPrompt(o) {
   const s = D.subjects.find(x => x.id === o.subject) || { name: o.subject };
   const ex = genShuffle(D.questions.filter(q => q.subject === o.subject && q.topic === o.topic && q.question)).slice(0, 3)
     .map(q => JSON.stringify({ question: q.question, choices: q.choices, answer: q.answer, explanation: q.explanation })).join('\n');
-  const passage = /อ่าน|Reading|Part 6|Part 7/i.test(o.topic);
+  const passage = /อ่าน|Reading|Part 6|Part 7/i.test(o.topic), tbl = GEN_TABLE_RE.test(o.topic);
+  const lvl = o.difficulty === 'mh' ? 'คละปานกลางและยาก (ยากอย่างน้อยครึ่งหนึ่ง) ใส่ระดับของแต่ละข้อในช่อง difficulty เป็น "medium" หรือ "hard"'
+    : (({ easy: 'ง่าย', medium: 'ปานกลาง', hard: 'ยาก' })[o.difficulty] || 'ปานกลาง') + ` (ช่อง difficulty = "${o.difficulty || 'medium'}")`;
   return `คุณเป็นผู้ออกข้อสอบเตรียมสอบ ก.พ. ภาค ก. ของไทย (แอป "ติวภาค ก.")
-สร้างข้อสอบใหม่ ${o.n} ข้อ วิชา "${s.name}" หัวข้อ "${o.topic}" ระดับความยาก ${({ easy: 'ง่าย', medium: 'ปานกลาง', hard: 'ยาก' })[o.difficulty] || 'ปานกลาง'}
+สร้างข้อสอบใหม่ ${o.n} ข้อ วิชา "${s.name}" หัวข้อ "${o.topic}" ระดับความยาก ${lvl}
+- ระดับปานกลาง = ต้องคิด 2-3 ขั้น, ระดับยาก = ต้องคิดหลายขั้น/มีกับดัก ตัวเลือกผิดมาจากความผิดพลาดที่พบบ่อย
 ${TOEIC_HINT[o.topic.replace(/\s*\(.*$/, '')] || ''}
 ${o.extra ? 'ข้อกำหนดเพิ่มเติม: ' + o.extra : ''}
 กติกา:
@@ -270,10 +362,13 @@ ${o.extra ? 'ข้อกำหนดเพิ่มเติม: ' + o.extra : 
 - 4 ตัวเลือก มีคำตอบถูกข้อเดียว ตัวเลือกผิดต้องดูเป็นไปได้ ตำแหน่งคำตอบกระจายกัน
 - explanation เป็นภาษาไทย อธิบายวิธีคิดสั้น ๆ ที่ใช้ได้จริงในห้องสอบ
 - วิชาภาษาอังกฤษ: โจทย์และตัวเลือกเป็นภาษาอังกฤษ ส่วน explanation เป็นภาษาไทย
-${passage ? '- ข้อที่ใช้บทอ่าน ให้ใส่บทอ่านใน passages แล้วอ้างถึงด้วย key ในช่อง passage' : '- ไม่ต้องใช้บทอ่าน (passages เป็น [] และ passage เป็น "")'}
+${tbl ? `- ทุกข้อต้องมีตารางข้อมูลในช่อง table: {"title":"ชื่อตาราง","unit":"หน่วย","head":["หัวแถว","คอลัมน์1",...],"rows":[["ชื่อแถว",ตัวเลข,...],...]} ตาราง 3-6 แถว 3-5 คอลัมน์ ตัวเลขสมจริง
+- โจทย์ถามสิ่งที่ต้องอ่านและคำนวณจากตาราง เช่น ร้อยละการเพิ่ม/ลด ส่วนแบ่งร้อยละ ค่าเฉลี่ย อัตราส่วน เปรียบเทียบ ไม่ต้องเขียนข้อมูลตารางซ้ำในโจทย์ ใช้ตารางเดียวกันได้ไม่เกิน 3 ข้อ
+- ตรวจคำนวณเฉลยจากตัวเลขในตารางให้ถูกต้อง แสดงวิธีคำนวณใน explanation
+` : ''}${passage ? '- ข้อที่ใช้บทอ่าน ให้ใส่บทอ่านใน passages แล้วอ้างถึงด้วย key ในช่อง passage' : '- ไม่ต้องใช้บทอ่าน (passages เป็น [] และ passage เป็น "")'}
 ${ex ? 'ตัวอย่างสไตล์ข้อสอบเดิม (ห้ามซ้ำ):\n' + ex : ''}
 ตอบเป็น JSON เท่านั้น รูปแบบ:
-{"passages":[{"key":"p1","title":"ชื่อบทอ่าน","text":"เนื้อหา"}],"questions":[{"question":"โจทย์","choices":["","","",""],"answer":0,"explanation":"","passage":"p1 หรือ \\"\\""}]}`;
+{"passages":[{"key":"p1","title":"ชื่อบทอ่าน","text":"เนื้อหา"}],"questions":[{"question":"โจทย์","choices":["","","",""],"answer":0,"explanation":"","difficulty":"medium","passage":"p1 หรือ \\"\\""${tbl ? ',"table":{"title":"","unit":"","head":[],"rows":[]}' : ''}}]}`;
 }
 function aiArticlePrompt(o) {
   const s = D.subjects.find(x => x.id === o.subject) || { name: o.subject };
@@ -308,7 +403,7 @@ ${ex}
 }
 
 /* ---------- หน้า "สร้างอัตโนมัติ" ---------- */
-UI.gen = UI.gen || { tab: 'sets', bp: 'full', count: 1, src: 'all', prem: false, status: 'published', noRepeat: true, name: '', res: null, qres: null, qsub: '', qtopic: '', qn: 10, qmode: 'tpl', qdiff: 'medium', qprem: false, qstat: 'draft', asub: '', atopic: '', amode: 'bank', aextra: '', qextra: '' };
+UI.gen = UI.gen || { tab: 'sets', bp: 'full', count: 1, src: 'all', prem: false, status: 'published', noRepeat: true, name: '', res: null, qres: null, qsub: '', qtopic: '', qn: 10, qmode: 'tpl', qdiff: 'mh', qprem: false, qstat: 'draft', asub: '', atopic: '', amode: 'bank', aextra: '', qextra: '' };
 const GEN_TABS = [['sets', '⏱️ Gen ชุดข้อสอบ'], ['questions', '📝 Gen ข้อสอบ'], ['articles', '📖 Gen บทความ'], ['ai', '🤖 ตั้งค่า AI']];
 function viewGen() {
   const G = UI.gen;
@@ -333,7 +428,8 @@ function genSetsView() {
       <h2 style="margin-top:22px">2 · ตั้งค่า</h2>
       <div class="frow"><div class="fld"><label for="g_name">ชื่อชุด (ระบบต่อท้าย "ชุดที่ N" ให้)</label><input id="g_name" value="${esc(G.name)}"></div>
       <div class="fld sm"><label for="g_cnt">จำนวนชุด</label><input id="g_cnt" type="number" min="1" max="20" value="${G.count}"></div></div>
-      <div class="frow"><div class="fld"><label for="g_src">สุ่มข้อสอบจาก</label><select id="g_src"><option value="all">ทุกข้อ (ฟรี + สมาชิก)</option><option value="free" ${G.src === 'free' ? 'selected' : ''}>เฉพาะข้อฟรี</option><option value="premium" ${G.src === 'premium' ? 'selected' : ''}>เฉพาะข้อสมาชิก</option></select></div></div>
+      <div class="frow"><div class="fld"><label for="g_src">สุ่มข้อสอบจาก</label><select id="g_src"><option value="all">ทุกข้อ (ฟรี + สมาชิก)</option><option value="free" ${G.src === 'free' ? 'selected' : ''}>เฉพาะข้อฟรี</option><option value="premium" ${G.src === 'premium' ? 'selected' : ''}>เฉพาะข้อสมาชิก</option></select></div>
+      <div class="fld"><label for="g_dif">ระดับความยาก</label><select id="g_dif"><option value="">ทุกระดับ</option>${DIFF_F.map(([k, l]) => `<option value="${k}" ${G.dif === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
       ${radios('g_prem', G.prem ? 1 : 0, [[0, '🆓 ชุดฟรี', 'ทุกคนทำได้'], [1, '👑 ชุดสมาชิก', 'ผู้ใช้ฟรีเห็นแต่ล็อก']])}
       ${radios('g_stat', G.status, [['published', '👁️ แสดงในแอป', 'หลังกดเผยแพร่'], ['draft', '🙈 ซ่อนไว้ก่อน', 'ตรวจก่อนค่อยเปิด']])}
       <label class="ck"><input type="checkbox" id="g_nr" ${G.noRepeat ? 'checked' : ''}> ไม่ให้ข้อสอบซ้ำกันระหว่างชุดที่สร้างครั้งนี้</label>
@@ -342,7 +438,7 @@ function genSetsView() {
       <table class="list small bpt"><tr><th>วิชา</th><th>หัวข้อ</th><th class="c">ข้อ/ชุด</th><th class="c">มีในคลัง</th></tr>${rows}<tr class="gh"><th colspan="2">รวม</th><th class="c">${tot}</th><th></th></tr></table>
       <p class="small mute">ระบบสุ่มให้กระจายทุกหัวข้อย่อย ข้อที่ใช้บทอ่านเดียวกันจะอยู่ติดกัน และเรียงตามลำดับวิชาเหมือนข้อสอบจริง ตัวเลขสีแดงคือข้อในคลังไม่พอ</p></section></div>
     <div id="g_res"></div>`;
-  const read = () => { G.bp = $('input[name=g_bp]:checked').value; G.name = $('#g_name').value.trim(); G.count = Math.min(20, Math.max(1, +$('#g_cnt').value || 1)); G.src = $('#g_src').value;
+  const read = () => { G.bp = $('input[name=g_bp]:checked').value; G.name = $('#g_name').value.trim(); G.count = Math.min(20, Math.max(1, +$('#g_cnt').value || 1)); G.src = $('#g_src').value; G.dif = $('#g_dif').value;
     G.prem = $('input[name=g_prem]:checked').value === '1'; G.status = $('input[name=g_stat]:checked').value; G.noRepeat = $('#g_nr').checked; };
   $('#gbody').onchange = e => { const was = G.bp; read(); if (G.bp !== was) G.name = GEN_BP.find(b => b.id === G.bp).setName; G.res = null; genSetsView(); };
   $('#g_go').onclick = () => { read(); if (!G.name) return toast('ใส่ชื่อชุด', true); G.res = genSets(GEN_BP.find(b => b.id === G.bp), { count: G.count, src: G.src, premium: G.prem, status: G.status, noRepeat: G.noRepeat, name: G.name }); drawGenRes(); };
@@ -370,16 +466,22 @@ function drawGenRes() {
 function genQView() {
   const G = UI.gen;
   if (!G.qsub || !D.subjects.some(s => s.id === G.qsub)) G.qsub = D.subjects.slice().sort(byOrder)[0]?.id || '';
-  const tpls = Object.keys(GEN_TPL[G.qsub] || {}), tps = [...new Set([...topicsOf(G.qsub), ...tpls, ...(G.qsub === 'eng' ? Object.keys(TOEIC_HINT) : [])])];
-  if (!tps.includes(G.qtopic)) G.qtopic = tps[0] || '';
-  const canTpl = tpls.includes(G.qtopic), ai = aiCfg();
+  const tpls = Object.keys(GEN_TPL[G.qsub] || {}), have = topicsOf(G.qsub);
+  // หัวข้อตามโครงสร้างข้อสอบจริงที่คลังยังไม่มี ก็เลือก Gen ได้ (เช่น ตีความตาราง)
+  const bpMiss = Object.values(GEN_PARTS).flatMap(P => P.rules).filter(r => r[0] === G.qsub && !/^Part /.test(r[1]) && ![...have, ...tpls].some(t => r[2].test(t))).map(r => r[1]);
+  const tps = [...new Set([...have, ...tpls, ...bpMiss, ...(G.qsub === 'eng' ? Object.keys(TOEIC_HINT) : [])])];
+  if (G.qnew) { if (tps.includes(G.qtopic)) G.qnew = false; } else if (!tps.includes(G.qtopic)) G.qtopic = tps[0] || '';
+  const canTpl = !G.qnew && tpls.includes(G.qtopic), ai = aiCfg(), cnt = t => D.questions.filter(q => q.subject === G.qsub && q.topic === t).length;
+  const lv = canTpl ? genTplLevels(G.qsub, G.qtopic) : [];
   if (G.qmode === 'tpl' && !canTpl) G.qmode = 'ai';
   $('#gbody').innerHTML = `<div class="cols"><section class="card"><h2>สร้างข้อสอบใหม่</h2>
     <div class="frow"><div class="fld"><label for="q_s">วิชา</label><select id="q_s">${subjOptions(G.qsub)}</select></div>
-    <div class="fld"><label for="q_t">หัวข้อ</label><select id="q_t">${tps.map(t => `<option ${t === G.qtopic ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div></div>
-    ${radios('q_m', G.qmode, [['tpl', '🧮 สูตรสำเร็จ (ฟรี)', canTpl ? 'สุ่มตัวเลขใหม่ทุกครั้ง เฉลยถูกแน่นอน' : 'ยังไม่มีสูตรสำหรับหัวข้อนี้'], ['ai', '🤖 AI แต่งให้', ai.key ? 'ใช้ได้ทุกวิชา ต้องตรวจก่อนเผยแพร่' : 'ต้องใส่คีย์ฟรีในแท็บ "ตั้งค่า AI"']])}
+    <div class="fld"><label for="q_t">หัวข้อ</label><select id="q_t">${tps.map(t => `<option value="${esc(t)}" ${!G.qnew && t === G.qtopic ? 'selected' : ''}>${esc(t)} (${cnt(t)} ข้อ)${tpls.includes(t) ? ' 🧮' : ''}</option>`).join('')}<option value="__new" ${G.qnew ? 'selected' : ''}>✏️ หัวข้อใหม่ (พิมพ์เอง)…</option></select></div></div>
+    ${G.qnew ? `<div class="fld"><label for="q_tn">ชื่อหัวข้อใหม่</label><input id="q_tn" value="${esc(G.qtopic)}" placeholder="เช่น ตีความกราฟ, คำราชาศัพท์"></div>` : ''}
+    ${radios('q_m', G.qmode, [['tpl', '🧮 สูตรสำเร็จ (ฟรี)', canTpl ? `สุ่มตัวเลขใหม่ทุกครั้ง เฉลยถูกแน่นอน · มีระดับ ${lv.join(', ')}` : 'ยังไม่มีสูตรสำหรับหัวข้อนี้'], ['ai', '🤖 AI แต่งให้', ai.key ? 'ใช้ได้ทุกวิชา ต้องตรวจก่อนเผยแพร่' : 'ต้องใส่คีย์ฟรีในแท็บ "ตั้งค่า AI"']])}
     <div class="frow"><div class="fld sm"><label for="q_n">จำนวนข้อ</label><input id="q_n" type="number" min="1" max="${G.qmode === 'ai' ? 20 : 100}" value="${G.qn}"></div>
-    <div class="fld sm"><label for="q_d">ระดับ (AI)</label><select id="q_d">${DIFF.map(([v, l]) => `<option value="${v}" ${G.qdiff === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+    <div class="fld"><label for="q_d">ระดับความยาก</label><select id="q_d">${DIFF_F.map(([v, l]) => `<option value="${v}" ${G.qdiff === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+    ${GEN_TABLE_RE.test(G.qtopic) ? '<p class="small mute">📊 หัวข้อนี้สร้างโจทย์พร้อมตารางให้ (แอปแสดงตารางเหนือโจทย์)</p>' : ''}
     ${G.qmode === 'ai' ? `<div class="fld"><label for="q_x">สั่ง AI เพิ่ม (ไม่บังคับ)</label><input id="q_x" value="${esc(G.qextra)}" placeholder="เช่น เน้นมาตรา 5-10, ใช้บริบทงานราชการ"></div>` : ''}
     ${radios('q_p', G.qprem ? 1 : 0, [[0, '🆓 ฟรี'], [1, '👑 สมาชิก']])}
     ${radios('q_st', G.qstat, [['draft', '🙈 ซ่อนไว้ตรวจก่อน', 'แนะนำ'], ['published', '👁️ แสดงทันที', 'หลังกดเผยแพร่']])}
@@ -387,17 +489,24 @@ function genQView() {
     <p class="small mute">สูตรสำเร็จมีให้: ${Object.entries(GEN_TPL).map(([s, o]) => `${esc(subjName(s))} (${Object.keys(o).map(esc).join(', ')})`).join(' · ')}</p></section>
     <section class="card"><div class="seth"><h2 style="margin:0">ผลลัพธ์</h2><span class="sp"></span>${G.qres && G.qres.qs.length ? `<button class="btn" id="q_save">เพิ่ม ${G.qres.qs.filter(q => q.on).length} ข้อที่เลือก</button>` : ''}</div>
       <div class="bkpv" id="q_pv">${G.qres ? genQCards() : '<div class="empty"><div class="eic">🪄</div><b>ยังไม่ได้ Gen</b><p>ตั้งค่าทางซ้ายแล้วกด Gen ข้อสอบ ตรวจแต่ละข้อแล้วติ๊กเลือกก่อนเพิ่ม</p></div>'}</div></section></div>`;
-  const read = () => { G.qsub = $('#q_s').value; G.qtopic = $('#q_t').value; G.qmode = $('input[name=q_m]:checked').value; G.qn = Math.max(1, Math.min(G.qmode === 'ai' ? 20 : 100, +$('#q_n').value || 1)); G.qdiff = $('#q_d').value;
+  const read = () => { G.qsub = $('#q_s').value; const tv = $('#q_t').value; G.qnew = tv === '__new'; G.qtopic = G.qnew ? ($('#q_tn') ? $('#q_tn').value.trim() : '') : tv; G.qmode = $('input[name=q_m]:checked').value; G.qn = Math.max(1, Math.min(G.qmode === 'ai' ? 20 : 100, +$('#q_n').value || 1)); G.qdiff = $('#q_d').value;
     G.qprem = $('input[name=q_p]:checked').value === '1'; G.qstat = $('input[name=q_st]:checked').value; if ($('#q_x')) G.qextra = $('#q_x').value; };
-  $('#gbody').onchange = e => { if (e.target.dataset.qon != null) { G.qres.qs[+e.target.dataset.qon].on = e.target.checked; return genQView(); } const ss = G.qsub; read(); if (ss !== G.qsub) G.qtopic = ''; if (/^(q_s|q_t|q_m)$/.test(e.target.id || e.target.name)) genQView(); };
+  $('#gbody').onchange = e => { if (e.target.dataset.qon != null) { G.qres.qs[+e.target.dataset.qon].on = e.target.checked; return genQView(); } const ss = G.qsub; read(); if (ss !== G.qsub) G.qtopic = ''; if (/^(q_s|q_t|q_m|q_d)$/.test(e.target.id || e.target.name)) genQView(); };
   $('#q_go').onclick = async () => {
     read();
-    if (G.qmode === 'tpl') { const qs = genFromTpl(G.qsub, G.qtopic, G.qn).map(q => Object.assign(q, { on: true })); G.qres = { qs, passages: [], subject: G.qsub, how: 'สูตร' }; if (qs.length < G.qn) toast(`สร้างได้ ${qs.length} ข้อ (ที่เหลือซ้ำกับข้อเดิม)`); return genQView(); }
+    if (!G.qtopic) return toast('ใส่ชื่อหัวข้อก่อน', true);
+    if (G.qmode === 'tpl') { const qs = genFromTpl(G.qsub, G.qtopic, G.qn, G.qdiff).map(q => Object.assign(q, { on: true })); G.qres = { qs, passages: [], subject: G.qsub, how: 'สูตร' };
+      if (!qs.length) toast(`สูตรสำเร็จหัวข้อนี้ไม่มีระดับที่เลือก (มี: ${genTplLevels(G.qsub, G.qtopic).join(', ')}) ลองเปลี่ยนระดับ หรือใช้ AI`, true); else if (qs.length < G.qn) toast(`สร้างได้ ${qs.length} ข้อ (ที่เหลือซ้ำกับข้อเดิม)`); return genQView(); }
     try {
       const j = await busy('AI กำลังแต่งข้อสอบ… (10-60 วินาที)', () => aiJson(aiQuestionPrompt({ subject: G.qsub, topic: G.qtopic, n: G.qn, difficulty: G.qdiff, extra: G.qextra })));
       const pas = (j.passages || []).filter(p => p && p.key && p.text), keys = new Set(pas.map(p => p.key));
-      const qs = (j.questions || []).map(r => { const x = NORM.questions({ subject: G.qsub, topic: G.qtopic, question: r.question, choices: r.choices, answer: r.answer, explanation: r.explanation, difficulty: G.qdiff });
-        x.pkey = keys.has(r.passage) ? r.passage : ''; x.err = validate('questions', x).filter(e => !/ไม่มีเรื่อง/.test(e)); x.on = !x.err.length; return x; });
+      const tbl = GEN_TABLE_RE.test(G.qtopic);
+      const qs = (j.questions || []).map(r => { const t = aiTable(r.table);
+        const dif = DIFF.some(d => d[0] === r.difficulty) && (G.qdiff === 'mh' ? r.difficulty !== 'easy' : r.difficulty === G.qdiff) ? r.difficulty : (G.qdiff === 'mh' ? 'medium' : G.qdiff);
+        const x = NORM.questions({ subject: G.qsub, topic: G.qtopic, question: (t ? `จากตาราง "${t.title}" ` : '') + String(r.question || ''), question_html: t ? genTableHtml(t) + `<p>${esc(r.question || '')}</p>` : '',
+          choices: r.choices, answer: r.answer, explanation: r.explanation, difficulty: dif });
+        if (tbl && !t) x.noTable = true;
+        x.pkey = keys.has(r.passage) ? r.passage : ''; x.err = validate('questions', x).filter(e => !/ไม่มีเรื่อง/.test(e)); if (x.noTable) { x.err.push('AI ไม่ได้ส่งตารางมา'); delete x.noTable; } x.on = !x.err.length; return x; });
       G.qres = { qs, passages: pas, subject: G.qsub, how: 'AI' }; genQView();
     } catch (e) {}
   };
@@ -408,8 +517,8 @@ function genQCards() {
   if (!R.qs.length) return '<div class="empty"><b>ไม่ได้ข้อสอบ</b><p>ลองใหม่อีกครั้ง</p></div>';
   let lastP = null;
   return R.qs.map((p, i) => { const pas = p.pkey && p.pkey !== lastP ? pm.get(p.pkey) : null; lastP = p.pkey || lastP;
-    return `${pas ? `<div class="bkpas"><b>📄 ${esc(pas.title || 'บทอ่าน')}</b><div>${esc(pas.text).replace(/\n/g, '<br>')}</div></div>` : ''}<div class="bkq ${p.err && p.err.length ? 'err' : ''} ${p.on ? '' : 'off'}"><div class="bkh"><label class="ck"><input type="checkbox" data-qon="${i}" ${p.on ? 'checked' : ''} ${p.err && p.err.length ? 'disabled' : ''}> <b>ข้อ ${i + 1}</b></label><span class="chip lite">${esc(p.topic)}</span></div>
-    <div class="bks">${esc(p.question).replace(/\n/g, '<br>')}</div>
+    return `${pas ? `<div class="bkpas"><b>📄 ${esc(pas.title || 'บทอ่าน')}</b><div>${esc(pas.text).replace(/\n/g, '<br>')}</div></div>` : ''}<div class="bkq ${p.err && p.err.length ? 'err' : ''} ${p.on ? '' : 'off'}"><div class="bkh"><label class="ck"><input type="checkbox" data-qon="${i}" ${p.on ? 'checked' : ''} ${p.err && p.err.length ? 'disabled' : ''}> <b>ข้อ ${i + 1}</b></label><span class="chip lite">${esc(p.topic)}</span>${diffPill(p.difficulty)}</div>
+    <div class="bks">${p.question_html ? `<div class="qhtml">${sanitize(p.question_html)}</div>` : esc(p.question).replace(/\n/g, '<br>')}</div>
     ${p.choices.map((c, k) => `<div class="bkc ${p.answer === k ? 'right' : ''}"><span class="bub">${LETTERS[k]}</span>${esc(c)}</div>`).join('')}
     <div class="bke">💡 ${esc(p.explanation)}</div>${p.err && p.err.length ? `<div class="bkerr">${p.err.map(esc).join('<br>')}</div>` : ''}</div>`; }).join('');
 }

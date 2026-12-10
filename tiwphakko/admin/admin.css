@@ -328,3 +328,12 @@ table.list td.c,table.list th.c{text-align:center}
 table.exam input, table.exam select { width: 100%; min-width: 0; padding: 6px 8px; font: inherit; }
 table.exam td:first-child { min-width: 220px; }
 table.exam td:nth-child(3), table.exam td:nth-child(4) { min-width: 140px; }
+/* 2.7.0 ระดับความยาก + โจทย์ตาราง */
+.pill.dif-easy{background:#e7f6ec;color:#1d7a3e}.pill.dif-medium{background:#fff5d6;color:#8a6200}.pill.dif-hard{background:#fde8e8;color:#b42318}
+.dot{flex:none;font-size:11px;line-height:1}
+.bulk .bsel{font-size:13px;padding:5px 8px;border-radius:8px}
+.qhtml table{border-collapse:collapse;margin:6px 0 10px;font-size:13.5px;min-width:60%}
+.qhtml th,.qhtml td{border:1px solid #cfdbe6;padding:5px 9px;text-align:right}
+.qhtml tr:first-child th{background:#eef5fb;text-align:center}.qhtml th:first-child{text-align:left;background:#f6f9fc}
+.qhtml p{margin:4px 0}
+#st_pd{margin:6px 0}
