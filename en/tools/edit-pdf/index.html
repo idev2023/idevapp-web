@@ -174,7 +174,7 @@ function openFile(f) {
     return setup();
   }).then(function () {
     $('pickMsg').textContent = '';
-    $('fileInfo').textContent = srcName + ' · ' + doc.numPages + ' pages';
+    updInfo();
     $('editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }).catch(function (e) {
     console.error(e);
@@ -187,6 +187,24 @@ var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (e
   ents.forEach(function (en) { if (en.isIntersecting) renderPage(pages[+en.target.dataset.i]); });
 }, { rootMargin: '800px 0px' }) : null;
 
+// a deleted page stays on screen (greyed) until the file is saved, so it can be brought back
+function setDeleted(pg, on) {
+  pg.del = !!on;
+  pg.box.classList.toggle('del', pg.del);
+  pg.delBtn.innerHTML = pg.del
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v7M14 10v7"/></svg>';
+  pg.delBtn.appendChild(document.createTextNode(pg.del ? 'Bring this page back' : 'Delete this page'));
+  if (pg.del && sel && sel.pg === pg.i) select(null);
+  dirty = dirty || pg.del;
+  updInfo();
+}
+function updInfo() {
+  if (!doc) return;
+  var gone = pages.filter(function (pg) { return pg.del; }).length;
+  $('fileInfo').textContent = srcName + ' · ' + doc.numPages + ' pages' + (gone ? ' · ' + 'deleted' + ' ' + gone + ' · ' + 'leaving' + ' ' + (doc.numPages - gone) + ' ' + 'pages' : '');
+}
+
 function setup() {
   pagesEl.innerHTML = ''; pages = [];
   var jobs = [];
@@ -197,8 +215,14 @@ function setup() {
       pg.el = el('div', 'pg'); pg.el.dataset.i = i;
       pg.canvas = el('canvas'); pg.hits = el('div', 'hits'); pg.layer = el('div', 'ov');
       pg.el.appendChild(pg.canvas); pg.el.appendChild(pg.hits); pg.el.appendChild(pg.layer);
-      var cap = el('div', 'pg-n'); cap.textContent = 'Page ' + (i + 1);
-      var box = el('div', 'pg-box'); box.appendChild(pg.el); box.appendChild(cap);
+      var cap = el('div', 'pg-n'), num = el('span'); num.textContent = 'Page ' + (i + 1);
+      pg.delBtn = el('button', 'pg-del'); pg.delBtn.type = 'button';
+      pg.delBtn.addEventListener('click', function () { snap(); setDeleted(pg, !pg.del); updUndo(); });
+      cap.appendChild(num); cap.appendChild(pg.delBtn);
+      var gone = el('div', 'pg-gone'); gone.textContent = 'This page will be removed when you save';
+      pg.el.appendChild(gone);
+      var box = el('div', 'pg-box'); box.appendChild(pg.el); box.appendChild(cap); pg.box = box;
+      setDeleted(pg, false);
       pagesEl.appendChild(box);
       bindPage(pg);
       pages.push(pg);
@@ -479,7 +503,11 @@ function focusEnd(o) {
 }
 
 // ---------- undo ----------
-function state() { return pages.map(function (pg) { return pg.objs.map(function (o) { return { type: o.type, x: o.x, y: o.y, w: o.w, h: o.h, text: o.text, size: o.size, color: o.color, bold: o.bold }; }); }); }
+function state() {
+  return pages.map(function (pg) {
+    return { del: pg.del, objs: pg.objs.map(function (o) { return { type: o.type, x: o.x, y: o.y, w: o.w, h: o.h, text: o.text, size: o.size, color: o.color, bold: o.bold }; }) };
+  });
+}
 function snap() { hist.push(JSON.stringify(state())); if (hist.length > 80) hist.shift(); }
 function updUndo() { $('undo').disabled = !hist.length; }
 function undo() {
@@ -490,7 +518,9 @@ function undo() {
   pages.forEach(function (pg, i) {
     pg.objs.forEach(function (o) { if (o.el) o.el.remove(); });
     pg.objs = [];
-    (s[i] || []).forEach(function (d) { d.id = ++seq; d.pg = i; pg.objs.push(d); drawObj(d); });
+    var st = s[i] || { del: false, objs: [] };
+    st.objs.forEach(function (d) { d.id = ++seq; d.pg = i; pg.objs.push(d); drawObj(d); });
+    if (!!st.del !== pg.del) setDeleted(pg, st.del);
   });
   updUndo();
 }
@@ -563,7 +593,7 @@ function buildPdf() {
     out = d; out.registerFontkit(window.fontkit);
     return pages.reduce(function (p, pg) {
       return p.then(function () {
-        var objs = pg.objs.filter(function (o) { return o.type === 'rect' || (o.text && o.text.trim()); });
+        var objs = pg.del ? [] : pg.objs.filter(function (o) { return o.type === 'rect' || (o.text && o.text.trim()); });
         if (!objs.length) return;
         var page = out.getPage(pg.i), vp = pg.vp;
         var P = function (x, y) { return vp.convertToPdfPoint(x, y); };
@@ -616,6 +646,8 @@ function buildPdf() {
       });
     }, Promise.resolve());
   }).then(function () {
+    // last page first, so the other page numbers stay valid
+    for (var i = pages.length - 1; i >= 0; i--) if (pages[i].del) out.removePage(i);
     out.setModificationDate(new Date());
     return out.save();
   });
@@ -650,6 +682,7 @@ $('save').addEventListener('click', function () {
   if (saving || !doc) return;
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   if (!window.fontkit) { say('Still loading, please try again', 'err'); return; }
+  if (pages.every(function (pg) { return pg.del; })) { say('At least 1 page must remain', 'err'); return; }
   saving = true; $('save').disabled = true; say('Creating the file…');
   var flat = $('flatten').checked;
   buildPdf().then(function (bytes) { return flat ? flatten(bytes) : bytes; }).then(function (bytes) {
