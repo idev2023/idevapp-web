@@ -226,3 +226,5 @@ dialog.sig canvas{display:block;width:100%;height:auto;aspect-ratio:640/240;bord
 }
 .flist .pass{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .flist .pass input{font:inherit;font-size:14px;width:200px;max-width:100%;padding:6px 10px;border:1px solid #d5dbe6;border-radius:9px;background:#f9fafc}
+.ad-box{max-width:860px;margin:8px auto 40px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center;min-height:120px}
+.ad-box .ad-label{margin:0 0 6px;font-size:12px;color:#8a93a3;letter-spacing:.04em}
