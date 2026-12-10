@@ -195,24 +195,61 @@ const AI_KEY = 'tpkAdmin.ai';
 const aiCfg = () => { try { return JSON.parse(localStorage.getItem(AI_KEY)) || {}; } catch (e) { return {}; } };
 const AI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 async function aiModels(key) {
-  const r = await fetch(`${AI_BASE}/models?pageSize=200&key=${encodeURIComponent(key)}`);
+  const r = await fetch(`${AI_BASE}/models?pageSize=1000&key=${encodeURIComponent(key)}`);
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error && j.error.message || 'HTTP ' + r.status);
-  const ms = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && /gemini/i.test(m.name) && !/embed|image|tts|audio|live|vision|aqa|robotics|computer|thinking-exp/i.test(m.name)).map(m => m.name.replace(/^models\//, ''));
-  const ver = s => { const m = s.match(/gemini-(\d+(?:\.\d+)?)/); return m ? +m[1] : 0; };
-  const score = s => ver(s) * 10 + (/flash/.test(s) ? 3 : 0) - (/lite/.test(s) ? 2 : 0) - (/preview|exp/.test(s) ? 1 : 0) - (/pro/.test(s) ? 1 : 0);
-  return ms.sort((a, b) => score(b) - score(a));
+  if (!r.ok) throw new Error(aiErrText(r.status, j));
+  const ms = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && /gemini/i.test(m.name) && !/embed|image|tts|audio|live|vision|aqa|robotics|computer|thinking-exp|research|nano|banana|veo|imagen/i.test(m.name)).map(m => m.name.replace(/^models\//, ''));
+  return [...new Set(ms)].sort((a, b) => aiScore(b) - aiScore(a));
 }
+// เลือกรุ่นที่มีโควตาฟรีบ่อยที่สุดก่อน: Flash รุ่นเสถียร > Flash preview > Flash-Lite > อื่น ๆ (Pro/รุ่นพิเศษมักไม่มีโควตาฟรี)
+function aiScore(s) {
+  const v = (s.match(/gemini-(\d+(?:\.\d+)?)/) || [])[1]; const ver = v ? +v : 0;
+  const fam = /flash-lite/.test(s) ? 60 : /flash/.test(s) ? 100 : /pro/.test(s) ? 10 : 0;
+  return fam + ver - (/preview|exp|\d{2}-\d{2}/.test(s) ? 15 : 0) + (/^gemini-flash-latest$/.test(s) ? 20 : 0);
+}
+function aiErrText(status, j) {
+  const m = (j && j.error && j.error.message) || ('HTTP ' + status);
+  if (/API key not valid|API_KEY_INVALID/i.test(m)) return 'คีย์ AI ไม่ถูกต้อง ไปที่แท็บ "ตั้งค่า AI" แล้ววางคีย์ใหม่';
+  if (/expired/i.test(m)) return 'คีย์ AI หมดอายุ สร้างคีย์ใหม่ที่ aistudio.google.com/apikey';
+  if (status === 429) return 'ใช้ AI ครบโควตาฟรีแล้ว รอสักครู่ (หรือพรุ่งนี้) แล้วลองใหม่';
+  if (/location is not supported|User location/i.test(m)) return 'Google ไม่เปิดให้ใช้ AI จากพื้นที่นี้';
+  return 'AI ตอบกลับผิดพลาด: ' + m;
+}
+// สถานะที่ควรลองรุ่นถัดไป: ไม่มีโควตาฟรีสำหรับรุ่นนี้, รุ่นถูกปิด/ไม่รองรับ, เซิร์ฟเวอร์ไม่ว่าง
+const aiTryNext = (status, j) => { const m = (j && j.error && j.error.message) || '';
+  if (/API key not valid|API_KEY_INVALID|expired|location/i.test(m)) return false;
+  return status === 429 || status === 404 || status === 403 || status >= 500 || (status === 400 && /model|not supported|not found|limit|thinking|responseMimeType|generation_config|config/i.test(m)); };
 async function aiJson(prompt) {
   const c = aiCfg(); if (!c.key) throw new Error('ยังไม่ได้ใส่คีย์ AI (แท็บ "ตั้งค่า AI")');
-  if (!c.model) { c.model = (await aiModels(c.key))[0]; localStorage.setItem(AI_KEY, JSON.stringify(c)); }
-  const r = await fetch(`${AI_BASE}/models/${encodeURIComponent(c.model)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.key },
-    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.9, responseMimeType: 'application/json' } }) });
-  const j = await r.json().catch(() => ({}));
-  if (r.status === 429) throw new Error('ใช้ AI ครบโควตาฟรีแล้ว รอสักครู่ (หรือพรุ่งนี้) แล้วลองใหม่');
-  if (!r.ok) throw new Error('AI ตอบกลับผิดพลาด: ' + (j.error && j.error.message || 'HTTP ' + r.status));
-  const t = (((j.candidates || [])[0] || {}).content || {}).parts?.map(p => p.text || '').join('') || '';
-  try { return JSON.parse(t.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (e) { throw new Error('AI ตอบไม่เป็นรูปแบบที่อ่านได้ ลองใหม่อีกครั้ง'); }
+  let list = []; try { list = await aiModels(c.key); } catch (e) { if (/คีย์/.test(e.message)) throw e; }
+  const order = [...new Set([c.model, ...list].filter(Boolean))];
+  if (!order.length) order.push('gemini-flash-latest', 'gemini-2.5-flash');
+  let lastErr = null, tried = 0;
+  for (const model of order) {
+    if (tried >= 6) break; tried++;
+    let r, j;
+    try {
+      r = await fetch(`${AI_BASE}/models/${encodeURIComponent(model)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.key },
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.9, responseMimeType: 'application/json' } }) });
+      j = await r.json().catch(() => ({}));
+    } catch (e) { lastErr = new Error('ต่อ AI ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); continue; }
+    if (!r.ok) { lastErr = new Error(aiErrText(r.status, j)); console.warn('AI', model, r.status, j.error && j.error.message); if (aiTryNext(r.status, j)) continue; throw lastErr; }
+    const cand = (j.candidates || [])[0] || {};
+    const t = ((cand.content || {}).parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+    if (!t) { lastErr = new Error(cand.finishReason === 'SAFETY' || (j.promptFeedback || {}).blockReason ? 'AI ปฏิเสธคำขอนี้ ลองเปลี่ยนหัวข้อหรือคำสั่ง' : 'AI ไม่ได้ส่งข้อความกลับมา ลองใหม่อีกครั้ง'); continue; }
+    const out = aiParse(t);
+    if (!out) { lastErr = new Error(cand.finishReason === 'MAX_TOKENS' ? 'AI ตอบยาวเกินไป ลดจำนวนข้อแล้วลองใหม่' : 'AI ตอบไม่เป็นรูปแบบที่อ่านได้ ลองใหม่อีกครั้ง'); if (cand.finishReason === 'MAX_TOKENS') throw lastErr; continue; }
+    if (model !== c.model) { localStorage.setItem(AI_KEY, JSON.stringify(Object.assign({}, c, { model }))); toast('เปลี่ยนไปใช้รุ่น ' + model + ' (รุ่นเดิมใช้ไม่ได้)'); }
+    return out;
+  }
+  throw lastErr || new Error('ไม่พบรุ่น AI ที่ใช้ได้กับคีย์นี้');
+}
+function aiParse(t) {
+  t = String(t).trim().replace(/^```(?:json)?\s*|\s*```$/g, '');
+  try { return JSON.parse(t); } catch (e) {}
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e) {} }
+  return null;
 }
 const TOEIC_HINT = {
   'TOEIC Part 5': 'แบบ TOEIC Part 5 (Incomplete Sentences): ประโยคภาษาอังกฤษในบริบทที่ทำงาน/ธุรกิจ 1 ประโยค มีช่องว่าง ------- ให้เลือกคำหรือวลีที่เหมาะสม ไม่ใช้บทอ่าน',
@@ -425,8 +462,10 @@ function genAiView() {
     try {
       const ms = await busy('กำลังตรวจคีย์…', () => aiModels(key));
       if (!ms.length) return toast('คีย์ใช้ได้ แต่ไม่พบรุ่นที่สร้างข้อความได้', true);
-      const keep = $('#ai_m').value && ms.includes($('#ai_m').value) ? $('#ai_m').value : ms[0];
-      localStorage.setItem(AI_KEY, JSON.stringify({ key, model: keep }));
+      const want = $('#ai_m').value && ms.includes($('#ai_m').value) ? $('#ai_m').value : ms[0];
+      localStorage.setItem(AI_KEY, JSON.stringify({ key, model: want }));
+      await busy('กำลังทดลองให้ AI ตอบ…', () => aiJson('ตอบเป็น JSON เท่านั้น: {"ok":true}'));
+      const keep = aiCfg().model;
       $('#ai_m').innerHTML = ms.map(m => `<option ${m === keep ? 'selected' : ''}>${esc(m)}</option>`).join('');
       $('#ai_m').onchange = () => localStorage.setItem(AI_KEY, JSON.stringify({ key, model: $('#ai_m').value }));
       toast('ใช้งาน AI ได้แล้ว · รุ่น ' + keep);
