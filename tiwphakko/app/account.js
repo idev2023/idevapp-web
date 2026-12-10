@@ -32,6 +32,10 @@ window.Account = (() => {
     TOO_MANY_ATTEMPTS_TRY_LATER: 'ลองหลายครั้งเกินไป รอสักครู่แล้วลองใหม่',
     USER_DISABLED: 'บัญชีนี้ถูกระงับ',
     OPERATION_NOT_ALLOWED: 'ยังไม่ได้เปิดการเข้าสู่ระบบแบบนี้',
+    ADMIN_ONLY_OPERATION: 'ระบบยังไม่เปิดให้สมัครบัญชีใหม่ (ผู้ดูแลต้องเปิดการสมัครใน Firebase) ลองใหม่ภายหลัง',
+    USER_NOT_FOUND: 'ไม่พบบัญชีนี้ ลองสมัครใหม่',
+    CREDENTIAL_TOO_OLD_LOGIN_AGAIN: 'กรุณาเข้าสู่ระบบอีกครั้ง',
+    INVALID_IDP_RESPONSE: 'เข้าสู่ระบบด้วย Google ไม่สำเร็จ ลองใหม่อีกครั้ง',
     net: 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่',
   };
   class AuthError extends Error { constructor(code, msg) { super(msg || ERR[code] || code); this.code = code; } }
@@ -42,7 +46,7 @@ window.Account = (() => {
       r = await fetch(url, { method: 'POST', headers: { 'content-type': form ? 'application/x-www-form-urlencoded' : 'application/json' }, body: form ? body : JSON.stringify(body) });
     } catch (e) { throw new AuthError('net'); }
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) { const m = String((d.error && d.error.message) || 'HTTP ' + r.status); const code = m.split(/[ :]/)[0]; throw new AuthError(code, ERR[code] || m); }
+    if (!r.ok) { const m = String((d.error && d.error.message) || 'HTTP ' + r.status); const code = m.split(/[ :]/)[0]; throw new AuthError(code, ERR[code] || 'ไม่สำเร็จ ลองใหม่อีกครั้ง (' + code + ')'); }
     return d;
   }
   function setUser(d, provider) {

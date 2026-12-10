@@ -57,22 +57,28 @@
   }
 
   function stop() {
-    queue = [];
+    queue = []; cur = null; clearTimeout(guard);
     if (A) { try { A.stop(); } catch (e) {} }
     else if (S) { try { S.cancel(); } catch (e) {} }
     setOn(false);
   }
 
+  let cur = null;   // เก็บไว้กัน Chrome เก็บขยะ utterance แล้วไม่เรียก onend
+  let guard = null;
   function nextWeb() {
+    clearTimeout(guard);
     const s = queue.shift();
-    if (!s) { setOn(false); return; }
-    const u = new SpeechSynthesisUtterance(s.text);
+    if (!s) { cur = null; setOn(false); return; }
+    const u = cur = new SpeechSynthesisUtterance(s.text);
     u.lang = s.lang === 'en' ? 'en-US' : 'th-TH';
     const v = voiceFor(s.lang); if (v) u.voice = v;
     u.rate = rate();
-    u.onend = () => { if (on) nextWeb(); };
-    u.onerror = e => { if (on && e.error !== 'interrupted' && e.error !== 'canceled') nextWeb(); };
+    u.onend = () => { if (on && cur === u) nextWeb(); };
+    u.onerror = e => { if (on && cur === u && e.error !== 'interrupted' && e.error !== 'canceled') nextWeb(); };
+    if (S.paused) { try { S.resume(); } catch (e) {} }
     S.speak(u);
+    // บางเบราว์เซอร์ไม่ส่ง onend: ถ้าเงียบนานเกินความยาวข้อความ ไปช่วงถัดไป
+    guard = setTimeout(function chk() { if (cur !== u || !on) return; if (S.speaking || S.pending) { guard = setTimeout(chk, 1500); return; } nextWeb(); }, 1500 + s.text.length * 60 / (u.rate || 1));
   }
 
   /* อ่านข้อความ คืนค่า '' ถ้าเริ่มอ่าน หรือข้อความบอกปัญหา */
@@ -84,13 +90,15 @@
       let r = 'unavailable';
       try { r = A.speak(JSON.stringify(segs), rate()); } catch (e) {}
       if (r === 'ok' || r === 'no-en') { setOn(true); return ''; }
+      if (r === 'no-th' && A.installVoice) { setTimeout(() => { try { A.installVoice(); } catch (e) {} }, 1200); return 'เครื่องนี้ยังไม่มีเสียงภาษาไทย กำลังเปิดหน้าดาวน์โหลดเสียง เลือก ภาษาไทย แล้วกลับมาแตะ 🔊 อีกครั้ง'; }
       return r === 'no-th' ? 'เครื่องนี้ยังไม่มีเสียงภาษาไทย ติดตั้งเสียงได้ที่ การตั้งค่า > การเข้าถึง > เอาต์พุตการอ่านออกเสียง (Text-to-speech)'
         : r === 'init' ? 'กำลังเตรียมเสียงอ่าน ลองแตะอีกครั้งในอีกสักครู่'
         : 'เครื่องนี้ใช้การอ่านออกเสียงไม่ได้ ตรวจว่ามีแอป Text-to-speech (เช่น Google Speech Services)';
     }
     if (!S || typeof SpeechSynthesisUtterance === 'undefined') return 'เบราว์เซอร์นี้ไม่รองรับการอ่านออกเสียง';
     queue = segs; setOn(true);
-    try { S.cancel(); } catch (e) {}
+    if (!voices.length) { try { voices = S.getVoices() || []; } catch (e) {} }
+    try { if (S.speaking || S.pending) S.cancel(); } catch (e) {}
     nextWeb();
     return '';
   }
