@@ -7,7 +7,8 @@ window.Member = (() => {
   const KEY = 'tiwphakko-member';
   const OFFLINE_GRACE_MS = 3 * 24 * 3600 * 1000;   // ออฟไลน์ได้ 3 วันโดยไม่เสียสิทธิ์
   const cfg = (window.MONEY_CONFIG && window.MONEY_CONFIG.subscription) || {};
-  const PLANS = Array.isArray(cfg.plans) ? cfg.plans : [];
+  const PLANS = Array.isArray(cfg.plans) ? cfg.plans.map(p => Object.assign({}, p)) : [];
+  let trialOverride = null;   // จากหลังบ้าน (manifest.access.plans) ถ้ามี
   const android = window.AndroidBilling;
   const cap = window.Capacitor;
   const ios = cap && cap.getPlatform && cap.getPlatform() === 'ios' && cap.Plugins && cap.Plugins.NativePurchases;
@@ -66,22 +67,41 @@ window.Member = (() => {
     enabled() { return !!(cfg.enabled && (android || ios)); },
     /** ซื้อสมาชิกไม่ได้ (Android ที่ติดตั้งจากไฟล์ .apk เอง หรือเวอร์ชันเว็บ) จึงแสดงว่า "เร็ว ๆ นี้" */
     comingSoon() {
+      if (this.qrPay()) return false;
       if (!cfg.enabled || ios) return false;
       if (!android) return true;   // เวอร์ชันเว็บ: ยังไม่มีช่องทางชำระเงิน
       try { return !!(window.AndroidApp && !window.AndroidApp.fromPlay()); } catch (e) { return false; }
     },
-    isActive() { return st.active || !!this.promo(); },
+    isActive() { return st.active || !!this.promo() || this.accountActive(); },
+    /** สิทธิ์จากบัญชี (จ่ายผ่าน QR / ช่วงทดลอง) */
+    accountActive() { try { return !!(window.Account && Account.active()); } catch (e) { return false; } },
+    /** ชำระด้วย QR พร้อมเพย์ (I-Payment) ได้ไหม: เว็บ และ Android ที่ไม่ได้ติดตั้งจาก Play เท่านั้น
+        (แอปจาก Google Play / App Store ต้องใช้ระบบชำระเงินของร้านค้าตามนโยบาย) */
+    qrPay() {
+      try {
+        if (!window.Account || !Account.payOn() || ios) return false;
+        if (cap && cap.getPlatform && cap.getPlatform() === 'ios') return false;
+        if (android) return !!(window.AndroidApp && !window.AndroidApp.fromPlay());
+        return true;
+      } catch (e) { return false; }
+    },
+    /** ตั้งราคาและวันทดลองจากหลังบ้าน: {trialDays, monthly, yearly} (บาท) */
+    configure(p) {
+      if (!p || typeof p !== 'object') return;
+      if (+p.trialDays >= 0 && p.trialDays !== '') trialOverride = +p.trialDays;
+      PLANS.forEach(pl => { const v = pl.months === 12 ? p.yearly : pl.months === 1 ? p.monthly : null; if (+v > 0) pl.displayPrice = `${+v} บาท`; });
+    },
     /** โค้ดโปรโมชันที่ใช้อยู่ (จากหลังบ้าน ใช้ฟรีไม่ต้องจ่ายเงิน) -> {exp} หรือ null */
     promo() { try { return (window.TPKContent && window.TPKContent.promoActive && window.TPKContent.promoActive()) || null; } catch (e) { return null; } },
     storeActive() { return st.active; },
     state() { return st; },
     onChange(f) { listeners.push(f); },
-    trialDays() { return +cfg.trialDays || 0; },
+    trialDays() { return trialOverride !== null ? trialOverride : (+cfg.trialDays || 0); },
     /** แพ็กเกจพร้อมราคาจากร้านค้า (ถ้ายังไม่ได้ ใช้ราคาในไฟล์ตั้งค่า) */
     plans() {
       return PLANS.map(p => {
         const s = st.plans[storeKey(p)] || {};
-        return { id: p.id, months: p.months || 1, unit: p.unit || 'เดือน', price: s.price || p.displayPrice || '', storePrice: !!s.price, trial: s.trial };
+        return { id: p.id, months: p.months || 1, unit: p.unit || 'เดือน', price: s.price || p.displayPrice || '', storePrice: !!s.price, trial: s.trial, baht: +(String(p.displayPrice || '').replace(/[^\d.]/g, '')) || 0 };
       });
     },
     priceText() { const p = this.plans()[0]; return p ? `${p.price} / ${p.unit}` : ''; },

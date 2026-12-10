@@ -25,7 +25,7 @@ const paidOn = () => !!(C && C.access && C.access.membership === 'on');
 const isMember = () => !paidOn() || Member.isActive();
 const locked = x => !!(x && x.premium) && !isMember();
 /* ฟีเจอร์ฟรี/สมาชิก/ปิด ตั้งได้จากหลังบ้าน (manifest.access) ไม่มีค่า = ค่าเริ่มต้นของแอป */
-const ACCESS_DEF = { explain: 'member', mock: 'member', progress: 'member', wrong: 'member', videos: 'member', tts: 'free', voice: 'free', course: 'free' };
+const ACCESS_DEF = { explain: 'member', mock: 'member', progress: 'member', wrong: 'member', videos: 'member', tts: 'free', voice: 'free', course: 'free', hint: 'free', gen: 'free' };
 const access = k => { const f = C && C.access && C.access.features, v = f && f[k]; return v === 'free' || v === 'member' || v === 'off' ? v : ACCESS_DEF[k]; };
 const shown = k => access(k) !== 'off';
 const can = k => { const v = access(k); return v === 'free' || (v === 'member' && isMember()); };
@@ -41,6 +41,7 @@ const MISSING = { q: ['', '', '<p class="mute">ข้อนี้ถูกนำ
 
 function rebuild() {
   C = TC ? TC.get() : null;
+  if (C && C.access && C.access.plans) Member.configure(C.access.plans);
   const subs = [], add = s => { if (s && s.id && !subs.some(x => x.id === s.id)) subs.push(s); };
   if (C && C.subjects && C.subjects.length) [...C.subjects].sort(byOrder).forEach(s => {
     const b = BASE_S.find(x => x.id === s.id) || {};
@@ -58,7 +59,7 @@ function rebuild() {
       if (!x || !x.id || !Array.isArray(x.choices)) return;
       const p = x.passage && C.passageById && C.passageById.get(x.passage);
       const html = (p ? `<div class="box">${p.title ? `<b>${esc(p.title)}</b>` : ''}${p.html}</div>` : '') + x.html;
-      QI.set(x.id, { q: [x.subject, x.topic || '', html, x.choices, +x.answer, x.explanation || '', x.origin || 'ai'], premium: !!x.premium });
+      QI.set(x.id, { q: [x.subject, x.topic || '', html, x.choices, +x.answer, x.explanation || '', x.origin || 'ai', x.difficulty || '', x.hint || ''], premium: !!x.premium });
       add({ id: x.subject, name: x.subject, tip: '' });
     });
     [...(C.sets || [])].sort(byOrder).forEach(s => {
@@ -78,11 +79,13 @@ const originTag = q => { if (!q[3].length) return ''; const o = ORIGIN[q[6]] ? q
 /* ข้อสอบเสมือนจริง (สมาชิก): 100 ข้อ 3 ชั่วโมง ตามโครงสร้างภาค ก. สุ่มใหม่ทุกครั้ง */
 const MOCK = { id: 'mock', name: 'ข้อสอบเสมือนจริง 100 ข้อ', desc: 'คิดวิเคราะห์ 50 ข้อ (คณิต 17 เหตุผล 16 ไทย 17) · อังกฤษ 25 ข้อ · ข้าราชการที่ดี 25 ข้อ · สุ่มใหม่ทุกครั้ง', minutes: 180, premium: true, ids: [],
   mix: { math: 17, logic: 16, thai: 17, eng: 25, law: 25 } };
-const setById = id => id === MOCK.id ? MOCK : SETS.find(s => s.id === id);
+const GEN_ID = 'gen';
+const genSet = () => { const g = db.run && db.run.set === GEN_ID && db.run.gen; return { id: GEN_ID, name: g ? g.name : 'ชุดที่สร้างเอง', minutes: g ? g.minutes : 30, ids: [], premium: false }; };
+const setById = id => id === MOCK.id ? MOCK : id === GEN_ID ? genSet() : SETS.find(s => s.id === id);
 const subj = id => SUBJ.find(s => s.id === id) || { id, name: id || '-', tip: '' };
 const subjIdx = id => { const i = SUBJ.findIndex(s => s.id === id); return i < 0 ? 999 : i; };
 const canUse = set => !locked(set);
-const memberOn = () => paidOn() && (Member.enabled() || SETS.some(x => x.premium));
+const memberOn = () => paidOn() && (Member.enabled() || Member.qrPay() || SETS.some(x => x.premium));
 const articles = () => C ? [...(C.articles || [])].sort(byOrder) : [];
 // คลิปทุกคลิปเป็นของสมาชิก (ตามแพ็กเกจ) ไม่ว่าธงในหลังบ้านจะเป็นอะไร
 const videos = () => C && shown('videos') ? [...(C.videos || [])].sort(byOrder).map(v => Object.assign({}, v, { premium: access('videos') === 'member' })) : [];
@@ -93,9 +96,12 @@ try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.
 if (!db.prog || typeof db.prog !== 'object') db.prog = {};       // ผลฝึกล่าสุดของแต่ละข้อ: id -> 1 ถูก / 0 ผิด
 if (!db.daily || typeof db.daily !== 'object') db.daily = {};     // สถิติรายวัน: 'YYYY-MM-DD' -> { subject: [ทำ, ถูก] }
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-function tally(sid, right) {
+function tally(sid, right, topic) {
   const d = db.daily[today()] || (db.daily[today()] = {}), v = d[sid] || (d[sid] = [0, 0]);
   v[0]++; if (right) v[1]++;
+  // สถิติรายหัวข้อ (ทุกครั้งที่ตอบ ทั้งฝึกและสอบ)
+  const ts = db.tp || (db.tp = {}), sm = ts[sid] || (ts[sid] = {}), tv = sm[topic || 'ทั่วไป'] || (sm[topic || 'ทั่วไป'] = [0, 0]);
+  tv[0]++; if (right) tv[1]++;
   const keys = Object.keys(db.daily).sort(); while (keys.length > 120) delete db.daily[keys.shift()];
 }
 // แปลงข้อมูลรุ่นเก่า (อ้างด้วยตำแหน่ง) เป็นอ้างด้วยรหัสข้อ
@@ -137,7 +143,8 @@ function render() {
   clearInterval(tick); tick = null; $('timer').hidden = true;
   const r = (location.hash || '#home').slice(1);
   const i = r.indexOf('/'), name = i < 0 ? r : r.slice(0, i), arg = i < 0 ? '' : decodeURIComponent(r.slice(i + 1));
-  ({ home, quiz, result, review, subject, practice, articles: artList, article, videos: vidList, history: hist, progress, about, member, terms, course, exams, subjects, stats }[name] || home)(arg);
+  if (name !== 'member') renewing = false;
+  ({ home, quiz, result, review, subject, practice, articles: artList, article, videos: vidList, history: hist, progress, about, member, terms, course, exams, subjects, stats, examdate, settings, remind, account, pay: payPage }[name] || home)(arg);
   Ads.banner(name !== 'quiz' && adsOn());
   view.focus({ preventScroll: true });
   window.scrollTo(0, 0);
@@ -224,7 +231,7 @@ function home() {
     <div class="stats"><div><b>${totalQuestions().toLocaleString('th-TH')}</b><span>ข้อในคลัง</span></div>
     <div><b>${done.toLocaleString('th-TH')}</b><span>ข้อที่ฝึกแล้ว</span></div>
     <div><b>${last && last.max ? Math.round(last.total / last.max * 100) + '%' : '-'}</b><span>คะแนนล่าสุด</span></div></div></section>`;
-  h += nextUp();
+  h += examCard() + nextUp();
   const na = articles().length, nv = videos().length;
   const M = [
     ['exams', '📝', 's0', 'ทำข้อสอบ', 'จับเวลา เหมือนสนามจริง'],
@@ -244,6 +251,7 @@ function home() {
   h += lastCard();
   h += `<div class="list" style="margin-top:14px">
     ${memberOn() && isMember() && Member.isActive() ? `<button class="item" data-go="member"><span>สมาชิกของคุณ</span><b>ใช้งานอยู่ ›</b></button>` : ''}
+    <button class="item" data-go="settings"><span>⚙️ ตั้งค่า · บัญชี · แจ้งเตือนทบทวน</span><b>›</b></button>
     <button class="item" data-go="about"><span>เกี่ยวกับแอปและความเป็นส่วนตัว</span><b>›</b></button></div>
     <p class="small foot">ข้อสอบในแอปแต่งขึ้นเองตามแนวข้อสอบ ไม่ใช่ข้อสอบจริง<br>แอปนี้ไม่ใช่แอปทางการของสำนักงาน ก.พ. · พัฒนาโดย IDevApp</p>`;
   const P = window.PWA;
@@ -255,9 +263,98 @@ function home() {
   if ($('pwahide')) $('pwahide').onclick = () => { P.hide(); render(); };
 }
 /* หน้าหมวด */
+/* ---------- สร้างชุดข้อสอบเมื่อกดปุ่ม (ไม่มีชุดสำเร็จรูป) ---------- */
+const DIFF = { easy: 'ง่าย', medium: 'ปานกลาง', hard: 'ยาก', mix: 'ผสม' };
+const BLUEPRINT = { math: 17, logic: 16, thai: 17, eng: 25, law: 25 };   // สัดส่วนต่อ 100 ข้อตามโครงสร้างภาค ก.
+const MIN_PER_Q = 1.8;                                                  // 180 นาที / 100 ข้อ
+const genDef = () => ({ scope: 'all', n: 20, diff: 'mix' });
+const genOpt = () => Object.assign(genDef(), db.genOpt || {});
+const qDiff = id => { const d = getQ(id)[7]; return DIFF[d] && d !== 'mix' ? d : 'medium'; };
+const genSizes = scope => scope === 'all' ? [10, 20, 50, 100] : [10, 20, 30, 50];
+/** แบ่งจำนวนข้อตามสัดส่วน (เศษเหลือให้ตัวที่เศษมากที่สุด) */
+function split(n, w) {
+  const keys = Object.keys(w), tot = keys.reduce((a, k) => a + w[k], 0);
+  const raw = keys.map(k => [k, n * w[k] / tot]), out = {};
+  raw.forEach(([k, v]) => out[k] = Math.floor(v));
+  let left = n - Object.values(out).reduce((a, v) => a + v, 0);
+  raw.sort((a, b) => (b[1] % 1) - (a[1] % 1)).forEach(([k]) => { if (left > 0) { out[k]++; left--; } });
+  return out;
+}
+/** เลือกข้อจากคลังของวิชาเดียว ตามระดับความยาก ข้อที่ยังไม่เคยทำมาก่อน ถ้าระดับที่เลือกมีไม่พอ เติมจากระดับใกล้เคียง */
+function pickFrom(sid, n, diff) {
+  const all = pool(sid); if (!all.length || n <= 0) return { ids: [], short: 0 };
+  const by = { easy: [], medium: [], hard: [] };
+  all.forEach(id => by[qDiff(id)].push(id));
+  const fresh = a => { const f = shuffle(a.filter(id => db.prog[id] === undefined)), o = shuffle(a.filter(id => db.prog[id] !== undefined)); return f.concat(o); };
+  Object.keys(by).forEach(k => by[k] = fresh(by[k]));
+  const out = [], take = (k, m) => { while (m > 0 && by[k].length) { out.push(by[k].shift()); m--; } return m; };
+  let short = 0;
+  if (diff === 'mix') {
+    const want = split(n, { easy: 3, medium: 5, hard: 2 });
+    let rest = 0; Object.keys(want).forEach(k => rest += take(k, want[k]));
+    ['medium', 'easy', 'hard'].forEach(k => rest = take(k, rest));
+  } else {
+    const near = { easy: ['easy', 'medium', 'hard'], medium: ['medium', 'easy', 'hard'], hard: ['hard', 'medium', 'easy'] }[diff];
+    let m = take(near[0], n); short = m;
+    near.slice(1).forEach(k => m = take(k, m));
+  }
+  // ข้อที่ใช้บทอ่านเดียวกันอยู่ติดกัน
+  const key = id => { const x = C && C.byId && C.byId.get(id); return x && x.passage ? x.passage : '~'; };
+  const groups = new Map(); out.forEach(id => { const k = key(id) === '~' ? '~' + id : key(id); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(id); });
+  return { ids: [...groups.values()].flat(), short };
+}
+function genAvail(o) {
+  const subs = o.scope === 'all' ? Object.keys(BLUEPRINT).filter(sid => pool(sid).length) : [o.scope];
+  return subs.reduce((a, sid) => a + pool(sid).length, 0);
+}
+function startGen(o, task) {
+  o = Object.assign(genDef(), o || {});
+  if (!shown('gen')) return;
+  if (!can('gen')) { go('member'); return; }
+  db.genOpt = { scope: o.scope, n: o.n, diff: o.diff };
+  let ids = [], short = 0;
+  if (o.scope === 'all') {
+    const w = {}; Object.keys(BLUEPRINT).forEach(sid => { if (pool(sid).length) w[sid] = BLUEPRINT[sid]; });
+    const q = split(o.n, w);
+    SUBJ.map(s => s.id).filter(sid => q[sid]).forEach(sid => { const r = pickFrom(sid, q[sid], o.diff); ids.push(...r.ids); short += r.short; });
+  } else { const r = pickFrom(o.scope, o.n, o.diff); ids = r.ids; short = r.short; }
+  if (!ids.length) { toast('ยังไม่มีข้อในคลังสำหรับตัวเลือกนี้'); return; }
+  const minutes = Math.max(5, Math.ceil(ids.length * MIN_PER_Q));
+  const name = `${o.scope === 'all' ? 'ภาค ก. ครบ 5 วิชา' : subj(o.scope).name} ${ids.length} ข้อ · ${DIFF[o.diff]}`;
+  db.run = { set: GEN_ID, mode: 'exam', ids, a: {}, cur: 0, start: Date.now(), deadline: Date.now() + minutes * 60000, done: false, task: task || null,
+    gen: { name, minutes, opt: db.genOpt } };
+  save();
+  if (short) setTimeout(() => toast(`ข้อระดับ${DIFF[o.diff]}มีไม่พอ เติมระดับใกล้เคียงให้ ${short} ข้อ`), 400);
+  go('quiz', location.hash === '#quiz');
+}
+let genUI = null;
+function genCard() {
+  if (!shown('gen')) return '';
+  const o = genUI || (genUI = genOpt());
+  const subs = SUBJ.filter(s => pool(s.id).length);
+  if (o.scope !== 'all' && !subs.some(s => s.id === o.scope)) o.scope = 'all';
+  if (!genSizes(o.scope).includes(o.n)) o.n = genSizes(o.scope)[1];
+  const avail = genAvail(o), n = Math.min(o.n, avail);
+  const chip = (k, v, label) => `<button class="seg-b${String(o[k]) === String(v) ? ' on' : ''}" data-gk="${k}" data-gv="${esc(v)}" aria-pressed="${String(o[k]) === String(v)}">${label}</button>`;
+  const run = db.run, gr = run && !run.done && run.mode === 'exam' && run.set === GEN_ID;
+  return `<div class="card gen"><div class="feat"><span class="ic">✨</span><div><h2>สร้างชุดข้อสอบ</h2>
+    <p class="small">เลือกแล้วกดปุ่ม แอปสุ่มข้อใหม่ให้ตอนนั้นเลย ไม่ซ้ำเดิม เน้นข้อที่ยังไม่เคยทำ</p></div></div>
+    <div class="fl">วิชา</div><div class="seg wrap">${chip('scope', 'all', 'ภาค ก. ครบ 5 วิชา')}${subs.map(s => chip('scope', s.id, esc(s.name.split('/')[0]))).join('')}</div>
+    <div class="fl">จำนวนข้อ</div><div class="seg">${genSizes(o.scope).map(v => chip('n', v, v + ' ข้อ')).join('')}</div>
+    <div class="fl">ความยาก</div><div class="seg">${['easy', 'medium', 'hard', 'mix'].map(v => chip('diff', v, DIFF[v])).join('')}</div>
+    <p class="small" style="margin:10px 0 0">⏱ จับเวลา ${Math.max(5, Math.ceil(n * MIN_PER_Q))} นาที · ${o.scope === 'all' ? 'แบ่งข้อตามสัดส่วนข้อสอบจริง' : 'วิชาเดียว'}${avail < o.n ? ` · คลังมี ${avail} ข้อ` : ''}${o.diff === 'mix' ? ' · ง่าย 30% กลาง 50% ยาก 20%' : ''}</p>
+    ${!can('gen') ? `<button class="btn gold" data-go="member">ปลดล็อกการสร้างชุดข้อสอบ</button>` : `<button class="btn" id="gengo" ${avail ? '' : 'disabled'}>✨ สร้างชุดข้อสอบ</button>`}
+    ${gr ? `<p class="small" style="margin:8px 0 0">มีชุด “${esc(run.gen.name)}” ทำค้างอยู่ ${Object.keys(run.a).length}/${run.ids.length} ข้อ · <button class="linkbtn" data-go="quiz">ทำต่อ ›</button></p>` : ''}</div>`;
+}
+function bindGen() {
+  view.querySelectorAll('[data-gk]').forEach(b => b.onclick = () => { const k = b.dataset.gk; genUI[k] = k === 'n' ? +b.dataset.gv : b.dataset.gv; exams(); });
+  if ($('gengo')) $('gengo').onclick = () => startGen(genUI);
+}
 function exams() {
   setTop('ทำข้อสอบ', true);
-  view.innerHTML = `<p class="lead">จับเวลาเหมือนสนามจริง ส่งแล้วได้คะแนนแยกเรื่อง เทียบเกณฑ์ผ่าน และคำแนะนำว่าควรอ่านอะไรต่อ</p>` + examCards();
+  view.innerHTML = `<p class="lead">จับเวลาเหมือนสนามจริง ส่งแล้วได้คะแนนแยกเรื่อง เทียบเกณฑ์ผ่าน และคำแนะนำว่าควรอ่านอะไรต่อ</p>` + genCard()
+    + `<h2 class="sec">ชุดพิเศษ</h2>` + examCards();
+  bindGen();
 }
 function subjects() {
   setTop('ฝึกทีละเรื่อง', true);
@@ -265,7 +362,7 @@ function subjects() {
 }
 function stats() {
   setTop('ผลและสถิติ', true);
-  view.innerHTML = (lastCard() || '<p class="empty">ยังไม่มีผลสอบ ลองทำชุดวัดพื้นฐานก่อน แล้วผลจะมาอยู่ที่นี่</p>') + `<div class="list">
+  view.innerHTML = critCard() + (lastCard() || '<p class="empty">ยังไม่มีผลสอบ ลองทำชุดวัดพื้นฐานก่อน แล้วผลจะมาอยู่ที่นี่</p>') + `<div class="list">
     <button class="item" data-go="history"><span>ประวัติคะแนน</span><b>${db.history.length} ครั้ง ›</b></button>
     ${shown('progress') ? `<button class="item" data-go="progress"><span>กราฟพัฒนาการรายวิชา${pillFor('progress')}</span><b>›</b></button>` : ''}</div>`;
 }
@@ -299,6 +396,7 @@ view.addEventListener('click', e => {
   const t = e.target.closest('button');
   if (!t) return;
   if (t.dataset.go) go(t.dataset.go);
+  else if (t.dataset.regen !== undefined) { const h = db.history[+t.dataset.regen]; startGen((h && h.gen) || db.genOpt); }
   else if (t.dataset.start) startExam(t.dataset.start);
   else if (t.dataset.prac) startPractice(t.dataset.prac, t.dataset.mode, t.dataset.topic);
 });
@@ -322,6 +420,7 @@ function startMock(task) {
 }
 function startExam(id, task) {
   if (id === MOCK.id) { startMock(task); return; }
+  if (id === GEN_ID) { startGen(db.genOpt, task); return; }
   const set = setById(id);
   if (!set) { go('home', true); return; }
   if (!canUse(set)) { go('member'); return; }
@@ -350,6 +449,24 @@ function quiz() {
   drawQuestion();
 }
 
+/* คำใบ้วิธีคิด: กดทีละครั้งเปิดทีละขั้น ไม่บอกคำตอบ */
+const HINT = { id: null, n: 0 };
+function hintHtml(id, open) {
+  if (!shown('hint') || !window.Hints || !open) return '';
+  const q = getQ(id); if (!q[3].length) return '';
+  const steps = Hints.get(q), n = HINT.id === id ? HINT.n : 0;
+  if (!can('hint')) return `<button class="hintb" data-go="member">💡 คำใบ้วิธีคิด ${lockPill}</button>`;
+  return `<div class="hint" data-noread>${n ? `<ol>${steps.slice(0, n).map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}
+    ${n < steps.length ? `<button class="hintb" data-hint="${esc(id)}">💡 ${n ? 'คำใบ้ถัดไป' : 'ขอคำใบ้วิธีคิด'} <span class="small">(${n}/${steps.length})</span></button>` : '<span class="small">ไม่มีคำใบ้เพิ่มแล้ว ลองคิดต่อเลย</span>'}</div>`;
+}
+view.addEventListener('click', e => {
+  const b = e.target.closest('[data-hint]'); if (!b) return;
+  e.stopPropagation();
+  const id = b.dataset.hint;
+  if (HINT.id !== id) { HINT.id = id; HINT.n = 0; }
+  HINT.n++;
+  const box = b.closest('.hint'); if (box) { box.outerHTML = hintHtml(id, true); const nb = view.querySelector('.hint li:last-child'); if (nb) nb.scrollIntoView({ block: 'nearest' }); }
+}, true);
 function drawQuestion() {
   const run = db.run, n = run.ids.length, p = run.cur;
   const q = getQ(run.ids[p]);
@@ -359,7 +476,7 @@ function drawQuestion() {
     <article class="card"><div class="qh"><span class="no">ข้อ ${p + 1}</span><span class="tag">${esc(subj(q[0]).name)} · ${esc(q[1])}</span><button class="tts mini" data-tts aria-label="อ่านออกเสียงข้อนี้">🔊</button>${micHtml()}</div>
     ${originTag(q)}<div class="stem">${q[2]}</div>
     <div class="opts" role="group" aria-label="ตัวเลือกข้อ ${p + 1}">${q[3].map((o, oi) =>
-      `<button class="opt${run.a[p] === oi ? ' sel' : ''}" data-o="${oi}" aria-pressed="${run.a[p] === oi}"><span class="bub">${L[oi]}</span><span>${esc(o)}</span></button>`).join('')}</div></article>
+      `<button class="opt${run.a[p] === oi ? ' sel' : ''}" data-o="${oi}" aria-pressed="${run.a[p] === oi}"><span class="bub">${L[oi]}</span><span>${esc(o)}</span></button>`).join('')}</div>${hintHtml(run.ids[p], true)}</article>
     <div class="nav"><button class="btn ghost" id="prev" ${p === 0 ? 'disabled' : ''}>‹ ข้อก่อน</button>
     ${p < n - 1 ? '<button class="btn" id="next">ข้อถัดไป ›</button>' : '<button class="btn" id="send">ส่งคำตอบ</button>'}</div>
     <h3>ไปยังข้อ</h3><div class="grid">${run.ids.map((x, i) =>
@@ -395,10 +512,10 @@ function finish(timeUp) {
   if (!run || run.done) return;
   run.done = true; run.end = Date.now(); run.timeUp = !!timeUp;
   const { sc, total, max } = score(run);
-  run.ids.forEach((id, p) => { const q = getQ(id); if (q[0] && run.a[p] !== undefined) tally(q[0], run.a[p] === q[4]); });
+  run.ids.forEach((id, p) => { const q = getQ(id); if (q[0] && run.a[p] !== undefined) tally(q[0], run.a[p] === q[4], q[1]); });
   const set = setById(run.set);
   if (run.task) courseMark(run.task);
-  db.history.unshift({ at: run.end, set: run.set, setName: set ? set.name : '', total, max, sc, used: run.end - run.start, timeUp: run.timeUp, run: { ids: run.ids, a: run.a } });
+  db.history.unshift({ at: run.end, set: run.set, setName: set ? set.name : '', total, max, sc, used: run.end - run.start, timeUp: run.timeUp, run: { ids: run.ids, a: run.a }, gen: run.gen ? run.gen.opt : undefined });
   db.history = db.history.slice(0, 30);
   save();
   go('result/0', true);
@@ -462,7 +579,7 @@ function result(idx) {
     ${memberOn() && !isMember() && !Member.comingSoon() && weak.length ? `<button class="upsell" data-go="member"><span class="ic">🎯</span><span><b>ปิดจุดอ่อนให้ไวขึ้น</b>
       <span>สมาชิกได้วิธีคิดทุกข้อ ทบทวนข้อที่ผิด และข้อสอบเสมือนจริง 100 ข้อ${Member.trialDays() ? ` · ทดลองฟรี ${Member.trialDays()} วัน` : ''}</span></span><i>›</i></button>` : ''}
     <button class="btn" data-go="review/${+idx || 0}">ดูเฉลยทุกข้อ</button>
-    <div class="row2"><button class="btn ghost" data-start="${esc(h.set)}">ทำใหม่</button><button class="btn ghost" data-go="home">หน้าแรก</button></div>`;
+    <div class="row2"><button class="btn ghost" ${h.set === GEN_ID ? `data-regen="${+idx || 0}">สร้างชุดใหม่` : `data-start="${esc(h.set)}">ทำใหม่`}</button><button class="btn ghost" data-go="home">หน้าแรก</button></div>`;
 }
 
 /* ---------- review (answers + explanations) ---------- */
@@ -526,7 +643,7 @@ function startPractice(sid, mode, topic, opt) {
 function pracAnswer(v) {
   if (!pr || pr.a[pr.cur] !== undefined) return;
   const id = pr.ids[pr.cur], q = getQ(id);
-  pr.a[pr.cur] = v; db.prog[id] = v === q[4] ? 1 : 0; tally(q[0], v === q[4]);
+  pr.a[pr.cur] = v; db.prog[id] = v === q[4] ? 1 : 0; tally(q[0], v === q[4], q[1]);
   if (pr.task && Object.keys(pr.a).length === pr.ids.length) courseMark(pr.task);
   save(); drawPractice();
 }
@@ -542,7 +659,7 @@ function drawPractice() {
   view.innerHTML = `<div class="small">ข้อ ${pr.cur + 1}/${n} · ถูก ${right}</div><div class="meter"><i style="width:${(pr.cur + (done ? 1 : 0)) / n * 100}%"></i></div>
     ${vmBar()}
     <article class="card"><div class="qh"><span class="no">ข้อ ${pr.cur + 1}</span><span class="tag">${esc(q[1])}</span><button class="tts mini" data-tts aria-label="อ่านออกเสียงข้อนี้">🔊</button>${micHtml()}</div>${originTag(q)}<div class="stem">${q[2]}</div>
-    <div class="opts">${q[3].map((o, oi) => `<button class="opt${a === oi ? ' sel' : ''}${done && oi === q[4] ? ' right' : ''}${done && a === oi && oi !== q[4] ? ' wrong' : ''}" data-o="${oi}" ${done ? 'disabled' : ''}><span class="bub">${L[oi]}</span><span>${esc(o)}</span></button>`).join('')}</div>
+    <div class="opts">${q[3].map((o, oi) => `<button class="opt${a === oi ? ' sel' : ''}${done && oi === q[4] ? ' right' : ''}${done && a === oi && oi !== q[4] ? ' wrong' : ''}" data-o="${oi}" ${done ? 'disabled' : ''}><span class="bub">${L[oi]}</span><span>${esc(o)}</span></button>`).join('')}</div>${hintHtml(id, !done)}
     ${done ? `<div class="exp" role="status"><span class="verdict${a === q[4] ? '' : ' n'}">${a === q[4] ? 'ถูกต้อง' : 'ยังไม่ถูก'}</span> · <b>เฉลย ${L[q[4]]}</b> ${can('explain') ? esc(q[5]) : shown('explain') ? `<br><button class="linkbtn" data-go="member">คำอธิบายวิธีคิดสำหรับสมาชิก ›</button>` : ''}</div>` : ''}</article>
     <div class="nav"><button class="btn ghost" id="pprev" ${pr.cur === 0 ? 'disabled' : ''}>‹ ข้อก่อน</button>
     ${last ? `<button class="btn" id="pdone" ${done ? '' : 'disabled'}>จบ (ถูก ${right}/${n})</button>` : `<button class="btn" id="pnext">ข้อถัดไป ›</button>`}</div>`;
@@ -606,7 +723,7 @@ function hist() {
   $('clear').onclick = e => {
     const b = e.currentTarget;
     if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'แตะอีกครั้งเพื่อยืนยันการลบ'; return; }
-    db = { run: null, history: [], prog: {} }; save(); render();
+    db = { run: null, history: [], prog: {}, daily: {}, examPick: db.examPick, genOpt: db.genOpt }; save(); render();
   };
 }
 
@@ -661,11 +778,12 @@ function about() {
     <p>ข้อสอบในแอปเป็นแนวข้อสอบที่แต่งขึ้นใหม่ ไม่ใช่ข้อสอบจริงของ ก.พ. และไม่ได้คัดลอกจากหนังสือหรือติวเตอร์รายใด เว้นแต่ข้อที่ติดป้าย 📝 ข้อสอบจริง (จากความจำ) เกณฑ์ผ่านที่แสดงเป็นการประมาณการ</p>
     <p class="small">ทุกข้อมีป้ายบอกที่มาใต้เลขข้อ: 🤖 แต่งโดย AI · 🧮 สร้างจากสูตร · ✍️ ผู้ดูแลเพิ่มเอง · 📝 ข้อสอบจริง (จากความจำ)</p></div>
     <div class="card"><h3 style="margin-top:0">ความเป็นส่วนตัว</h3>
-    <p>ข้อสอบและคะแนนทำงานในเครื่อง ไม่มีบัญชีผู้ใช้ คำตอบและประวัติคะแนนเก็บไว้ในเครื่องนี้เท่านั้น ผู้พัฒนาไม่ได้รับข้อมูลเหล่านี้ ลบได้ที่หน้าประวัติคะแนน หรือลบข้อมูลแอปในการตั้งค่าของโทรศัพท์</p>
+    <p>ข้อสอบและคะแนนทำงานในเครื่อง ไม่ต้องมีบัญชีก็ใช้ได้ คำตอบ ประวัติคะแนน วันสอบ และเวลาแจ้งเตือนเก็บไว้ในเครื่องนี้เท่านั้น ผู้พัฒนาไม่ได้รับข้อมูลเหล่านี้ ลบได้ที่หน้าประวัติคะแนน หรือลบข้อมูลแอปในการตั้งค่าของโทรศัพท์</p>
     <p><b>เนื้อหาใหม่:</b> แอปดาวน์โหลดข้อสอบ บทความ และรายการคลิปใหม่จาก Google Firebase และภาพตัวอย่างคลิปจาก YouTube ผู้ให้บริการเหล่านี้จะเห็นที่อยู่ IP ของเครื่องตามปกติของการใช้อินเทอร์เน็ต แอปไม่ได้ส่งคำตอบหรือคะแนนออกไป</p>
     <p><b>โฆษณา:</b> ผู้ใช้ทั่วไปจะเห็นโฆษณาจาก Google AdMob ซึ่งอาจใช้ตัวระบุอุปกรณ์สำหรับโฆษณา ที่อยู่ IP และข้อมูลการใช้งานเพื่อแสดงและวัดผลโฆษณา ตามความยินยอมที่คุณเลือก ไม่มีโฆษณาระหว่างทำข้อสอบจับเวลา</p>
     <p><b>อ่านออกเสียงและตอบด้วยเสียง:</b> ใช้เสียงอ่านของเครื่องหรือเบราว์เซอร์ เมื่อแตะ 🎤 หรือเปิดโหมดฟังและพูด แอปจะขอใช้ไมโครโฟน เสียงพูดจะถูกส่งให้บริการรู้จำเสียงของเครื่องหรือเบราว์เซอร์ (เช่น Google) แปลงเป็นข้อความ แอปไม่ได้บันทึกเสียงและไม่ได้ส่งเสียงหรือข้อความนั้นมาที่ผู้พัฒนา</p>
-    <p><b>สมาชิก:</b> การชำระเงินทำผ่าน Google Play หรือ App Store ผู้พัฒนาไม่ได้รับข้อมูลบัตรหรือการชำระเงินของคุณ</p>
+    <p><b>บัญชีผู้ใช้ (ไม่บังคับ):</b> ถ้าเข้าสู่ระบบด้วย Google หรืออีเมล แอปใช้ Firebase Authentication ของ Google เก็บอีเมล ชื่อบัญชี และรหัสผู้ใช้ เพื่อยืนยันตัวตนและสิทธิ์สมาชิก ผู้พัฒนาไม่เห็นรหัสผ่าน ลบบัญชีได้โดยอีเมลแจ้งผู้พัฒนา</p>
+    <p><b>สมาชิก:</b> การชำระเงินทำผ่าน Google Play, App Store หรือ QR พร้อมเพย์ผ่าน I-Payment (เว็บและแอป Android จาก idevapp.me) ผู้พัฒนาเก็บเฉพาะรหัสรายการ แพ็กเกจ ยอดเงิน และวันหมดสิทธิ์ ไม่ได้รับข้อมูลบัตรหรือบัญชีธนาคารของคุณ</p>
     ${Ads.privacyRequired() ? '<button class="btn ghost" id="adprivacy">ตั้งค่าความเป็นส่วนตัวของโฆษณา</button>' : ''}
     <p class="small">อ่านฉบับเต็ม: <a href="https://idevapp.me/tiwphakko/privacy">นโยบายความเป็นส่วนตัว</a> · <a href="#terms">เงื่อนไขการใช้และการสมัครสมาชิก</a></p></div>
     <div class="card"><h3 style="margin-top:0">แหล่งอ้างอิงข้อกฎหมาย</h3>
@@ -675,6 +793,251 @@ function about() {
     <p>เว็บไซต์: <a href="https://idevapp.me">idevapp.me</a><br>อีเมล: <a href="mailto:idevapp2023@gmail.com">idevapp2023@gmail.com</a></p>
     <p class="small">พบข้อผิดพลาดในข้อสอบหรือเฉลย แจ้งทางอีเมลได้เลย</p></div>
     <p class="small">ฟอนต์ Sarabun © The Sarabun Project Authors ใช้ภายใต้ SIL Open Font License 1.1 · เวอร์ชัน ${esc(window.APP_VERSION || 'dev')}${window.APP_BUILD ? ' (' + window.APP_BUILD + ')' : ''}${C && C.version ? ' · เนื้อหา ' + esc(C.version) : ''}</p>`;
+}
+
+/* ---------- วันสอบ: ค่าในแอป (ประกาศสำนักงาน ก.พ. ปี 2570) แก้/เพิ่มได้จากหลังบ้าน manifest.exam ---------- */
+const EXAM_DEF = { url: 'https://job3.ocsc.go.th', note: 'ตามประกาศสำนักงาน ก.พ. ปี 2570 กำหนดการอาจเปลี่ยนได้ ตรวจสอบประกาศล่าสุดที่ job3.ocsc.go.th', events: [
+  { id: 'pre70', title: 'ลงทะเบียนล่วงหน้า (ยังไม่ใช่การสมัคร)', from: '2026-12-01', to: '2027-01-03', kind: 'apply' },
+  { id: 'ap-e70', title: 'สมัครสอบ e-Exam', from: '2027-01-06', to: '2027-01-26', kind: 'apply' },
+  { id: 'ap-p70', title: 'สมัครสอบ Paper & Pencil', from: '2027-01-13', to: '2027-02-02', kind: 'apply' },
+  { id: 'e70-1', title: 'สอบ e-Exam รอบ 1–5', from: '2027-03-26', to: '2027-03-28', kind: 'exam' },
+  { id: 'e70-2', title: 'สอบ e-Exam รอบ 6–10', from: '2027-04-23', to: '2027-04-25', kind: 'exam' },
+  { id: 'e70-3', title: 'สอบ e-Exam รอบ 11–15', from: '2027-05-28', to: '2027-05-30', kind: 'exam' },
+  { id: 'r70-1', title: 'ประกาศผล e-Exam รอบ 1–5', from: '2027-05-12', kind: 'result' },
+  { id: 'r70-2', title: 'ประกาศผล e-Exam รอบ 6–10', from: '2027-06-09', kind: 'result' },
+  { id: 'r70-3', title: 'ประกาศผล e-Exam รอบ 11–15', from: '2027-07-14', kind: 'result' },
+  { id: 'p70', title: 'สอบ Paper & Pencil (กระดาษ)', from: '2027-07-25', kind: 'exam' },
+  { id: 'r70-p', title: 'ประกาศผล Paper & Pencil', from: '2027-09-28', kind: 'result' },
+] };
+const isD = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
+function examInfo() {
+  const e = C && C.exam && Array.isArray(C.exam.events) && C.exam.events.length ? C.exam : EXAM_DEF;
+  const ev = e.events.filter(x => x && isD(x.from)).map(x => Object.assign({ to: isD(x.to) ? x.to : x.from, kind: 'other' }, x, { to: isD(x.to) ? x.to : x.from }))
+    .sort((a, b) => a.from < b.from ? -1 : 1);
+  return { note: e.note || '', url: /^https:\/\//.test(e.url || '') ? e.url : 'https://job3.ocsc.go.th', events: ev };
+}
+const thD = s => dOf(s).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+const thRange = e => e.to && e.to !== e.from ? (e.from.slice(0, 7) === e.to.slice(0, 7) ? `${+e.from.slice(8)}–${thD(e.to)}` : `${thD(e.from)} – ${thD(e.to)}`) : thD(e.from);
+const daysTo = d => Math.round((dOf(d) - dOf(today())) / DAY);
+/** วันสอบของฉัน: {date, title} จากรอบที่เลือก หรือวันที่ใส่เอง */
+function myExam() {
+  const p = db.examPick; if (!p) return null;
+  if (p.id) { const e = examInfo().events.find(x => x.id === p.id); if (e) return { date: e.from, title: e.title }; }
+  return isD(p.date) ? { date: p.date, title: p.title || 'วันสอบของฉัน' } : null;
+}
+function examCard() {
+  const m = myExam(), t = today();
+  if (m && m.date >= t) {
+    const d = daysTo(m.date);
+    return `<button class="exd" data-go="examdate"><span class="cd"><b>${d}</b><small>วัน</small></span><span><b>${d === 0 ? 'วันนี้วันสอบ สู้ ๆ!' : `อีก ${d} วันถึงวันสอบ`}</b><span class="small">${esc(m.title)} · ${esc(thD(m.date))}</span></span><i>›</i></button>`;
+  }
+  const ev = examInfo().events.find(e => e.to >= t && e.kind !== 'result');
+  if (!ev) return '';
+  const now = ev.from <= t;
+  return `<button class="exd" data-go="examdate"><span class="cd ic">📅</span><span><b>${esc(ev.title)}${now ? ' · เปิดอยู่ตอนนี้' : ''}</b><span class="small">${esc(thRange(ev))} · แตะเพื่อเลือกรอบสอบของคุณ</span></span><i>›</i></button>`;
+}
+function examdate() {
+  setTop('วันสอบ', true);
+  const info = examInfo(), t = today(), m = myExam(), p = db.examPick || {};
+  const KIND = { apply: '📝', exam: '🎯', result: '📣', other: '•' };
+  view.innerHTML = `${m && m.date >= t ? `<div class="card hero"><p class="mute" style="margin:0">วันสอบของฉัน</p><h2 style="margin:4px 0">${esc(m.title)}</h2>
+      <p style="margin:0"><b>${esc(thDate(m.date))}</b> · อีก ${daysTo(m.date)} วัน</p></div>` : ''}
+    <div class="card"><h3 style="margin-top:0">ปฏิทินสอบภาค ก.</h3><div class="evs">${info.events.map(e => {
+      const past = e.to < t, cur = e.from <= t && e.to >= t;
+      return `<div class="ev${past ? ' past' : ''}${cur ? ' cur' : ''}"><span class="k">${KIND[e.kind] || '•'}</span><span><b>${esc(e.title)}</b><br><span class="small">${esc(thRange(e))}${cur ? ' · ตอนนี้' : past ? ' · ผ่านไปแล้ว' : ` · อีก ${daysTo(e.from)} วัน`}</span></span>
+        ${e.kind === 'exam' && !past ? `<button class="chip${p.id === e.id ? ' cur' : ''}" data-pick="${esc(e.id)}">${p.id === e.id ? '✓ รอบของฉัน' : 'เลือก'}</button>` : ''}</div>`; }).join('')}</div>
+      <p class="small" style="margin:10px 0 0">${esc(info.note)} · <a href="${esc(info.url)}" target="_blank" rel="noopener">เว็บสมัครสอบ</a></p></div>
+    <div class="card"><h3 style="margin-top:0">หรือใส่วันสอบเอง</h3><p class="small">เช่น สอบภาค ก. พิเศษ หรือสอบของหน่วยงาน</p>
+      <div class="pform"><input type="date" id="exown" min="${t}" value="${p.date && !p.id ? esc(p.date) : ''}" aria-label="วันสอบ"><button class="btn" id="exsave">บันทึก</button></div>
+      ${db.examPick ? '<button class="linkbtn" id="exclear" style="margin-top:8px">ล้างวันสอบที่เลือก</button>' : ''}</div>
+    ${shown('course') ? `<button class="btn ghost" data-go="course">📅 วางแผนฝึกถึงวันสอบ</button>` : ''}`;
+  view.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { db.examPick = { id: b.dataset.pick }; save(); toast('เลือกรอบสอบแล้ว'); examdate(); });
+  $('exsave').onclick = () => { const v = $('exown').value; if (!isD(v)) { toast('เลือกวันที่ก่อน'); return; } db.examPick = { date: v }; save(); toast('บันทึกวันสอบแล้ว'); examdate(); };
+  if ($('exclear')) $('exclear').onclick = () => { delete db.examPick; save(); examdate(); };
+}
+
+/* ---------- ค่าเฉลี่ยรายเรื่อง เทียบเกณฑ์ผ่าน ---------- */
+const CRIT = { math: .6, logic: .6, thai: .6, eng: .5, law: .6 };   // คิดวิเคราะห์ 60% · อังกฤษ 50% · ข้าราชการที่ดี 60%
+function subjAvg() {
+  const out = {};
+  Object.values(db.daily).forEach(d => Object.entries(d).forEach(([sid, v]) => { const o = out[sid] || (out[sid] = [0, 0]); o[0] += v[0] || 0; o[1] += v[1] || 0; }));
+  return out;
+}
+function topicAvg(sid) {
+  if (db.tp && db.tp[sid]) return Object.entries(db.tp[sid]).sort((a, b) => a[1][1] / a[1][0] - b[1][1] / b[1][0]);
+  const m = {};
+  Object.entries(db.prog).forEach(([id, v]) => { const q = getQ(id); if (q[0] !== sid) return; const t = q[1] || 'ทั่วไป', o = m[t] || (m[t] = [0, 0]); o[0]++; if (v === 1) o[1]++; });
+  return Object.entries(m).sort((a, b) => a[1][1] / a[1][0] - b[1][1] / b[1][0]);
+}
+function critCard() {
+  const avg = subjAvg(), col = (p, c) => p >= c ? 'var(--ok)' : p >= c - .1 ? 'var(--mid)' : 'var(--bad)';
+  const rows = SUBJ.filter(s => avg[s.id] && avg[s.id][0]);
+  if (!rows.length) return `<div class="card"><h3 style="margin-top:0">ค่าเฉลี่ยรายเรื่อง เทียบเกณฑ์</h3><p class="mute" style="margin:0">ยังไม่มีข้อมูล ลองฝึกหรือทำข้อสอบก่อน แล้วแอปจะคำนวณให้ว่าแต่ละเรื่องได้กี่ % ถึงเกณฑ์หรือยัง</p></div>`;
+  const line = (label, v, c, sub, extra) => {
+    const p = v[1] / v[0], y = p >= c, gap = Math.ceil((c - p) * 100);
+    return `<div class="crow"><div class="ct"><span>${label}</span><b style="color:${col(p, c)}">${Math.round(p * 100)}%</b></div>
+      <div class="ctrack"><i style="width:${Math.min(100, p * 100)}%;background:${col(p, c)}"></i><em style="left:${c * 100}%" title="เกณฑ์ ${c * 100}%"></em></div>
+      <div class="small">${y ? '✓ ถึงเกณฑ์' : `ขาดอีก ${gap}%`} (เกณฑ์ ${c * 100}%) · ทำแล้ว ${v[0].toLocaleString('th-TH')} ข้อ${sub ? ' · ' + sub : ''}</div>${extra || ''}</div>`;
+  };
+  const ana = ['math', 'logic', 'thai'].reduce((a, k) => avg[k] ? [a[0] + avg[k][0], a[1] + avg[k][1]] : a, [0, 0]);
+  let h = `<div class="card"><h3 style="margin-top:0">ค่าเฉลี่ยรายเรื่อง เทียบเกณฑ์</h3>`;
+  if (ana[0] && (avg.eng || avg.law)) h += `<div class="sum3">${[['คิดวิเคราะห์', ana, .6], ['อังกฤษ', avg.eng, .5], ['ข้าราชการที่ดี', avg.law, .6]].filter(x => x[1] && x[1][0]).map(([n, v, c]) => {
+    const p = v[1] / v[0]; return `<div class="${p >= c ? 'y' : 'x'}"><b>${Math.round(p * 100)}%</b><span>${n}</span><small>${p >= c ? '✓ ถึงเกณฑ์' : `เกณฑ์ ${c * 100}%`}</small></div>`; }).join('')}</div>`;
+  h += rows.map(s => {
+    const tp = topicAvg(s.id).filter(x => x[1][0] >= 3);
+    const ex = tp.length ? `<details class="tps"><summary>ดูรายหัวข้อ (${tp.length})</summary>${tp.map(([t, v]) => { const p = v[1] / v[0]; return `<div class="tp"><span>${esc(t)}</span><b style="color:${col(p, CRIT[s.id] || .6)}">${Math.round(p * 100)}%</b><span class="small">${v[0]} ข้อ</span></div>`; }).join('')}</details>` : '';
+    return line(esc(s.name), avg[s.id], CRIT[s.id] || .6, '', ex);
+  }).join('');
+  return h + `<p class="small" style="margin:6px 0 0">คิดจากทุกข้อที่ตอบ ทั้งโหมดฝึกและข้อสอบจับเวลา (120 วันล่าสุด) · เกณฑ์เป็นการประมาณการ</p></div>`;
+}
+
+/* ---------- ตั้งค่า ---------- */
+function settings() {
+  setTop('ตั้งค่า', true);
+  const u = Account.user(), r = Reminders.get(), m = myExam();
+  view.innerHTML = `<div class="list">
+    <button class="item" data-go="account"><span>👤 บัญชีผู้ใช้<br><span class="small">${u ? esc(u.email || u.name || 'เข้าสู่ระบบแล้ว') : 'เข้าสู่ระบบด้วย Google หรืออีเมล'}</span></span><b>›</b></button>
+    <button class="item" data-go="remind"><span>⏰ แจ้งเตือนนัดทบทวน<br><span class="small">${r.on ? `${r.times.join(', ')} น. · ${r.sound ? 'ขึ้นจอพร้อมเสียง' : 'ขึ้นจออย่างเดียว'}` : 'ปิดอยู่'}</span></span><b>›</b></button>
+    <button class="item" data-go="examdate"><span>📅 วันสอบ<br><span class="small">${m ? esc(m.title + ' · ' + thD(m.date)) : 'ยังไม่ได้เลือก'}</span></span><b>›</b></button>
+    ${memberOn() ? `<button class="item" data-go="member"><span>👑 สมาชิก<br><span class="small">${Member.isActive() ? 'ใช้งานอยู่' : 'ดูแพ็กเกจ'}</span></span><b>›</b></button>` : ''}
+    <button class="item" data-go="about"><span>ℹ️ เกี่ยวกับแอปและความเป็นส่วนตัว</span><b>›</b></button></div>`;
+}
+
+/* ---------- แจ้งเตือนนัดทบทวน ---------- */
+const WD = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+function remind() {
+  setTop('แจ้งเตือนนัดทบทวน', true);
+  const r = Reminders.get(), perm = Reminders.permission();
+  const days = r.days, all = days.length === 7;
+  view.innerHTML = `<div class="card"><label class="sw"><input type="checkbox" id="ron" ${r.on ? 'checked' : ''}><span><b>เปิดการแจ้งเตือน</b><br><span class="small">ถึงเวลาแล้วแอปจะเตือนให้มาทบทวน</span></span></label></div>
+    <div class="card${r.on ? '' : ' dim'}"><h3 style="margin-top:0">เวลา</h3>
+      <div class="times">${r.times.map((t, i) => `<span class="tm"><input type="time" value="${t}" data-ti="${i}" aria-label="เวลาที่ ${i + 1}">${r.times.length > 1 ? `<button class="x" data-rm="${i}" aria-label="ลบเวลานี้">✕</button>` : ''}</span>`).join('')}
+      ${r.times.length < 3 ? '<button class="chip" id="radd">+ เพิ่มเวลา</button>' : ''}</div>
+      <h3>วัน</h3><div class="seg">${WD.map((d, i) => `<button class="seg-b${days.includes(i) ? ' on' : ''}" data-wd="${i}" aria-pressed="${days.includes(i)}">${d}</button>`).join('')}</div>
+      <p class="small" style="margin:6px 0 0">${all ? 'ทุกวัน' : days.length ? 'เฉพาะวันที่เลือก' : ''}</p>
+      <h3>เมื่อถึงเวลา</h3>
+      <div class="radios"><label><input type="radio" name="rmode" value="screen" ${r.sound ? '' : 'checked'}><span><b>ขึ้นจออย่างเดียว</b><br><span class="small">ไม่มีเสียง เหมาะกับที่ทำงาน</span></span></label>
+      <label><input type="radio" name="rmode" value="sound" ${r.sound ? 'checked' : ''}><span><b>ขึ้นจอพร้อมเล่นเสียง</b><br><span class="small">มีเสียงเตือน ไม่พลาดแน่นอน</span></span></label></div>
+      <button class="btn ghost" id="rtest">ทดลองแจ้งเตือน</button></div>
+    <p class="small">${Reminders.background() ? 'แจ้งเตือนได้แม้ปิดแอปอยู่' : 'เวอร์ชันเว็บแจ้งเตือนได้เฉพาะตอนเปิดหน้านี้ค้างไว้ในเบราว์เซอร์ ถ้าต้องการแจ้งเตือนแม้ปิดแอป ใช้แอป Android'}${perm === 'denied' ? '<br><b style="color:var(--bad)">เครื่องปิดการแจ้งเตือนของแอปนี้อยู่ เปิดได้ในการตั้งค่าของเครื่อง/เบราว์เซอร์</b>' : ''}</p>`;
+  const setR = async patch => { await Reminders.set(patch); remind(); };
+  $('ron').onchange = async e => {
+    if (e.target.checked && Reminders.permission() !== 'granted') { const ok = await Reminders.ask(); if (!ok && Reminders.kind !== 'inapp') toast('ไม่ได้รับอนุญาตให้แจ้งเตือน แอปจะเตือนได้เฉพาะตอนเปิดอยู่'); }
+    setR({ on: e.target.checked });
+  };
+  view.querySelectorAll('[data-ti]').forEach(inp => inp.onchange = () => { const t = Reminders.get().times; t[+inp.dataset.ti] = inp.value; setR({ times: t }); });
+  view.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const t = Reminders.get().times; t.splice(+b.dataset.rm, 1); setR({ times: t }); });
+  if ($('radd')) $('radd').onclick = () => { const t = Reminders.get().times; t.push(t.includes('12:00') ? '21:00' : '12:00'); setR({ times: t }); };
+  view.querySelectorAll('[data-wd]').forEach(b => b.onclick = () => { const i = +b.dataset.wd, d = Reminders.get().days; const n = d.includes(i) ? d.filter(x => x !== i) : d.concat(i); if (n.length) setR({ days: n }); });
+  view.querySelectorAll('[name=rmode]').forEach(x => x.onchange = () => setR({ sound: x.value === 'sound' }));
+  $('rtest').onclick = async () => { if (Reminders.permission() !== 'granted') await Reminders.ask(); Reminders.test(); toast('ส่งแจ้งเตือนทดสอบแล้ว'); };
+}
+Reminders.onFire(r => { toast(r.title + ' ' + r.body); if (routeName() === 'home') render(); });
+
+/* ---------- บัญชีผู้ใช้ ---------- */
+let accMsg = '', accMode = 'in';
+function account(next) {
+  setTop('บัญชีผู้ใช้', true);
+  const u = Account.user();
+  if (u) {
+    const me = Account.me();
+    view.innerHTML = `<div class="card hero"><div class="feat"><span class="ic">👤</span><div><h2 style="margin:0">${esc(u.name || u.email || 'ผู้ใช้')}</h2>
+      <p class="small" style="margin:2px 0 0">${esc(u.email)} · เข้าสู่ระบบด้วย${u.provider === 'google' ? ' Google' : 'อีเมล'}</p></div></div>
+      ${memberOn() ? `<p style="margin:12px 0 0">${Account.active() ? `👑 <b>${me.plan === 'trial' ? 'ทดลองใช้สมาชิก' : 'สมาชิก'}</b> ใช้ได้ถึง ${esc(fmtDate(me.until))}` : 'ยังไม่ได้เป็นสมาชิก'}</p>` : ''}</div>
+      ${next ? `<button class="btn" data-go="${esc(next)}">ไปต่อ ›</button>` : ''}
+      ${memberOn() && !Account.active() ? '<button class="btn gold" data-go="member">ดูแพ็กเกจสมาชิก</button>' : ''}
+      <button class="btn ghost" id="aout">ออกจากระบบ</button>
+      <p class="small">ข้อสอบ คะแนน และความคืบหน้ายังเก็บในเครื่องนี้ บัญชีใช้สำหรับสิทธิ์สมาชิก ใช้บัญชีเดียวกันได้ทั้งเว็บและแอป Android</p>`;
+    $('aout').onclick = () => { Account.signOut(); account(next); };
+    return;
+  }
+  const gk = Account.googleKind();
+  view.innerHTML = `<p class="lead">เข้าสู่ระบบเพื่อใช้สิทธิ์สมาชิกและทดลองใช้ฟรี ใช้บัญชีเดียวกันได้ทุกเครื่อง</p>
+    ${gk ? `<div class="card" id="gbox"><button class="btn gbtn" id="gbtn" ${gk === 'web' ? 'hidden' : ''}><span class="g">G</span> เข้าสู่ระบบด้วย Google</button><div id="gweb"></div><p class="small" id="gmsg" hidden style="margin:8px 0 0"></p></div>` : ''}
+    <div class="card"><div class="seg">${[['in', 'เข้าสู่ระบบ'], ['up', 'สมัครใหม่']].map(([k, t]) => `<button class="seg-b${accMode === k ? ' on' : ''}" data-am="${k}">${t}</button>`).join('')}</div>
+      <form id="aform" class="aform"><label class="fld">อีเมล<input type="email" id="aemail" autocomplete="email" required></label>
+      <label class="fld">รหัสผ่าน${accMode === 'up' ? ' (อย่างน้อย 6 ตัว)' : ''}<input type="password" id="apass" autocomplete="${accMode === 'up' ? 'new-password' : 'current-password'}" minlength="6" required></label>
+      <button class="btn" type="submit" id="asub">${accMode === 'up' ? 'สมัครด้วยอีเมล' : 'เข้าสู่ระบบ'}</button></form>
+      ${accMode === 'in' ? '<button class="linkbtn" id="aforgot">ลืมรหัสผ่าน?</button>' : ''}
+      ${accMsg ? `<p class="small" role="status" style="margin:8px 0 0;color:${accMsg.startsWith('✓') ? 'var(--ok)' : 'var(--bad)'}">${esc(accMsg)}</p>` : ''}</div>
+    <p class="small">ผู้พัฒนาเก็บเฉพาะอีเมลและชื่อบัญชีไว้ใน Firebase Authentication ของ Google เพื่อยืนยันตัวตนและสิทธิ์สมาชิก ไม่เห็นรหัสผ่านของคุณ · <a href="https://idevapp.me/tiwphakko/privacy">นโยบายความเป็นส่วนตัว</a></p>`;
+  accMsg = '';
+  const done = err => { if (err) { accMsg = err.message || 'ไม่สำเร็จ'; account(next); return; } toast('เข้าสู่ระบบแล้ว'); if (next) go(next, true); else account(); };
+  view.querySelectorAll('[data-am]').forEach(b => b.onclick = () => { accMode = b.dataset.am; account(next); });
+  $('aform').onsubmit = async e => {
+    e.preventDefault();
+    const em = $('aemail').value.trim(), pw = $('apass').value;
+    $('asub').disabled = true; $('asub').textContent = 'กำลังดำเนินการ…';
+    try { if (accMode === 'up') await Account.signUp(em, pw); else await Account.signIn(em, pw); done(null); } catch (err) { done(err); }
+  };
+  if ($('aforgot')) $('aforgot').onclick = async () => {
+    const em = $('aemail').value.trim(); if (!em) { accMsg = 'ใส่อีเมลก่อน แล้วกด “ลืมรหัสผ่าน?” อีกครั้ง'; account(next); return; }
+    try { await Account.resetPassword(em); accMsg = '✓ ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่อีเมลแล้ว'; } catch (err) { accMsg = err.message; }
+    account(next);
+  };
+  if (gk === 'android') $('gbtn').onclick = async () => { $('gbtn').disabled = true; try { await Account.googleAndroid(); done(null); } catch (err) { if (err.code === 'cancelled') account(next); else done(err); } };
+  if (gk === 'web') Account.renderGoogleButton($('gweb'), done).then(ok => { if (!ok && $('gbox')) $('gbox').hidden = true; }).catch(() => { if ($('gbox')) $('gbox').hidden = true; });
+  if (gk === 'android') Account.googleClientId().then(id => { if (!id && $('gbox')) $('gbox').hidden = true; });
+}
+Account.onChange(() => { rebuild(); const n = routeName(); if (n === 'member' || n === 'home' || n === 'account' || n === 'settings') render(); Ads.banner(n !== 'quiz' && adsOn()); });
+
+/* ---------- ชำระด้วย QR พร้อมเพย์ (I-Payment ผ่านตัวรับชำระ) ---------- */
+let pay = null, payTimer = null;
+async function payStart(plan) {
+  if (!Account.signedIn()) { go('account/member'); return; }
+  const b = $('mqr'); if (b) { b.disabled = true; b.textContent = 'กำลังสร้าง QR…'; }
+  try { pay = Object.assign({ plan }, await Account.checkout(plan), { status: 'PENDING' }); go('pay'); }
+  catch (e) { toast(e.message || 'สร้างรายการชำระไม่สำเร็จ'); if (b) { b.disabled = false; b.textContent = 'ชำระด้วย QR พร้อมเพย์'; } }
+}
+function qrImg(text) {
+  try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return `<img class="qr" src="${q.createDataURL(6, 2)}" alt="QR พร้อมเพย์สำหรับชำระเงิน">`; } catch (e) { return ''; }
+}
+function payPage() {
+  setTop('ชำระค่าสมาชิก', true);
+  clearInterval(payTimer); payTimer = null;
+  if (!pay) { go('member', true); return; }
+  const exp = Date.parse(pay.expiresAt) || 0;
+  const st = pay.status;
+  if (st === 'PAID') {
+    view.innerHTML = `<div class="card hero" style="text-align:center"><span class="crown" style="font-size:44px">🎉</span><h2>ชำระเงินสำเร็จ</h2>
+      <p>ขอบคุณที่สนับสนุน สิทธิ์สมาชิก${pay.plan === 'yearly' ? 'รายปี' : 'รายเดือน'}เปิดแล้ว${Account.me() && Account.me().until ? ` ใช้ได้ถึง ${esc(fmtDate(Account.me().until))}` : ''}</p></div>
+      <button class="btn" data-go="home">ไปหน้าแรก</button>`;
+    pay = null; return;
+  }
+  const bad = { EXPIRED: 'QR หมดอายุแล้ว', CANCELLED: 'รายการถูกยกเลิก', FAILED: 'ชำระไม่สำเร็จ' }[st];
+  view.innerHTML = `<div class="card pay" style="text-align:center"><p class="mute" style="margin:0">สมาชิก${pay.plan === 'yearly' ? 'รายปี' : 'รายเดือน'}</p>
+    <h2 style="margin:4px 0 10px">${esc(String(pay.amount))} บาท</h2>
+    ${bad ? `<p style="color:var(--bad)"><b>${bad}</b></p><button class="btn" id="pagain">สร้าง QR ใหม่</button>` : `
+    ${pay.qrPayload ? qrImg(pay.qrPayload) : ''}
+    <p class="small">สแกนด้วยแอปธนาคารใดก็ได้ (พร้อมเพย์) ${exp ? `· หมดอายุใน <b id="pleft">${fmtTime(exp - Date.now())}</b>` : ''}</p>
+    ${st === 'REVIEW' ? '<p class="small"><b>ได้รับรายการแล้ว กำลังตรวจสอบ</b> สิทธิ์จะเปิดเมื่อตรวจเสร็จ</p>' : '<p class="small" id="pwait">⏳ รอการชำระเงิน… หน้านี้จะเปลี่ยนเองเมื่อจ่ายสำเร็จ</p>'}
+    ${pay.checkoutUrl && /^https:\/\//.test(pay.checkoutUrl) ? `<a class="btn ghost" href="${esc(pay.checkoutUrl)}" target="_blank" rel="noopener">เปิดหน้าชำระเงิน</a>` : ''}
+    <button class="btn ghost" id="pcheck">ตรวจสถานะการชำระ</button>`}</div>
+    <p class="small">ชำระผ่าน I-Payment ผู้พัฒนาไม่ได้รับข้อมูลบัญชีธนาคารของคุณ · สมาชิกแบบจ่ายผ่าน QR ไม่ต่ออายุอัตโนมัติ ครบกำหนดแล้วจ่ายรอบใหม่ได้ (จ่ายก่อนหมดจะต่อจากวันเดิม) · <a href="#terms">เงื่อนไข</a></p>`;
+  if ($('pagain')) $('pagain').onclick = () => { const p = pay.plan; pay = null; payStart(p); };
+  const check = async manual => {
+    try {
+      const d = await Account.checkStatus(pay.id);
+      if (!pay || routeName() !== 'pay') return;
+      if (d.status && d.status !== pay.status) { pay.status = d.status; payPage(); return; }
+      if (manual) toast('ยังไม่พบการชำระ ลองอีกครั้งหลังจ่ายเสร็จ');
+    } catch (e) { if (manual) toast(e.message); }
+  };
+  if ($('pcheck')) $('pcheck').onclick = () => check(true);
+  if (!bad) {
+    let n = 0;
+    payTimer = setInterval(() => {
+      if (routeName() !== 'pay' || !pay) { clearInterval(payTimer); return; }
+      const l = $('pleft'); if (l && exp) { l.textContent = fmtTime(exp - Date.now()); if (exp < Date.now()) { pay.status = 'EXPIRED'; payPage(); return; } }
+      if (++n % 3 === 0) check(false);
+    }, 1000);
+  }
+}
+async function trialStart() {
+  if (!Account.signedIn()) { go('account/member'); return; }
+  const b = $('mtrial'); if (b) { b.disabled = true; b.textContent = 'กำลังเริ่ม…'; }
+  try { await Account.startTrial(); toast(`เริ่มทดลองใช้ฟรี ${Member.trialDays()} วันแล้ว`); rebuild(); member(); Ads.banner(false); }
+  catch (e) { toast(e.message || 'เริ่มทดลองใช้ไม่สำเร็จ'); member(); }
 }
 
 /* ---------- สมาชิก ---------- */
@@ -703,6 +1066,16 @@ function bindPromo() {
     if (r.ok) Ads.banner(false);
   };
 }
+let renewing = false;
+function qrButtons() {
+  const u = Account.user(), me = Account.me(), trial = Member.trialDays();
+  const canTrial = trial && !(me && me.trialUsed) && !Account.active();
+  return `${u ? `<p class="small" style="margin:0 0 8px">👤 ${esc(u.email || u.name)} · <button class="linkbtn" data-go="account">เปลี่ยนบัญชี</button></p>` : ''}
+    ${canTrial ? `<button class="btn gold" id="mtrial" style="min-height:58px;font-size:18px">🎁 ${u ? '' : 'เข้าสู่ระบบแล้ว'}เริ่มทดลองฟรี ${trial} วัน</button>
+      <p class="small" style="text-align:center;margin:0 0 8px">ไม่ต้องจ่ายเงินหรือผูกบัตร ครบแล้วไม่ตัดเงินเอง</p>` : ''}
+    <button class="btn${canTrial ? ' ghost' : ' gold'}" id="mqr" ${canTrial ? '' : 'style="min-height:58px;font-size:18px"'}>${u ? '' : 'เข้าสู่ระบบแล้ว'}ชำระด้วย QR พร้อมเพย์</button>
+    <div class="trust"><span>🔒 ชำระผ่าน I-Payment</span><span>🏦 ทุกธนาคาร</span><span>🚫 ไม่ต่ออายุเอง</span></div>`;
+}
 function member() {
   setTop('สมาชิก', true);
   if (!paidOn() && !Member.isActive()) { go('home', true); return; }   // ระบบสมาชิกปิดอยู่: ทุกอย่างฟรี
@@ -716,9 +1089,15 @@ function member() {
     <p>${isMember() ? 'ใช้ได้ทุกอย่างในแอป ไม่มีโฆษณา' : 'ปลดล็อกทุกข้อ ทุกบทความ และข้อสอบเสมือนจริง ในราคาไม่ถึงค่ากาแฟ'}</p>
     ${!isMember() && lk ? `<span class="lockline">🔒 อีก ${lk.toLocaleString('th-TH')} รายการรอคุณอยู่</span>` : ''}</section>
     <div class="card"><ul class="ben">${benefits().map(b => `<li><span>${b}</span></li>`).join('')}</ul>`;
-  if (isMember()) {
+  if (isMember() && renewing && Member.qrPay()) {
+    h += `<div class="plans" role="radiogroup" aria-label="เลือกแพ็กเกจ">${plans.map(p => `<button class="plan${p.id === pickPlan ? ' on' : ''}" role="radio" aria-checked="${p.id === pickPlan}" data-plan="${esc(p.id)}"><b>${p.months === 12 ? 'รายปี' : 'รายเดือน'}</b><span class="pp">${esc(String(p.price))}<small> / ${esc(p.unit)}</small></span></button>`).join('')}</div>
+      <button class="btn gold" id="mqr">ชำระด้วย QR พร้อมเพย์</button><p class="small">วันใช้งานจะต่อจากวันหมดเดิม</p>`;
+  } else if (isMember()) {
     const pr = Member.promo();
     if (pr) h += `<p class="soon" style="margin:14px 0 0"><b>🎟️ ใช้โค้ดโปรโมชันอยู่</b><br><span class="small">${pr.exp ? `ใช้ได้ถึง ${esc(thDate(pr.exp))}` : 'ไม่มีวันหมดอายุ'}</span></p>`;
+    const me = Account.me();
+    if (Account.active()) h += `<p class="soon" style="margin:14px 0 0"><b>${me.plan === 'trial' ? '🎁 ทดลองใช้ฟรีอยู่' : '👑 สมาชิกผ่านบัญชี ' + esc(Account.user().email || '')}</b><br><span class="small">ใช้ได้ถึง ${esc(fmtDate(me.until))}${me.plan !== 'trial' ? ' · ไม่ต่ออายุอัตโนมัติ' : ''}</span></p>
+      ${Member.qrPay() ? `<button class="btn ghost" id="mrenew">${me.plan === 'trial' ? 'สมัครสมาชิกต่อจากช่วงทดลอง' : 'ต่ออายุล่วงหน้า'}</button>` : ''}`;
     if (Member.storeActive()) h += `<p class="mute">ขอบคุณที่สนับสนุน ต่ออายุหรือยกเลิกได้ที่การตั้งค่าการสมัครของ${plat}</p>
       <button class="btn ghost" id="mmanage">จัดการ/ยกเลิกการสมัคร</button>`;
   } else if (Member.comingSoon()) {
@@ -736,14 +1115,14 @@ function member() {
         ${save > 0 ? `<span class="pill">ประหยัด ${save}%</span>` : ''}<b>${p.months === 12 ? 'รายปี' : p.months === 1 ? 'รายเดือน' : esc(p.unit)}</b>
         <span class="pp">${esc(String(p.price).replace(/\.00(?=\D*$)/, ''))}<small> / ${esc(p.unit)}</small></span><span class="small">${n ? note : ''}</span></button>`;
     }).join('')}</div>
-      <button class="btn gold" id="msub" style="min-height:58px;font-size:18px" ${!store || st.busy ? 'disabled' : ''}>${st.busy ? 'กำลังดำเนินการ…' : trial ? `เริ่มทดลองฟรี ${trial} วัน` : 'สมัครสมาชิก'}</button>
+      ${Member.qrPay() ? qrButtons() : `<button class="btn gold" id="msub" style="min-height:58px;font-size:18px" ${!store || st.busy ? 'disabled' : ''}>${st.busy ? 'กำลังดำเนินการ…' : trial ? `เริ่มทดลองฟรี ${trial} วัน` : 'สมัครสมาชิก'}</button>
       ${trial ? `<p class="small" style="text-align:center;margin:0">ไม่เสียเงินช่วงทดลอง ยกเลิกได้ทุกเมื่อก่อนครบ ${trial} วัน (สำหรับผู้สมัครครั้งแรก)</p>` : ''}
-      <div class="trust"><span>🔒 ชำระผ่าน${plat}</span><span>↺ ยกเลิกได้ทุกเมื่อ</span><span>🚫 ไม่มีโฆษณา</span></div>`;
+      <div class="trust"><span>🔒 ชำระผ่าน${plat}</span><span>↺ ยกเลิกได้ทุกเมื่อ</span><span>🚫 ไม่มีโฆษณา</span></div>`}`;
   }
   if (st.pending) h += `<p class="small">การชำระเงินกำลังรอดำเนินการ สิทธิ์จะเปิดเมื่อชำระสำเร็จ</p>`;
   if (st.error && ERR[st.error]) h += `<p class="small" role="status" style="color:var(--bad)">${ERR[st.error]}</p>`;
-  if (!store && !isMember()) h += `<p class="small">สมัครสมาชิกได้ในแอปที่ติดตั้งจาก Google Play หรือ App Store</p>`;
-  h += `<button class="btn ghost" id="mrestore" ${!store || st.busy ? 'disabled' : ''}>กู้คืนการซื้อ</button></div>${isMember() ? '' : promoCard()}
+  if (!store && !isMember() && !Member.qrPay()) h += `<p class="small">สมัครสมาชิกได้ในแอปที่ติดตั้งจาก Google Play หรือ App Store</p>`;
+  h += `${Member.qrPay() ? '' : `<button class="btn ghost" id="mrestore" ${!store || st.busy ? 'disabled' : ''}>กู้คืนการซื้อ</button>`}</div>${isMember() ? '' : promoCard()}
     <div class="card"><h3 style="margin-top:0">ฟรี กับ สมาชิก</h3><table class="cmp"><tr><th></th><th>ฟรี</th><th class="m">สมาชิก</th></tr>
     <tr><td>ข้อสอบวัดพื้นฐาน + วิเคราะห์จุดอ่อน</td><td class="y">✓</td><td class="m y">✓</td></tr>
     <tr><td>ข้อฝึกพร้อมเฉลย</td><td class="">บางส่วน</td><td class="m ">ครบทุกข้อ</td></tr>
@@ -755,17 +1134,21 @@ function member() {
     <tr><td>โฆษณา</td><td class="">มี</td><td class="m ">ไม่มี</td></tr>
     </table></div>
     <div class="card"><h3 style="margin-top:0">รายละเอียดการสมัคร</h3>
-    <p class="small">${plans.map(p => `${p.months === 12 ? 'รายปี' : 'รายเดือน'} ${esc(p.price)} ต่อ${esc(p.unit)}`).join(' หรือ ')} ต่ออายุอัตโนมัติทุกรอบจนกว่าจะยกเลิก
+    ${Member.qrPay() ? `<p class="small">${plans.map(p => `${p.months === 12 ? 'รายปี' : 'รายเดือน'} ${esc(p.price)} ต่อ${esc(p.unit)}`).join(' หรือ ')} ชำระครั้งเดียวด้วย QR พร้อมเพย์ผ่าน I-Payment <b>ไม่ต่ออายุอัตโนมัติ</b> และไม่มีการตัดเงินซ้ำ
+    ${trial ? `ทดลองใช้ฟรี ${trial} วัน ได้ 1 ครั้งต่อบัญชี ไม่ต้องผูกบัตรหรือจ่ายเงินก่อน ` : ''}สิทธิ์ผูกกับบัญชีที่เข้าสู่ระบบ ใช้ได้ทั้งเว็บและแอป Android ที่ดาวน์โหลดจาก idevapp.me ต่ออายุก่อนหมดได้ วันใช้งานจะต่อจากวันหมดเดิม</p>` : `<p class="small">${plans.map(p => `${p.months === 12 ? 'รายปี' : 'รายเดือน'} ${esc(p.price)} ต่อ${esc(p.unit)}`).join(' หรือ ')} ต่ออายุอัตโนมัติทุกรอบจนกว่าจะยกเลิก
     ${trial ? `ผู้สมัครครั้งแรกทดลองใช้ฟรี ${trial} วัน เมื่อครบกำหนดจะเริ่มเรียกเก็บเงินตามแพ็กเกจที่เลือก เว้นแต่ยกเลิกอย่างน้อย 24 ชั่วโมงก่อนสิ้นช่วงทดลอง ` : ''}
     เรียกเก็บเงินผ่าน${plat} เมื่อยืนยันการสมัคร (หรือเมื่อสิ้นช่วงทดลอง) และทุกครั้งที่ต่ออายุ ภายใน 24 ชั่วโมงก่อนสิ้นรอบ ยกเลิกได้ทุกเมื่อในการตั้งค่าการสมัครของ${plat} อย่างน้อย 24 ชั่วโมงก่อนสิ้นรอบ
-    เมื่อยกเลิก สิทธิ์สมาชิกยังใช้ได้จนจบรอบที่จ่ายไปแล้ว ไม่มีการคืนเงินบางส่วนของรอบ</p>
+    เมื่อยกเลิก สิทธิ์สมาชิกยังใช้ได้จนจบรอบที่จ่ายไปแล้ว ไม่มีการคืนเงินบางส่วนของรอบ</p>`}
     <p class="small"><a href="#terms">เงื่อนไขการใช้และการสมัครสมาชิก</a> · <a href="https://idevapp.me/tiwphakko/privacy">นโยบายความเป็นส่วนตัว</a></p></div>`;
   view.innerHTML = h;
   bindPromo();
   view.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { pickPlan = b.dataset.plan; member(); });
   if ($('msub')) $('msub').onclick = () => Member.subscribe(pickPlan);
   if ($('mmanage')) $('mmanage').onclick = () => Member.manage();
-  $('mrestore').onclick = () => Member.restore();
+  if ($('mrestore')) $('mrestore').onclick = () => Member.restore();
+  if ($('mqr')) $('mqr').onclick = () => payStart(pickPlan);
+  if ($('mtrial')) $('mtrial').onclick = trialStart;
+  if ($('mrenew')) $('mrenew').onclick = () => { renewing = true; member(); };
 }
 
 function terms() {
@@ -780,6 +1163,7 @@ function terms() {
     <li><b>การต่ออายุ</b> ต่ออายุอัตโนมัติทุกรอบ (รายเดือนหรือรายปีตามที่เลือก) เรียกเก็บผ่านบัญชี Google Play หรือ Apple ID ภายใน 24 ชั่วโมงก่อนสิ้นรอบ จนกว่าผู้ใช้จะยกเลิก</li>
     <li><b>โค้ดโปรโมชัน</b> ผู้พัฒนาอาจแจกโค้ดที่เปิดสิทธิ์สมาชิกโดยไม่เสียค่าใช้จ่าย โค้ดใช้ได้ตามวันหมดอายุที่กำหนด ผู้พัฒนาอาจยกเลิกโค้ดได้ และสิทธิ์จะสิ้นสุดเมื่อแอปซิงก์เนื้อหาครั้งถัดไป โค้ดไม่มีมูลค่าเป็นเงินและแลกเป็นเงินไม่ได้</li>
     <li><b>การยกเลิก</b> ยกเลิกได้ทุกเมื่อในการตั้งค่าการสมัครของร้านค้า อย่างน้อย 24 ชั่วโมงก่อนสิ้นรอบ สิทธิ์ใช้ได้ถึงสิ้นรอบปัจจุบัน การลบแอปไม่ใช่การยกเลิก</li>
+    <li><b>ชำระด้วย QR พร้อมเพย์</b> บนเว็บและแอป Android ที่ดาวน์โหลดจาก idevapp.me ชำระครั้งเดียวต่อรอบ ไม่ต่ออายุอัตโนมัติ สิทธิ์ผูกกับบัญชีที่เข้าสู่ระบบ ทดลองใช้ฟรีได้ 1 ครั้งต่อบัญชีโดยไม่ต้องจ่ายเงินก่อน หากชำระแล้วสิทธิ์ไม่เปิด แจ้งอีเมลพร้อมรหัสรายการ</li>
     <li><b>การคืนเงิน</b> เป็นไปตามนโยบายของ Google Play หรือ Apple ผู้ให้บริการไม่ได้รับและไม่ได้เก็บข้อมูลการชำระเงิน</li>
     <li><b>กู้คืนการซื้อ</b> เปลี่ยนเครื่องหรือติดตั้งใหม่ ใช้ปุ่ม “กู้คืนการซื้อ” ด้วยบัญชีร้านค้าเดิม</li>
     <li><b>เนื้อหา</b> ข้อสอบ บทความ และคลิปอาจเพิ่ม ปรับปรุง หรือนำออกได้ คลิปเปิดดูผ่าน YouTube ตามเงื่อนไขของ YouTube หากพบข้อผิดพลาด แจ้งที่ idevapp2023@gmail.com</li>
@@ -896,7 +1280,7 @@ function course(arg) {
     const minD = dStr(new Date(Date.now() + 7 * DAY)), maxD = dStr(new Date(Date.now() + 90 * DAY));
     view.innerHTML = `<div class="card hero"><h2 style="margin-top:0">📅 สร้างคอร์สเรียนส่วนตัว</h2>
       <p class="mute">แผนฝึกรายวัน เน้นเรื่องที่ยังอ่อน มีชุดฝึกตามหัวข้อ บทความ และข้อสอบจับเวลาทุก 7 วัน${h ? `<br>อิงผล: <b>${esc(h.setName || '')} ${h.total}/${h.max}</b> (${fmtDate(h.at)})` : '<br>ยังไม่มีผลสอบ แผนจะอิงสถิติการฝึก ถ้าทำชุดวัดพื้นฐานก่อนจะได้แผนที่ตรงกว่า'}</p>
-      <label class="fld">วันสอบ (ไม่ใส่ก็ได้ จะวางแผน 4 สัปดาห์)<input type="date" id="cexam" min="${minD}" max="${maxD}" value="${c && c.exam && c.exam >= minD ? c.exam : ''}"></label>
+      <label class="fld">วันสอบ (ไม่ใส่ก็ได้ จะวางแผน 4 สัปดาห์)<input type="date" id="cexam" min="${minD}" max="${maxD}" value="${c && c.exam && c.exam >= minD ? c.exam : (myExam() && myExam().date >= minD && myExam().date <= maxD ? myExam().date : '')}"></label>
       <label class="fld">เวลาฝึกต่อวัน<select id="cper"><option value="1">ประมาณ 15 นาที (1 ชุดฝึก)</option><option value="2" selected>ประมาณ 30 นาที (2 ชุดฝึก)</option><option value="3">ประมาณ 45 นาที (3 ชุดฝึก)</option></select></label>
       <button class="btn" id="cmake">${c ? 'สร้างแผนใหม่ (แทนแผนเดิม)' : 'สร้างคอร์ส'}</button>
       ${!h && SETS.some(canUse) ? `<button class="btn ghost" data-start="${esc(SETS.find(canUse).id)}">ทำชุดวัดพื้นฐานก่อน</button>` : ''}
@@ -1069,12 +1453,13 @@ const refresh = () => { rebuild(); const n = routeName(); if (n !== 'quiz' && n 
 rebuild();
 Ads.start();
 Member.start();
+Reminders.start();
 if (TC) {
   Promise.race([TC.ready(), new Promise(r => setTimeout(r, 1500))]).then(() => {
     rebuild(); render();
     TC.onUpdate(refresh);
-    TC.ready().then(c => { if (c !== C) refresh(); TC.sync(); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) TC.sync(); });
+    TC.ready().then(c => { if (c !== C) refresh(); TC.sync().then(() => Account.refreshMe(), () => Account.refreshMe()); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { TC.sync(); Account.refreshMe(); } });
   });
 } else render();
 })();

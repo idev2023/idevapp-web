@@ -14,6 +14,9 @@
        byId: Map(questionId -> question), passageById: Map }
    สิทธิ์ฟีเจอร์: c.access = {features:{explain,mock,progress,wrong,videos,tts,voice,course: 'free'|'member'|'off'}, ads:'on'|'off'} (ไม่มีค่า = ค่าเริ่มต้นของแอป)
    โค้ดโปรโมชัน (ใช้ฟรีไม่จำกัด สร้างในหลังบ้าน): c.promos = [{h: sha256 ของโค้ด, exp: 'YYYY-MM-DD' หรือ ''}]
+   ราคา/ชำระเงิน: c.access.plans = {trialDays, monthly, yearly} · c.access.pay = {ipayment:'on'|'off', api:'https://…'}
+   วันสอบ: c.exam = {events:[{id, title, from:'YYYY-MM-DD', to, kind:'exam'|'apply'|'result'|'other'}], note, url} (ไม่มี = ใช้ค่าในแอป)
+   เข้าสู่ระบบ: c.auth = {googleClientId} (ไม่มี = ดึงจาก Firebase เอง)
      await TPKContent.redeemPromo(code) -> {ok:true, exp} | {ok:false, reason:'invalid'|'expired'|'no-list'(= ต่อเน็ตไม่ได้)}  (ไม่เจอในเครื่องจะดึงรายการล่าสุดก่อน)
      TPKContent.promoActive() -> {exp} ถ้าเครื่องนี้ใช้โค้ดที่ยังใช้ได้ หรือ null (ถ้าหลังบ้านปิดโค้ด/หมดอายุ จะเป็น null หลังซิงก์)
      TPKContent.clearPromo()
@@ -66,6 +69,14 @@
   }
   function safe(html) { const t = document.createElement('template'); t.innerHTML = String(html || ''); clean(t.content); return t.innerHTML; }
 
+  /* ค่าตั้งใน manifest ที่เปลี่ยนได้โดยไม่ต้องเผยแพร่เนื้อหาใหม่: โค้ดโปรโมชัน สิทธิ์/ราคา/การชำระเงิน วันสอบ การเข้าสู่ระบบ */
+  const META = ['promos', 'access', 'exam', 'auth'];
+  function meta(c, m) {
+    c.promos = Array.isArray(m.promos) ? m.promos.filter(p => p && /^[0-9a-f]{64}$/.test(p.h)) : [];
+    c.access = m.access && typeof m.access === 'object' ? m.access : {};
+    c.exam = m.exam && typeof m.exam === 'object' ? m.exam : null;
+    c.auth = m.auth && typeof m.auth === 'object' ? m.auth : {};
+  }
   function assemble(manifest, parts) {
     const c = { version: manifest.version, publishedAt: manifest.publishedAt, subjects: manifest.subjects || [], questions: [], passages: [], articles: [], videos: [], sets: [] };
     (manifest.parts || []).forEach(p => {
@@ -76,8 +87,7 @@
     c.passages.forEach(p => p.html = safe(p.html));
     c.articles.forEach(a => a.html = safe(a.html));
     c.videos = c.videos.filter(v => /^[\w-]{11}$/.test(v.youtubeId));
-    c.promos = Array.isArray(manifest.promos) ? manifest.promos.filter(p => p && /^[0-9a-f]{64}$/.test(p.h)) : [];
-    c.access = manifest.access && typeof manifest.access === 'object' ? manifest.access : {};
+    meta(c, manifest);
     c.byId = new Map(c.questions.map(q => [q.id, q]));
     c.passageById = new Map(c.passages.map(p => [p.id, p]));
     return c;
@@ -121,11 +131,10 @@
     const haveHash = {}; (have && have.parts || []).forEach(p => { if (ls.get('part.' + p.id) != null) haveHash[p.id] = p.hash; });
     if (have && have.version === m.version && m.parts.every(p => haveHash[p.id] === p.hash)) {
       // เนื้อหาเหมือนเดิม แต่รายการโค้ดโปรโมชันใน manifest อาจเปลี่ยน
-      if (JSON.stringify([m.promos || [], m.access || {}]) !== JSON.stringify([have.promos || [], have.access || {}])) {
+      if (JSON.stringify(META.map(k => m[k] || null)) !== JSON.stringify(META.map(k => have[k] || null))) {
         await ls.set('manifest', JSON.stringify(m));
         if (current) {
-          current.promos = Array.isArray(m.promos) ? m.promos.filter(p => p && /^[0-9a-f]{64}$/.test(p.h)) : [];
-          current.access = m.access && typeof m.access === 'object' ? m.access : {};
+          meta(current, m);
           listeners.forEach(fn => { try { fn(current); } catch (e) { console.error(e); } });
         }
       }
