@@ -41,7 +41,7 @@
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
         const m = (j.error && j.error.message) || r.status;
-        const th = /INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(m) ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'
+        const th = /INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(m) ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง (ถ้าเคย login ด้วย Google ด้วยอีเมลนี้ รหัสผ่านเดิมจะใช้ไม่ได้ กด "ลืมรหัสผ่าน?" เพื่อตั้งใหม่)'
           : /API_KEY|API key/.test(m) ? 'apiKey ไม่ถูกต้อง ตรวจค่าที่คัดลอกจาก Firebase อีกครั้ง'
           : /OPERATION_NOT_ALLOWED|CONFIGURATION_NOT_FOUND/.test(m) ? 'ยังไม่ได้เปิดการเข้าสู่ระบบแบบอีเมล/รหัสผ่านใน Firebase Authentication'
           : /TOO_MANY/.test(m) ? 'ลองผิดหลายครั้งเกินไป รอสักครู่แล้วลองใหม่' : 'เข้าสู่ระบบไม่สำเร็จ: ' + m;
@@ -49,6 +49,13 @@
       }
       this.idToken = j.idToken; this.refreshToken = j.refreshToken; this.uid = j.localId; this.email = j.email;
       this.exp = Date.now() + (+j.expiresIn || 3600) * 1000; this._saveSess();
+    }
+    async resetPassword(email) {
+      const r = await fetch(`${this.authBase}/accounts:sendOobCode?key=${encodeURIComponent(this.cfg.apiKey)}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requestType: 'PASSWORD_RESET', email })
+      });
+      if (!r.ok) { const j = await r.json().catch(() => ({})); const m = (j.error && j.error.message) || r.status;
+        throw new StoreError(/TOO_MANY|RESET_PASSWORD_EXCEED/.test(m) ? 'ขอรีเซ็ตบ่อยเกินไป รอสักครู่แล้วลองใหม่' : /INVALID_EMAIL|MISSING_EMAIL/.test(m) ? 'อีเมลไม่ถูกต้อง' : 'ส่งอีเมลรีเซ็ตไม่สำเร็จ: ' + m, 'AUTH'); }
     }
     async signOut() { this.idToken = this.refreshToken = null; localStorage.removeItem(this.sessKey); }
     async _token() {

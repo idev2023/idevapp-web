@@ -1,6 +1,6 @@
 /* ติวภาค ก. — ระบบหลังบ้าน (เพิ่ม/ลบ/แก้ ข้อสอบ บทอ่าน บทความ คลิป YouTube ชุดข้อสอบ แล้วกดเผยแพร่ให้แอปดึงไปใช้) */
 'use strict';
-const ADMIN_VERSION = '2.6.0';
+const ADMIN_VERSION = '2.6.1';
 const { esc, sanitize, textToHtml, md, ytId, fnv, bytes, parseCSV, toCSV } = TL;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -1123,11 +1123,16 @@ function loginView(err) {
       <textarea id="cfgt" rows="6" class="mono" placeholder="const firebaseConfig = {&#10;  apiKey: &quot;…&quot;,&#10;  projectId: &quot;…&quot;,&#10;  …&#10;};"></textarea></div>`}
       <div class="fld"><label for="em">อีเมลผู้ดูแล</label><input id="em" type="email" autocomplete="username" required></div>
       <div class="fld"><label for="pw">รหัสผ่าน</label><input id="pw" type="password" autocomplete="current-password" required></div>
-      <button class="btn big wide" type="submit">เข้าสู่ระบบ</button></form>
+      <button class="btn big wide" type="submit">เข้าสู่ระบบ</button>
+      ${hasFb ? '<p class="small center"><button class="link" id="forgot" type="button">ลืมรหัสผ่าน?</button></p>' : ''}</form>
     ${window.TPK_ADMIN_CONFIG ? "" : `<p class="small mute">ยังไม่มีโปรเจกต์ Firebase? ดูขั้นตอนใน "คู่มือระบบหลังบ้าน" (ใช้แผนฟรี ไม่ต้องผูกบัตร)</p>`}
     <p class="small mute center">อยากลองก่อน? <button class="link" id="demo" type="button">เข้าโหมดทดลอง</button> (เก็บในเบราว์เซอร์นี้ แอปมองไม่เห็น)</p></section></div>`;
   const cp = $('#chgp'); if (cp) cp.onclick = e => { e.preventDefault(); localStorage.removeItem('tpkAdmin.cfg'); loginView(); };
   if (window.TPK_ADMIN_CONFIG && !hasFb) { localStorage.setItem('tpkAdmin.cfg', JSON.stringify(Object.assign({ mode: 'firebase' }, window.TPK_ADMIN_CONFIG))); return loginView(err); }
+  const fg = $('#forgot'); if (fg) fg.onclick = async () => {
+    const em = $('#em').value.trim(); if (!/^\S+@\S+\.\S+$/.test(em)) { toast('พิมพ์อีเมลผู้ดูแลในช่องอีเมลก่อน แล้วกด "ลืมรหัสผ่าน?"', true); return $('#em').focus(); }
+    try { await busy('กำลังส่งอีเมล…', () => new FirebaseStore(cfg).resetPassword(em)); toast('ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่ ' + em + ' แล้ว (ดูในสแปมด้วย)'); } catch (er) {}
+  };
   $('#demo').onclick = () => { localStorage.setItem('tpkAdmin.cfg', JSON.stringify({ mode: 'demo' })); start(); };
   $('#lf').onsubmit = async e => {
     e.preventDefault();
