@@ -322,3 +322,9 @@ table.list td.c,table.list th.c{text-align:center}
 .msw.on { border-color: #e0b100; background: #fffaea; }
 .msw .accrow { border: 0; }
 .cols.memoff .acc, .cols.memoff table, .cols.memoff .chip { opacity: .55; }
+
+/* v2.5 วันสอบ */
+.tblwrap { overflow-x: auto; }
+table.exam input, table.exam select { width: 100%; min-width: 0; padding: 6px 8px; font: inherit; }
+table.exam td:first-child { min-width: 220px; }
+table.exam td:nth-child(3), table.exam td:nth-child(4) { min-width: 140px; }

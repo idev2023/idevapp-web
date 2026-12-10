@@ -1,6 +1,6 @@
 /* ติวภาค ก. — ระบบหลังบ้าน (เพิ่ม/ลบ/แก้ ข้อสอบ บทอ่าน บทความ คลิป YouTube ชุดข้อสอบ แล้วกดเผยแพร่ให้แอปดึงไปใช้) */
 'use strict';
-const ADMIN_VERSION = '2.4.0';
+const ADMIN_VERSION = '2.5.0';
 const { esc, sanitize, textToHtml, md, ytId, fnv, bytes, parseCSV, toCSV } = TL;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -70,7 +70,7 @@ const NORM = {
       difficulty: DIFF.some(d => d[0] === r.difficulty) ? r.difficulty : 'medium',
       question: String(r.question || ''), question_html: String(r.question_html || ''),
       choices: [0, 1, 2, 3].map(i => String(ch[i] == null ? '' : ch[i]).trim()), answer: parseAns(r.answer),
-      explanation: String(r.explanation || ''), passage_id: String(r.passage_id || '').trim(), tags: arr(r.tags),
+      explanation: String(r.explanation || ''), hint: String(r.hint || ''), passage_id: String(r.passage_id || '').trim(), tags: arr(r.tags),
       source: String(r.source || ''), origin: originOf(r), premium: bool(r.premium), status: status(r.status)
     };
   },
@@ -84,7 +84,7 @@ const NORM = {
     id: String(r.id || '').trim(), subject: String(r.subject || '').trim(), title: String(r.title || '').trim(), url: String(r.url || r.youtube || '').trim(),
     description: String(r.description || ''), order: num(r.order, 99), premium: bool(r.premium), status: status(r.status)
   }),
-  settings: r => ({ id: String(r.id || 'access'), membership: r.membership === 'on' ? 'on' : 'off', features: Object.assign({}, r.features || {}), ads: r.ads === 'off' ? 'off' : 'on', plans: planNorm(r.plans), pay: payNorm(r.pay) }),
+  settings: r => String(r.id) === 'exam' ? examNorm(r) : ({ id: String(r.id || 'access'), membership: r.membership === 'on' ? 'on' : 'off', features: Object.assign({}, r.features || {}), ads: r.ads === 'off' ? 'off' : 'on', plans: planNorm(r.plans), pay: payNorm(r.pay) }),
   promos: r => ({
     id: String(r.id || '').trim(), code: String(r.code || '').trim().toUpperCase(), h: /^[0-9a-f]{64}$/.test(r.h) ? r.h : '', note: String(r.note || ''),
     exp: /^\d{4}-\d{2}-\d{2}$/.test(r.exp) ? r.exp : '', active: r.active !== false, createdAt: num(r.createdAt, 0)
@@ -195,7 +195,7 @@ function buildContent(version) {
     return {
       id: q.id, subject: q.subject, topic: q.topic, difficulty: q.difficulty,
       html: q.question_html.trim() ? sanitize(q.question_html) : textToHtml(q.question),
-      choices: q.choices, answer: q.answer, explanation: q.explanation, passage: p, premium: !!q.premium, origin: q.origin
+      choices: q.choices, answer: q.answer, explanation: q.explanation, hint: q.hint && q.hint.trim() ? q.hint.trim() : undefined, passage: p, premium: !!q.premium, origin: q.origin
     };
   });
   const P = D.passages.filter(p => used.has(p.id)).map(p => ({ id: p.id, subject: p.subject, title: p.title, html: textToHtml(p.text) }));
@@ -224,7 +224,7 @@ function buildContent(version) {
   const promos = (D.promos || []).filter(p => p.active && p.h).map(p => ({ h: p.h, exp: p.exp || '' }));
   const access = accessOf();
   const manifest = {
-    schema: 'tiwphakko-content/v1', version, publishedAt: new Date().toISOString(), subjects, counts, promos, access,
+    schema: 'tiwphakko-content/v1', version, publishedAt: new Date().toISOString(), subjects, counts, promos, access, exam: examOf(),
     parts: Object.keys(parts).map(id => ({ id, kind: parts[id].kind, count: parts[id].items.length, hash: fnv(json[id]) }))
   };
   return { manifest, json, warn, counts };
@@ -233,7 +233,7 @@ function buildContent(version) {
 /* ---------- เมนูข้าง ---------- */
 const TABS = [
   ['home', 'หน้าแรก', '🏠'], ['questions', 'ข้อสอบ', '📝'], ['articles', 'บทความ', '📖'], ['videos', 'คลิป YouTube', '▶️'], ['sets', 'ชุดข้อสอบ', '⏱️'],
-  ['gen', 'สร้างอัตโนมัติ (Gen)', '🪄'], ['promos', 'โค้ดโปรโมชัน', '🎟️'], ['access', 'ฟรี / สมาชิก', '💎'],
+  ['gen', 'สร้างอัตโนมัติ (Gen)', '🪄'], ['promos', 'โค้ดโปรโมชัน', '🎟️'], ['access', 'ฟรี / สมาชิก', '💎'], ['exam', 'วันสอบ', '📅'],
   ['-', 'เพิ่มเติม'], ['passages', 'บทอ่าน', '📄'], ['subjects', 'หมวดวิชา', '🗂️'], ['io', 'นำเข้า / สำรอง', '📥'], ['settings', 'ตั้งค่า', '⚙️']];
 const pending = () => META.editedAt > META.lastPublished;
 function drawWho() {
@@ -252,7 +252,7 @@ $('#side').addEventListener('click', e => { const b = e.target.closest('[data-ta
 function go(tab, f) { TAB = tab; UI.sel.clear(); if (f) UI.f[tab] = Object.assign({}, f); render(); window.scrollTo(0, 0); }
 function render() {
   drawTabs();
-  ({ home: viewHome, io: viewIO, publish: viewPublish, settings: viewSettings, gen: viewGen, promos: viewPromos, access: viewAccess }[TAB] || viewList)(TAB);
+  ({ home: viewHome, io: viewIO, publish: viewPublish, settings: viewSettings, gen: viewGen, promos: viewPromos, access: viewAccess, exam: viewExam }[TAB] || viewList)(TAB);
 }
 const head = (title, sub, action) => `<header class="ph"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${action || ''}</header>`;
 
@@ -404,6 +404,7 @@ const FIELDS = {
     ['#', 'โจทย์'], ['question', '', 'area', 'กด Enter 2 ครั้ง = ขึ้นย่อหน้าใหม่'],
     ['#', 'ตัวเลือกและคำตอบ'], ['choices', '', 'choices'],
     ['#', 'เฉลยและวิธีคิด'], ['explanation', '', 'area', 'อธิบายว่าทำไมข้อนี้ถูก ผู้ใช้จะเห็นหลังตอบ'],
+    ['hint', 'คำใบ้วิธีคิด (ระหว่างทำข้อ ไม่บอกคำตอบ)', 'area', 'ขึ้นบรรทัดใหม่ = ใบ้ทีละขั้น · ไม่กรอก แอปใช้คำใบ้ตามหัวข้อ'],
     ['#', 'ใครเห็นได้'], ['premium', '', 'premium'], ['status', '', 'status'],
     ['#', 'ที่มาของข้อสอบ'], ['origin', '', 'origin'],
     ['+', 'ตั้งค่าเพิ่มเติม (ไม่กรอกก็ได้)'], ['question_html', 'โจทย์แบบมีตาราง', 'html', 'ถ้าใส่ช่องนี้ แอปจะแสดงช่องนี้แทนโจทย์ด้านบน'],
@@ -878,7 +879,7 @@ function editSet(id, preset) {
 }
 
 /* ---------- นำเข้า/ส่งออก ---------- */
-const CSV_COLS = ['id', 'subject', 'topic', 'difficulty', 'question', 'choice_a', 'choice_b', 'choice_c', 'choice_d', 'answer', 'explanation', 'passage_id', 'tags', 'source', 'premium', 'status', 'question_html', 'origin'];
+const CSV_COLS = ['id', 'subject', 'topic', 'difficulty', 'question', 'choice_a', 'choice_b', 'choice_c', 'choice_d', 'answer', 'explanation', 'passage_id', 'tags', 'source', 'premium', 'status', 'question_html', 'origin', 'hint'];
 function parseFile(name, text) {
   const out = { name, items: { subjects: [], questions: [], passages: [], articles: [], videos: [], sets: [], promos: [], settings: [] }, errors: [], type: '' };
   const push = (kind, raw, where) => {
@@ -977,7 +978,7 @@ function viewIO() {
   $('#bk').onclick = () => { download(`tiwphakko-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ schema: 'tiwphakko-admin-backup/v1', exportedAt: new Date().toISOString(), data: D }, null, 1)); };
   $('#csv').onclick = () => {
     const s = $('#csvSubj').value, qs = D.questions.filter(q => !s || q.subject === s).sort((a, b) => a.subject.localeCompare(b.subject) || a.id.localeCompare(b.id, 'en', { numeric: true }));
-    download(`tiwphakko-questions${s ? '-' + s : ''}.csv`, toCSV([CSV_COLS].concat(qs.map(q => [q.id, q.subject, q.topic, q.difficulty, q.question, ...q.choices, q.answer, q.explanation, q.passage_id, q.tags.join('|'), q.source, q.premium, q.status, q.question_html]))), 'text/csv;charset=utf-8');
+    download(`tiwphakko-questions${s ? '-' + s : ''}.csv`, toCSV([CSV_COLS].concat(qs.map(q => [q.id, q.subject, q.topic, q.difficulty, q.question, ...q.choices, q.answer, q.explanation, q.passage_id, q.tags.join('|'), q.source, q.premium, q.status, q.question_html, q.origin, q.hint]))), 'text/csv;charset=utf-8');
   };
   $('#tpl').onclick = () => download('tiwphakko-questions-template.csv', toCSV([CSV_COLS, ['', 'math', 'อนุกรม', 'easy', '2, 4, 8, 16, ?', '24', '30', '32', '36', 'ค', '2 คูณ 2 ไปเรื่อย ๆ ได้ 32', '', 'อนุกรมเรขาคณิต', 'แต่งเอง', 'false', 'published', '']]), 'text/csv;charset=utf-8');
 }
