@@ -178,3 +178,5 @@
   .ed-tools button{padding:6px 10px;font-size:14px}
   .ed-pages{padding:14px 4px;margin-left:-8px;margin-right:-8px}
 }
+.flist .pass{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.flist .pass input{font:inherit;font-size:14px;width:200px;max-width:100%;padding:6px 10px;border:1px solid #d5dbe6;border-radius:9px;background:#f9fafc}

@@ -78,7 +78,7 @@
 <section class="faq">
   <h2>คำถามที่พบบ่อย</h2>
   <details><summary>รวมได้สูงสุดกี่ไฟล์</summary><p>ไม่จำกัดจำนวนไฟล์ ขึ้นกับหน่วยความจำของเครื่อง โดยทั่วไปรวมไฟล์ขนาดรวมหลายร้อย MB ได้บนคอมพิวเตอร์ ส่วนมือถืออาจช้ากว่า</p></details>
-  <details><summary>ไฟล์ PDF ที่ตั้งรหัสผ่านไว้ใช้ได้ไหม</summary><p>ไฟล์ที่ต้องใส่รหัสผ่านเพื่อเปิดอ่านจะรวมไม่ได้ ให้ปลดรหัสผ่านก่อน ไฟล์ที่ล็อกเฉพาะการแก้ไขอาจรวมได้แต่บางหน้าอาจแสดงไม่ถูกต้อง</p></details>
+  <details><summary>ไฟล์ PDF ที่ล็อกหรือตั้งรหัสผ่านไว้ใช้ได้ไหม</summary><p>ได้ ไฟล์ที่ล็อกห้ามแก้ไขหรือห้ามพิมพ์ ระบบจะปลดล็อกให้อัตโนมัติ ส่วนไฟล์ที่ต้องใส่รหัสผ่านก่อนเปิด จะมีช่องให้ใส่รหัสผ่านของไฟล์นั้น ไฟล์ที่รวมเสร็จจะไม่มีรหัสผ่าน ใช้กับไฟล์ที่คุณมีสิทธิ์ใช้งานเท่านั้น</p></details>
   <details><summary>ลบบางหน้าออกได้ไหม</summary><p>ได้ หลังเลือกไฟล์จะเห็นภาพตัวอย่างทุกหน้า กดที่หน้าที่ไม่ต้องการ หน้านั้นจะจางลงและขึ้นว่า "ลบ" และจะไม่ถูกรวมในไฟล์ใหม่ กดอีกครั้งเพื่อนำกลับ</p></details>
   <details><summary>รูปภาพจะถูกใส่อย่างไร</summary><p>รูป JPG และ PNG แต่ละรูปจะเป็น 1 หน้าขนาด A4 (แนวตั้งหรือแนวนอนตามสัดส่วนรูป) และย่อให้พอดีหน้า</p></details>
 </section>
@@ -92,7 +92,7 @@
   </div>
 </footer>
 <script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
-<script src="/tools/assets/pdf-lib.min.js"></script>
+<script src="/tools/assets/pdf-lib-crypt.min.js"></script>
 <script>
 (function () {
   var PDFDocument = PDFLib.PDFDocument;
@@ -119,32 +119,75 @@
     });
     return pdfjs;
   }
+  // previews are drawn only for pages scrolled into view, one page at a time per file
+  var seen = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
+    entries.slice().reverse().forEach(function (e) {  // reversed: the queue is drawn newest first, so the top of the screen comes first
+      if (!e.isIntersecting) return;
+      seen.unobserve(e.target);
+      var li = e.target.closest('li'), it = li && items.find(function (x) { return String(x.id) === li.dataset.id; });
+      if (it) want(it, +e.target.dataset.p);
+    });
+  }, { rootMargin: '400px' }) : null;
+  function observeThumbs() {
+    if (seen) seen.disconnect();
+    items.forEach(function (it) {
+      if (it.kind !== 'pdf' || !it.doc) return;
+      list.querySelectorAll('[data-id="' + it.id + '"] .pg').forEach(function (b) {
+        var p = +b.dataset.p;
+        if (it.thumbs[p]) return;
+        if (seen) seen.observe(b); else want(it, p);
+      });
+    });
+  }
+  // newest request first, so the pages on screen are drawn before ones scrolled past
+  function want(it, p) {
+    if (!it.doc || it.gone || it.thumbs[p] || it.pending[p]) return;
+    it.pending[p] = true; it.queue.push(p);
+    if (!it.busy) drawNext(it);
+  }
+  function drawNext(it) {
+    if (it.gone || !it.queue.length) { it.busy = false; return; }
+    it.busy = true;
+    var p = it.queue.pop();
+    it.doc.getPage(p + 1).then(function (page) {
+      var v = page.getViewport({ scale: 1 }), scale = Math.min(140 / v.width, 184 / v.height);
+      var vp = page.getViewport({ scale: scale }), c = document.createElement('canvas');
+      c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+      return page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise.then(function () {
+        page.cleanup();
+        it.thumbs[p] = c;
+        var slot = list.querySelector('[data-id="' + it.id + '"] .pg[data-p="' + p + '"] .th');
+        if (slot) { slot.textContent = ''; slot.appendChild(c); }
+      });
+    }).catch(function (e) { console.warn('preview failed for page ' + (p + 1), e); }).then(function () { drawNext(it); });
+  }
   function loadThumbs(it) {
-    it.thumbs = [];
+    it.thumbs = []; it.pending = []; it.queue = []; it.busy = false;
     getPdfjs().then(function (lib) {
       if (it.gone) return;
-      it.task = lib.getDocument({ data: new Uint8Array(it.bytes.slice(0)), isEvalSupported: false });
-      return it.task.promise.then(function (doc) {
-        var i = 0;
-        function next() {
-          if (it.gone || i >= it.pages) return doc.destroy();
-          var n = ++i;
-          return doc.getPage(n).then(function (page) {
-            var v = page.getViewport({ scale: 1 }), scale = Math.min(140 / v.width, 184 / v.height);
-            var vp = page.getViewport({ scale: scale }), c = document.createElement('canvas');
-            c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
-            return page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise.then(function () {
-              it.thumbs[n - 1] = c;
-              var slot = list.querySelector('[data-id="' + it.id + '"] .pg[data-p="' + (n - 1) + '"] .th');
-              if (slot) { slot.textContent = ''; slot.appendChild(c); }
-            });
-          }).then(next);
-        }
-        return next();
-      });
+      it.task = lib.getDocument({ data: new Uint8Array(it.bytes.slice(0)), password: it.password || '', isEvalSupported: false });
+      return it.task.promise.then(function (doc) { it.doc = doc; observeThumbs(); });
     }).catch(function (e) { console.warn('preview unavailable', e); });
   }
-  function dropThumbs(it) { it.gone = true; if (it.task) it.task.destroy(); if (it.url) URL.revokeObjectURL(it.url); }
+  function dropThumbs(it) { it.gone = true; if (it.task) it.task.destroy(); it.doc = null; if (it.url) URL.revokeObjectURL(it.url); }
+
+  // Locked PDFs (encrypted, often with an empty open password) are decrypted, otherwise their pages come out blank
+  function openPdf(it, password) {
+    return PDFDocument.load(it.bytes.slice(0), { ignoreEncryption: true, updateMetadata: false }).then(function (probe) {
+      if (!probe.isEncrypted) return probe;
+      it.encrypted = true;
+      return PDFDocument.load(it.bytes.slice(0), { password: password, updateMetadata: false }).catch(function () {
+        it.needPass = true; it.passErr = password !== '';
+        return null;
+      });
+    }).then(function (doc) {
+      if (!doc) return;
+      it.needPass = false; it.password = password;
+      it.pages = doc.getPageCount();
+      it.keep = []; for (var i = 0; i < it.pages; i++) it.keep.push(true);
+      loadThumbs(it);
+    });
+  }
 
   function addFiles(files) {
     var bad = 0;
@@ -156,12 +199,7 @@
       f.arrayBuffer().then(function (buf) {
         it.bytes = buf;
         if (kind !== 'pdf') { it.keep = [true]; it.url = URL.createObjectURL(f); return; }
-        return PDFDocument.load(buf, { ignoreEncryption: true, updateMetadata: false }).then(function (doc) {
-          it.pages = doc.getPageCount();
-          it.keep = []; for (var i = 0; i < it.pages; i++) it.keep.push(true);
-          if (doc.isEncrypted) it.warn = 'ไฟล์นี้ถูกล็อก บางหน้าอาจแสดงไม่ถูกต้อง';
-          loadThumbs(it);
-        });
+        return openPdf(it, '');
       }).catch(function () {
         it.err = 'เปิดไฟล์นี้ไม่ได้ (ไฟล์เสียหรือมีรหัสผ่าน)';
       }).then(function () { it.loading = false; render(); });
@@ -227,8 +265,19 @@
       var meta = el('div', 'meta');
       if (it.loading) meta.textContent = 'กำลังอ่านไฟล์…';
       else if (it.err) { meta.textContent = it.err; meta.className = 'meta err'; }
-      else meta.textContent = size(it.file.size) + ' · ' + it.pages + ' หน้า' + (it.warn ? ' · ' + it.warn : '');
+      else if (it.needPass) { meta.textContent = it.passErr ? 'รหัสผ่านไม่ถูกต้อง ลองอีกครั้ง' : 'ไฟล์นี้ต้องใส่รหัสผ่านก่อนเปิด'; meta.className = 'meta err'; }
+      else meta.textContent = size(it.file.size) + ' · ' + it.pages + ' หน้า' + (it.encrypted ? ' · ปลดล็อกแล้ว' : '');
       mid.appendChild(nm); mid.appendChild(meta);
+      if (it.needPass && !it.loading) {
+        var pf = el('form', 'pass'), pi = el('input'), pb = el('button', 'btn btn-ghost btn-sm', 'ปลดล็อก');
+        pi.type = 'password'; pi.placeholder = 'รหัสผ่านของไฟล์'; pi.autocomplete = 'off'; pi.setAttribute('aria-label', 'รหัสผ่านของไฟล์');
+        pb.type = 'submit';
+        pf.onsubmit = function (e) {
+          e.preventDefault(); it.loading = true; render();
+          openPdf(it, pi.value).catch(function () { it.err = 'เปิดไฟล์นี้ไม่ได้ (ไฟล์เสียหรือมีรหัสผ่าน)'; }).then(function () { it.loading = false; render(); });
+        };
+        pf.appendChild(pi); pf.appendChild(pb); mid.appendChild(pf);
+      }
       var ctl = el('div', 'ctl');
       var up = el('button', 'up'); up.type = 'button'; up.innerHTML = '<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 15 6-6 6 6\"/></svg>'; up.setAttribute('aria-label', 'เลื่อนขึ้น'); up.disabled = idx === 0;
       var dn = el('button', 'dn'); dn.type = 'button'; dn.innerHTML = '<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 15 6-6 6 6\"/></svg>'; dn.style.transform = 'rotate(180deg)'; dn.setAttribute('aria-label', 'เลื่อนลง'); dn.disabled = idx === items.length - 1;
@@ -238,7 +287,7 @@
       rm.onclick = function () { dropThumbs(it); items = items.filter(function (x) { return x !== it; }); $('done').hidden = true; render(); };
       ctl.appendChild(up); ctl.appendChild(dn); ctl.appendChild(rm);
       li.appendChild(ic); li.appendChild(mid); li.appendChild(ctl);
-      if (!it.loading && !it.err) {
+      if (!it.loading && !it.err && !it.needPass) {
         var pages = el('div', 'pages');
         for (var p = 0; p < it.pages; p++) pages.appendChild(pageButton(it, p));
         if (it.kind === 'pdf') { var info = el('div', 'pinfo'); fillInfo(info, it); pages.appendChild(info); }
@@ -258,12 +307,13 @@
       list.appendChild(li);
     });
     updateSum();
+    observeThumbs();
   }
 
   function updateSum() {
     var pages = 0, ready = items.length > 0;
     items.forEach(function (it) {
-      if (it.loading || it.err) { ready = false; return; }
+      if (it.loading || it.err || it.needPass) { ready = false; return; }
       pages += kept(it).length;
     });
     $('sum').hidden = !items.length;
@@ -287,7 +337,7 @@
         return p.then(function () {
           if (it.kind === 'pdf') {
             if (!kept(it).length) return;
-            return PDFDocument.load(it.bytes, { ignoreEncryption: true }).then(function (src) {
+            return PDFDocument.load(it.bytes.slice(0), it.encrypted ? { password: it.password } : { ignoreEncryption: true }).then(function (src) {
               return out.copyPages(src, kept(it));
             }).then(function (pgs) { pgs.forEach(function (pg) { out.addPage(pg); }); });
           }
