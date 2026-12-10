@@ -267,7 +267,7 @@ function home() {
   if ($('updok')) $('updok').onclick = () => { localStorage.setItem(SEENVER, String(window.APP_BUILD || 0)); render(); };
 }
 /* ---------- แจ้งเวอร์ชันใหม่ / มีอะไรใหม่ ---------- */
-const WHATS_NEW = ['ดึงหน้าจอลงเพื่อรีเฟรชเนื้อหาและเช็กเวอร์ชันใหม่', 'ข่าวสำคัญจาก ก.พ. แจ้งเตือนพร้อมลิงก์', 'ฝึกโจทย์จากบทความ เลือกหัวข้อ จำนวนข้อ ความยาก', 'เลือกธีมสว่าง/มืดเอง ตัวหนังสือชัดขึ้น', 'แก้เสียงอ่านให้ใช้ได้ทุกเครื่อง'];
+const WHATS_NEW = ['สมัครสมาชิกด้วย QR พร้อมเพย์ได้แล้ว (แอปเช็กช่องทางชำระเงินล่าสุดทุกครั้งที่เปิด)', 'ดึงหน้าจอลงเพื่อรีเฟรชเนื้อหาและเช็กเวอร์ชันใหม่', 'ข่าวสำคัญจาก ก.พ. แจ้งเตือนพร้อมลิงก์', 'ฝึกโจทย์จากบทความ เลือกหัวข้อ จำนวนข้อ ความยาก', 'เลือกธีมสว่าง/มืดเอง ตัวหนังสือชัดขึ้น', 'แก้เสียงอ่านให้ใช้ได้ทุกเครื่อง'];
 const SEENVER = 'tiwphakko-seen-build';
 const justUpdated = () => { const b = +window.APP_BUILD || 0, s = +localStorage.getItem(SEENVER) || 0; if (!s) { localStorage.setItem(SEENVER, String(b)); return false; } return b > s; };
 const updList = a => `<ul class="whats">${a.slice(0, 5).map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
@@ -1204,6 +1204,7 @@ function qrButtons() {
     <button class="btn${canTrial ? ' ghost' : ' gold'}" id="mqr" ${canTrial ? '' : 'style="min-height:58px;font-size:18px"'}>${u ? '' : 'เข้าสู่ระบบแล้ว'}ชำระด้วย QR พร้อมเพย์</button>
     <div class="trust"><span>🔒 ชำระผ่าน I-Payment</span><span>🏦 ทุกธนาคาร</span><span>🚫 ไม่ต่ออายุเอง</span></div>`;
 }
+let memberChecked = 0;
 function member() {
   setTop('สมาชิก', true);
   if (!paidOn() && !Member.isActive()) { go('home', true); return; }   // ระบบสมาชิกปิดอยู่: ทุกอย่างฟรี
@@ -1229,7 +1230,14 @@ function member() {
     if (Member.storeActive()) h += `<p class="mute">ขอบคุณที่สนับสนุน ต่ออายุหรือยกเลิกได้ที่การตั้งค่าการสมัครของ${plat}</p>
       <button class="btn ghost" id="mmanage">จัดการ/ยกเลิกการสมัคร</button>`;
   } else if (Member.comingSoon()) {
-    h += `<div class="soon"><b>⏳ เปิดให้สมัครเร็ว ๆ นี้</b><p class="small" style="margin:4px 0 0">ระบบสมาชิกจะเปิดเมื่อแอปขึ้น Google Play ระหว่างนี้ใช้ข้อฝึก บทความ และชุดวัดพื้นฐานได้ฟรี</p></div>
+    // ค่าในเครื่องอาจเก่า (เช็กหลังบ้านชั่วโมงละครั้ง): ตรวจใหม่ทันที ถ้าเปิดรับชำระแล้วหน้านี้จะเปลี่ยนเป็นปุ่ม QR เอง
+    const chk = TC && Date.now() - memberChecked > 20000;
+    if (chk) {
+      memberChecked = Date.now();
+      TC.sync({ force: true }).then(() => { if (routeName() === 'member' && Member.qrPay()) { rebuild(); render(); } }, () => {});
+    }
+    const cv = C && C.version, pv = C && C.access && C.access.pay ? (C.access.pay.ipayment || 'off') : '-';
+    h += `<div class="soon"><b>⏳ เปิดให้สมัครเร็ว ๆ นี้</b><p class="small" style="margin:4px 0 0">${chk ? 'กำลังตรวจสอบช่องทางชำระเงินล่าสุด… ' : ''}ถ้ายังขึ้นข้อความนี้ ให้ดึงหน้าจอลงเพื่อรีเฟรช ระหว่างนี้ใช้ข้อฝึก บทความ และชุดวัดพื้นฐานได้ฟรี</p><p class="small" style="margin:4px 0 0;opacity:.6">ข้อมูลระบบ: เนื้อหา v${esc(String(cv || '-'))} · ชำระเงิน ${esc(pv)}${window.AndroidApp ? ' · Android ' + esc((() => { try { return window.AndroidApp.installer() || 'apk'; } catch (e) { return 'apk'; } })()) : ' · เว็บ'}</p></div>
       <div class="plans">${plans.map(p => `<div class="plan"><b>${p.months === 12 ? 'รายปี' : 'รายเดือน'}</b><span class="pp">${esc(String(p.price).replace(/\.00(?=\D*$)/, ''))}<small> / ${esc(p.unit)}</small></span>${trial ? `<span class="small">ทดลองฟรี ${trial} วัน</span>` : ''}</div>`).join('')}</div></div>`;
     view.innerHTML = h + promoCard() + `<div class="card"><p class="small" style="margin:0"><a href="#terms">เงื่อนไขการใช้และการสมัครสมาชิก</a> · <a href="https://idevapp.me/tiwphakko/privacy">นโยบายความเป็นส่วนตัว</a></p></div>`;
     bindPromo();
@@ -1617,7 +1625,7 @@ if (TC) {
     rebuild(); render();
     TC.onUpdate(refresh);
     const after = () => { Account.refreshMe(); News.sync(); };
-    TC.ready().then(c => { if (c !== C) refresh(); TC.sync().then(after, after); });
+    TC.ready().then(c => { if (c !== C) refresh(); TC.sync({ force: true }).then(after, after); });   // ตอนเปิดแอปดึงค่าล่าสุดเสมอ (สิทธิ์/ราคา/การชำระเงินเปลี่ยนได้ทุกเมื่อ)
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { TC.sync().then(after, after); } });
   });
 } else render();
