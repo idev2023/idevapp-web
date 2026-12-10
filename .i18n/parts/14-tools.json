@@ -40,11 +40,8 @@
 "ไฟล์ถูกอ่านและรวมด้วย JavaScript บนเครื่องของคุณเท่านั้น ไม่มีการอัปโหลดไปที่ใด ปิดหน้านี้แล้วข้อมูลหายไปทั้งหมด": "Files are read and merged by JavaScript on your device only. Nothing is uploaded, and everything is gone when you close this page.",
 "รวมได้สูงสุดกี่ไฟล์": "How many files can I merge?",
 "ไม่จำกัดจำนวนไฟล์ ขึ้นกับหน่วยความจำของเครื่อง โดยทั่วไปรวมไฟล์ขนาดรวมหลายร้อย MB ได้บนคอมพิวเตอร์ ส่วนมือถืออาจช้ากว่า": "There is no limit on the number of files; it depends on your device's memory. Computers can usually merge files totalling several hundred MB; phones may be slower.",
-"ไฟล์ PDF ที่ตั้งรหัสผ่านไว้ใช้ได้ไหม": "Can I use password-protected PDFs?",
-"ไฟล์ที่ต้องใส่รหัสผ่านเพื่อเปิดอ่านจะรวมไม่ได้ ให้ปลดรหัสผ่านก่อน ไฟล์ที่ล็อกเฉพาะการแก้ไขอาจรวมได้แต่บางหน้าอาจแสดงไม่ถูกต้อง": "Files that need a password to open cannot be merged; remove the password first. Files locked only against editing may merge, but some pages may not display correctly.",
 "รูปภาพจะถูกใส่อย่างไร": "How are images added?",
 "รูป JPG และ PNG แต่ละรูปจะเป็น 1 หน้าขนาด A4 (แนวตั้งหรือแนวนอนตามสัดส่วนรูป) และย่อให้พอดีหน้า": "Each JPG or PNG image becomes one A4 page (portrait or landscape to match the image) and is scaled to fit.",
-"ไฟล์นี้ถูกล็อก บางหน้าอาจแสดงไม่ถูกต้อง": "This file is locked; some pages may not display correctly",
 "เปิดไฟล์นี้ไม่ได้ (ไฟล์เสียหรือมีรหัสผ่าน)": "Cannot open this file (damaged or password-protected)",
 "ข้ามไฟล์ที่ไม่ใช่ PDF / JPG / PNG": "Skipped files that are not PDF / JPG / PNG:",
 "ไฟล์": "file(s)",
@@ -175,5 +172,12 @@
 "หน้าที่": "Page",
 "กดเพื่อลบหน้านี้": "Click to remove this page",
 "กดเพื่อนำหน้านี้กลับ": "Click to bring this page back",
-"นำทุกหน้ากลับ": "Bring all pages back"
+"นำทุกหน้ากลับ": "Bring all pages back",
+"ไฟล์ PDF ที่ล็อกหรือตั้งรหัสผ่านไว้ใช้ได้ไหม": "Can I use locked or password-protected PDFs?",
+"ได้ ไฟล์ที่ล็อกห้ามแก้ไขหรือห้ามพิมพ์ ระบบจะปลดล็อกให้อัตโนมัติ ส่วนไฟล์ที่ต้องใส่รหัสผ่านก่อนเปิด จะมีช่องให้ใส่รหัสผ่านของไฟล์นั้น ไฟล์ที่รวมเสร็จจะไม่มีรหัสผ่าน ใช้กับไฟล์ที่คุณมีสิทธิ์ใช้งานเท่านั้น": "Yes. Files locked against editing or printing are unlocked automatically. For files that need a password to open, a box appears where you can enter it. The merged file has no password. Only use files you have the right to use.",
+"รหัสผ่านไม่ถูกต้อง ลองอีกครั้ง": "Wrong password, try again",
+"ไฟล์นี้ต้องใส่รหัสผ่านก่อนเปิด": "This file needs a password to open",
+"· ปลดล็อกแล้ว": "· unlocked",
+"ปลดล็อก": "Unlock",
+"รหัสผ่านของไฟล์": "File password"
 }
