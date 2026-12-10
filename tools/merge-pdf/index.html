@@ -65,11 +65,12 @@
   <div class="card">
     <h2><span class="n">2</span>รวมไฟล์และดาวน์โหลด</h2>
     <label class="f"><span>ชื่อไฟล์ที่ได้</span><input type="text" id="outName" value="merged.pdf" autocomplete="off"></label>
-    <p class="muted" style="margin:0">ลากไอคอนทางซ้าย หรือกดปุ่มลูกศรเพื่อเรียงลำดับ ช่อง "หน้า" เว้นว่างไว้ = ใช้ทุกหน้า หรือพิมพ์เช่น 1-3, 5, 8-</p>
+    <p class="muted" style="margin:0">ลากไอคอนทางซ้าย หรือกดปุ่มลูกศรเพื่อเรียงลำดับไฟล์ กดที่ภาพหน้าเพื่อลบหน้านั้นออก (กดอีกครั้งเพื่อนำกลับ)</p>
     <div class="actions">
       <button type="button" class="btn btn-primary" id="go" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>รวมไฟล์ PDF</button>
     </div>
     <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    <div class="done" id="done" hidden><a class="btn btn-ghost btn-sm" id="openOut" href="#" target="_blank" rel="noopener">เปิดดูไฟล์ที่รวมแล้ว</a><a class="btn btn-ghost btn-sm" id="dlOut" href="#">ดาวน์โหลดอีกครั้ง</a></div>
     <div class="note"><b>ความเป็นส่วนตัว:</b> ไฟล์ถูกอ่านและรวมด้วย JavaScript บนเครื่องของคุณเท่านั้น ไม่มีการอัปโหลดไปที่ใด ปิดหน้านี้แล้วข้อมูลหายไปทั้งหมด</div>
   </div>
 </section>
@@ -78,7 +79,7 @@
   <h2>คำถามที่พบบ่อย</h2>
   <details><summary>รวมได้สูงสุดกี่ไฟล์</summary><p>ไม่จำกัดจำนวนไฟล์ ขึ้นกับหน่วยความจำของเครื่อง โดยทั่วไปรวมไฟล์ขนาดรวมหลายร้อย MB ได้บนคอมพิวเตอร์ ส่วนมือถืออาจช้ากว่า</p></details>
   <details><summary>ไฟล์ PDF ที่ตั้งรหัสผ่านไว้ใช้ได้ไหม</summary><p>ไฟล์ที่ต้องใส่รหัสผ่านเพื่อเปิดอ่านจะรวมไม่ได้ ให้ปลดรหัสผ่านก่อน ไฟล์ที่ล็อกเฉพาะการแก้ไขอาจรวมได้แต่บางหน้าอาจแสดงไม่ถูกต้อง</p></details>
-  <details><summary>เลือกเฉพาะบางหน้าได้ไหม</summary><p>ได้ พิมพ์เลขหน้าในช่อง "หน้า" ของแต่ละไฟล์ เช่น 1-3, 5 หรือ 4- (ตั้งแต่หน้า 4 ถึงหน้าสุดท้าย) พิมพ์หน้าซ้ำหรือเรียงย้อนก็ได้ เช่น 3, 2, 1</p></details>
+  <details><summary>ลบบางหน้าออกได้ไหม</summary><p>ได้ หลังเลือกไฟล์จะเห็นภาพตัวอย่างทุกหน้า กดที่หน้าที่ไม่ต้องการ หน้านั้นจะจางลงและขึ้นว่า "ลบ" และจะไม่ถูกรวมในไฟล์ใหม่ กดอีกครั้งเพื่อนำกลับ</p></details>
   <details><summary>รูปภาพจะถูกใส่อย่างไร</summary><p>รูป JPG และ PNG แต่ละรูปจะเป็น 1 หน้าขนาด A4 (แนวตั้งหรือแนวนอนตามสัดส่วนรูป) และย่อให้พอดีหน้า</p></details>
 </section>
 </div>
@@ -95,7 +96,7 @@
 <script>
 (function () {
   var PDFDocument = PDFLib.PDFDocument;
-  var items = [], seq = 0, busy = false, dragId = null;
+  var items = [], seq = 0, busy = false, dragId = null, outUrl = null, pdfjs = null;
   var $ = function (id) { return document.getElementById(id); };
   var list = $('list'), drop = $('drop'), pick = $('pick'), go = $('go'), msg = $('msg');
 
@@ -103,48 +104,67 @@
   function say(text, cls) { msg.textContent = text; msg.className = 'msg ' + (cls || ''); }
   function kindOf(f) {
     var n = f.name.toLowerCase();
-    if (f.type === 'application/pdf' || /\.pdf$/.test(n)) return 'pdf';
-    if (f.type === 'image/jpeg' || /\.jpe?g$/.test(n)) return 'jpg';
-    if (f.type === 'image/png' || /\.png$/.test(n)) return 'png';
+    if (f.type === 'application/pdf' || n.slice(-4) === '.pdf') return 'pdf';
+    if (f.type === 'image/jpeg' || n.slice(-4) === '.jpg' || n.slice(-5) === '.jpeg') return 'jpg';
+    if (f.type === 'image/png' || n.slice(-4) === '.png') return 'png';
     return '';
   }
+  // 0-based indexes of the pages that will go into the merged file
+  function kept(it) { var out = []; (it.keep || [true]).forEach(function (k, i) { if (k) out.push(i); }); return out; }
 
-  // "1-3, 5, 8-" -> [0,1,2,4,7,...]; '' -> all pages; null when invalid
-  function parseRange(s, total) {
-    s = (s || '').replace(/\s+/g, '');
-    if (!s) { var all = []; for (var i = 0; i < total; i++) all.push(i); return all; }
-    var out = [], parts = s.split(',');
-    for (var p = 0; p < parts.length; p++) {
-      var m = /^(\d*)(-?)(\d*)$/.exec(parts[p]);
-      if (!m || (!m[1] && !m[3])) return null;
-      var a = m[1] ? +m[1] : 1, b = m[2] ? (m[3] ? +m[3] : total) : a;
-      if (a < 1 || b < 1 || a > total || b > total) return null;
-      var step = a <= b ? 1 : -1;
-      for (var k = a; k !== b + step; k += step) out.push(k - 1);
-    }
-    return out;
+  // page previews: pdf.js is loaded only when the first PDF is added; without it the page buttons show numbers only
+  function getPdfjs() {
+    if (!pdfjs) pdfjs = import('/tools/assets/pdfjs/pdf.min.js').then(function (m) {
+      m.GlobalWorkerOptions.workerSrc = '/tools/assets/pdfjs/pdf.worker.min.js'; return m;
+    });
+    return pdfjs;
   }
+  function loadThumbs(it) {
+    it.thumbs = [];
+    getPdfjs().then(function (lib) {
+      if (it.gone) return;
+      it.task = lib.getDocument({ data: new Uint8Array(it.bytes.slice(0)), isEvalSupported: false });
+      return it.task.promise.then(function (doc) {
+        var i = 0;
+        function next() {
+          if (it.gone || i >= it.pages) return doc.destroy();
+          var n = ++i;
+          return doc.getPage(n).then(function (page) {
+            var v = page.getViewport({ scale: 1 }), scale = Math.min(140 / v.width, 184 / v.height);
+            var vp = page.getViewport({ scale: scale }), c = document.createElement('canvas');
+            c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+            return page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise.then(function () {
+              it.thumbs[n - 1] = c;
+              var slot = list.querySelector('[data-id="' + it.id + '"] .pg[data-p="' + (n - 1) + '"] .th');
+              if (slot) { slot.textContent = ''; slot.appendChild(c); }
+            });
+          }).then(next);
+        }
+        return next();
+      });
+    }).catch(function (e) { console.warn('preview unavailable', e); });
+  }
+  function dropThumbs(it) { it.gone = true; if (it.task) it.task.destroy(); if (it.url) URL.revokeObjectURL(it.url); }
 
   function addFiles(files) {
     var bad = 0;
     Array.prototype.forEach.call(files, function (f) {
       var kind = kindOf(f);
       if (!kind) { bad++; return; }
-      var it = { id: ++seq, file: f, kind: kind, pages: kind === 'pdf' ? 0 : 1, range: '', err: '', loading: kind === 'pdf' };
+      var it = { id: ++seq, file: f, kind: kind, pages: kind === 'pdf' ? 0 : 1, err: '', loading: true };
       items.push(it);
-      if (kind === 'pdf') {
-        f.arrayBuffer().then(function (buf) {
-          it.bytes = buf;
-          return PDFDocument.load(buf, { ignoreEncryption: true, updateMetadata: false });
-        }).then(function (doc) {
+      f.arrayBuffer().then(function (buf) {
+        it.bytes = buf;
+        if (kind !== 'pdf') { it.keep = [true]; it.url = URL.createObjectURL(f); return; }
+        return PDFDocument.load(buf, { ignoreEncryption: true, updateMetadata: false }).then(function (doc) {
           it.pages = doc.getPageCount();
+          it.keep = []; for (var i = 0; i < it.pages; i++) it.keep.push(true);
           if (doc.isEncrypted) it.warn = 'ไฟล์นี้ถูกล็อก บางหน้าอาจแสดงไม่ถูกต้อง';
-        }).catch(function () {
-          it.err = 'เปิดไฟล์นี้ไม่ได้ (ไฟล์เสียหรือมีรหัสผ่าน)';
-        }).then(function () { it.loading = false; render(); });
-      } else {
-        f.arrayBuffer().then(function (buf) { it.bytes = buf; render(); });
-      }
+          loadThumbs(it);
+        });
+      }).catch(function () {
+        it.err = 'เปิดไฟล์นี้ไม่ได้ (ไฟล์เสียหรือมีรหัสผ่าน)';
+      }).then(function () { it.loading = false; render(); });
     });
     if (bad) say('ข้ามไฟล์ที่ไม่ใช่ PDF / JPG / PNG ' + bad + ' ไฟล์', 'err'); else say('');
     render();
@@ -160,41 +180,70 @@
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
+  function pageInfo(it) {
+    var k = kept(it).length;
+    return k === it.pages ? 'ใช้ทุกหน้า' : 'เหลือ ' + k + ' จาก ' + it.pages + ' หน้า';
+  }
+
+  function pageButton(it, p) {
+    var b = el('button', 'pg' + (it.keep[p] ? '' : ' off')); b.type = 'button'; b.dataset.p = p;
+    b.setAttribute('aria-pressed', it.keep[p] ? 'false' : 'true');
+    b.setAttribute('aria-label', 'หน้าที่ ' + (p + 1));
+    var th = el('span', 'th');
+    if (it.kind !== 'pdf') { var im = el('img'); im.src = it.url; im.alt = ''; th.appendChild(im); }
+    else if (it.thumbs && it.thumbs[p]) th.appendChild(it.thumbs[p]);
+    else th.textContent = p + 1;
+    b.appendChild(th);
+    b.appendChild(el('span', 'n', it.keep[p] ? String(p + 1) : 'ลบ'));
+    if (it.kind === 'pdf') {
+      b.appendChild(el('span', 'x', it.keep[p] ? '×' : '↺'));
+      b.title = it.keep[p] ? 'กดเพื่อลบหน้านี้' : 'กดเพื่อนำหน้านี้กลับ';
+      b.onclick = function () {
+        it.keep[p] = !it.keep[p];
+        var nb = pageButton(it, p); b.replaceWith(nb); nb.focus();
+        var info = list.querySelector('[data-id="' + it.id + '"] .pinfo');
+        if (info) fillInfo(info, it);
+        updateSum();
+      };
+    } else b.disabled = true;
+    return b;
+  }
+
+  function fillInfo(info, it) {
+    info.textContent = pageInfo(it) + ' ';
+    if (kept(it).length < it.pages) {
+      var all = el('button', '', 'นำทุกหน้ากลับ'); all.type = 'button';
+      all.onclick = function () { it.keep = it.keep.map(function () { return true; }); render(); };
+      info.appendChild(all);
+    }
+  }
+
   function render() {
     list.innerHTML = '';
-    var pages = 0, ready = items.length > 0;
     items.forEach(function (it, idx) {
       var li = el('li'); li.dataset.id = it.id; li.draggable = true;
       var ic = el('div', 'ic' + (it.kind === 'pdf' ? '' : ' img'), it.kind.toUpperCase()); ic.title = 'ลากเพื่อเรียงลำดับ';
       var mid = el('div'), nm = el('div', 'nm', (idx + 1) + '. ' + it.file.name); nm.title = it.file.name;
       var meta = el('div', 'meta');
-      if (it.loading) { meta.textContent = 'กำลังอ่านไฟล์…'; ready = false; }
-      else if (it.err) { meta.textContent = it.err; meta.className = 'meta err'; ready = false; }
-      else {
-        meta.textContent = size(it.file.size) + ' · ' + it.pages + ' หน้า' + (it.warn ? ' · ' + it.warn : '');
-      }
+      if (it.loading) meta.textContent = 'กำลังอ่านไฟล์…';
+      else if (it.err) { meta.textContent = it.err; meta.className = 'meta err'; }
+      else meta.textContent = size(it.file.size) + ' · ' + it.pages + ' หน้า' + (it.warn ? ' · ' + it.warn : '');
       mid.appendChild(nm); mid.appendChild(meta);
-      if (it.kind === 'pdf' && !it.loading && !it.err) {
-        var rng = el('label', 'rng'); rng.appendChild(document.createTextNode('หน้า'));
-        var inp = el('input'); inp.type = 'text'; inp.value = it.range; inp.placeholder = 'ทุกหน้า (1-' + it.pages + ')'; inp.inputMode = 'numeric';
-        var sel = parseRange(it.range, it.pages);
-        if (!sel) { inp.className = 'bad'; ready = false; } else pages += sel.length;
-        inp.addEventListener('input', function () {
-          it.range = inp.value;
-          var ok = parseRange(it.range, it.pages); inp.className = ok ? '' : 'bad';
-          updateSum();
-        });
-        rng.appendChild(inp); mid.appendChild(rng);
-      } else if (!it.loading && !it.err) pages += it.pages;
       var ctl = el('div', 'ctl');
       var up = el('button', 'up'); up.type = 'button'; up.innerHTML = '<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 15 6-6 6 6\"/></svg>'; up.setAttribute('aria-label', 'เลื่อนขึ้น'); up.disabled = idx === 0;
       var dn = el('button', 'dn'); dn.type = 'button'; dn.innerHTML = '<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 15 6-6 6 6\"/></svg>'; dn.style.transform = 'rotate(180deg)'; dn.setAttribute('aria-label', 'เลื่อนลง'); dn.disabled = idx === items.length - 1;
-      var rm = el('button', 'rm'); rm.type = 'button'; rm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>'; rm.setAttribute('aria-label', 'ลบไฟล์นี้');
+      var rm = el('button', 'rm'); rm.type = 'button'; rm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>'; rm.setAttribute('aria-label', 'ลบไฟล์นี้'); rm.title = 'ลบไฟล์นี้';
       up.onclick = function () { move(it.id, -1); };
       dn.onclick = function () { move(it.id, 1); };
-      rm.onclick = function () { items = items.filter(function (x) { return x !== it; }); render(); };
+      rm.onclick = function () { dropThumbs(it); items = items.filter(function (x) { return x !== it; }); $('done').hidden = true; render(); };
       ctl.appendChild(up); ctl.appendChild(dn); ctl.appendChild(rm);
       li.appendChild(ic); li.appendChild(mid); li.appendChild(ctl);
+      if (!it.loading && !it.err) {
+        var pages = el('div', 'pages');
+        for (var p = 0; p < it.pages; p++) pages.appendChild(pageButton(it, p));
+        if (it.kind === 'pdf') { var info = el('div', 'pinfo'); fillInfo(info, it); pages.appendChild(info); }
+        li.appendChild(pages);
+      }
       li.addEventListener('dragstart', function (e) { dragId = it.id; li.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(it.id)); });
       li.addEventListener('dragend', function () { dragId = null; li.classList.remove('dragging'); });
       li.addEventListener('dragover', function (e) { if (dragId === null) return; e.preventDefault(); e.stopPropagation(); li.classList.add('drop-before'); });
@@ -208,18 +257,16 @@
       });
       list.appendChild(li);
     });
-    $('sum').hidden = !items.length;
-    $('sumText').textContent = items.length + ' ไฟล์ · รวม ' + pages + ' หน้า';
-    go.disabled = busy || !ready || pages === 0;
+    updateSum();
   }
-  // re-rendering on input would steal focus, so typing a page range updates only the summary + button
+
   function updateSum() {
     var pages = 0, ready = items.length > 0;
     items.forEach(function (it) {
       if (it.loading || it.err) { ready = false; return; }
-      if (it.kind !== 'pdf') { pages += 1; return; }
-      var s = parseRange(it.range, it.pages); if (!s) ready = false; else pages += s.length;
+      pages += kept(it).length;
     });
+    $('sum').hidden = !items.length;
     $('sumText').textContent = items.length + ' ไฟล์ · รวม ' + pages + ' หน้า';
     go.disabled = busy || !ready || pages === 0;
   }
@@ -232,15 +279,16 @@
 
   go.addEventListener('click', function () {
     if (busy) return;
-    busy = true; go.disabled = true; say('กำลังรวมไฟล์…');
+    busy = true; go.disabled = true; $('done').hidden = true; say('กำลังรวมไฟล์…');
     var out;
     PDFDocument.create().then(function (doc) {
       out = doc;
       return items.reduce(function (p, it) {
         return p.then(function () {
           if (it.kind === 'pdf') {
+            if (!kept(it).length) return;
             return PDFDocument.load(it.bytes, { ignoreEncryption: true }).then(function (src) {
-              return out.copyPages(src, parseRange(it.range, it.pages));
+              return out.copyPages(src, kept(it));
             }).then(function (pgs) { pgs.forEach(function (pg) { out.addPage(pg); }); });
           }
           return (it.kind === 'jpg' ? out.embedJpg(it.bytes) : out.embedPng(it.bytes)).then(function (img) {
@@ -255,9 +303,10 @@
     }).then(function (bytes) {
       var name = ($('outName').value || 'merged').trim().replace(/[\\/:*?"<>|]+/g, '-');
       if (!/\.pdf$/i.test(name)) name += '.pdf';
-      var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-      var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      if (outUrl) URL.revokeObjectURL(outUrl);
+      outUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      $('openOut').href = outUrl; $('dlOut').href = outUrl; $('dlOut').download = name; $('done').hidden = false;
+      $('dlOut').click();
       say('รวมไฟล์เสร็จแล้ว ' + out.getPageCount() + ' หน้า · ' + size(bytes.length) + ' (ดาวน์โหลดอัตโนมัติ)', 'ok');
     }).catch(function (e) {
       console.error(e);
@@ -272,7 +321,7 @@
   // dropping files anywhere on the page should not open them in the browser
   window.addEventListener('dragover', function (e) { if (dragId === null) e.preventDefault(); });
   window.addEventListener('drop', function (e) { if (dragId === null) { e.preventDefault(); if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files); } });
-  $('clear').addEventListener('click', function () { items = []; say(''); render(); });
+  $('clear').addEventListener('click', function () { items.forEach(dropThumbs); items = []; say(''); $('done').hidden = true; render(); });
   render();
 })();
 </script>
