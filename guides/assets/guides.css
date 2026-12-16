@@ -28,3 +28,4 @@
 .ad-label{font-size:12px;color:var(--muted);margin:0 0 4px;letter-spacing:.04em}
 .foot-legal{flex-basis:100%;font-size:14px}
 .foot-legal a{color:inherit}
+.ad-box:has(ins[data-ad-status="unfilled"]){display:none}
