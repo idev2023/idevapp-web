@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ลงเวลาทำงานด้วย GPS ผ่านมือถือ: ป้องกันการโกงพิกัดและทำให้ถูก PDPA | iDevApp</title>
+<meta name="description" content="ข้อดีข้อจำกัดของการลงเวลาทำงานด้วย GPS วิธีที่พนักงานใช้โกงพิกัดและวิธีป้องกัน การตั้งรัศมีจุดลงเวลา และการเก็บรูปและพิกัดให้สอดคล้องกับ PDPA">
+<link rel="canonical" href="https://idevapp.me/guides/gps-time-attendance/">
+<meta property="og:title" content="ลงเวลาทำงานด้วย GPS ผ่านมือถือ: ป้องกันการโกงพิกัดและทำให้ถูก PDPA | iDevApp">
+<meta property="og:description" content="ข้อดีข้อจำกัดของการลงเวลาทำงานด้วย GPS วิธีที่พนักงานใช้โกงพิกัดและวิธีป้องกัน การตั้งรัศมีจุดลงเวลา และการเก็บรูปและพิกัดให้สอดคล้องกับ PDPA">
+<meta property="og:image" content="https://idevapp.me/img/og.jpg">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="th_TH">
+<meta name="theme-color" content="#1d3f8b">
+<link rel="icon" type="image/png" href="/img/favicon.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/plugins/assets/docs.css">
+<link rel="stylesheet" href="/guides/assets/guides.css">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3825099327874088" crossorigin="anonymous"></script>
+<meta name="google-adsense-account" content="ca-pub-3825099327874088">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"ลงเวลาทำงานด้วย GPS ผ่านมือถือ: ป้องกันการโกง และเคารพความเป็นส่วนตัว","description":"ข้อดีข้อจำกัดของการลงเวลาทำงานด้วย GPS วิธีที่พนักงานใช้โกงพิกัดและวิธีป้องกัน การตั้งรัศมีจุดลงเวลา และการเก็บรูปและพิกัดให้สอดคล้องกับ PDPA","datePublished":"2026-12-16","dateModified":"2026-12-16","inLanguage":"th","mainEntityOfPage":"https://idevapp.me/guides/gps-time-attendance/","author":{"@type":"Organization","name":"iDevApp","url":"https://idevapp.me/"},"publisher":{"@type":"Organization","name":"iDevApp","logo":{"@type":"ImageObject","url":"https://idevapp.me/img/idevapp-logo.png"}}}</script>
+<style id="site-nav-css">.nav{position:relative}.nav .brand span{display:none}.menu-btn{display:none;background:none;border:0;padding:8px;cursor:pointer;color:#262b3a;flex:none}.nav ul#menu{display:flex;gap:22px;list-style:none;margin:0 auto;padding:0}.nav ul#menu a{white-space:nowrap}@media (max-width:1180px){.nav ul#menu{gap:14px}.nav ul#menu a{font-size:14px}}@media (max-width:1060px){.nav>.btn{display:none}}@media (max-width:980px){.nav ul#menu{display:none}.nav ul#menu.open{display:flex;flex-direction:column;position:absolute;top:72px;left:0;right:0;background:#fff;padding:12px 20px 20px;gap:4px;border-bottom:1px solid #e3e7ef;box-shadow:0 12px 32px -12px rgba(20,30,60,.18);z-index:60}.nav ul#menu.open a{display:block;padding:10px 0;font-size:16px}.menu-btn{display:block}.nav .lang-sw{margin-left:auto}}</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="/" aria-label="iDevApp หน้าแรก"><img src="/img/idevapp-logo.png" alt="iDevApp" width="46" height="40"></a>
+    <ul id="menu">
+      <li><a href="/#products">ผลิตภัณฑ์</a></li>
+      <li><a href="/plugins/">ปลั๊กอิน WordPress</a></li>
+      <li><a href="/themes/">ธีม WordPress</a></li>
+      <li><a href="/tools/">เครื่องมือฟรี</a></li>
+      <li><a href="/guides/" aria-current="page">บทความ</a></li>
+      <li><a href="/about/">เกี่ยวกับเรา</a></li>
+      <li><a href="/contact/">ติดต่อ</a></li>
+    </ul>
+    <style id="lang-sw-css">.lang-sw{display:inline-flex;border:1px solid #d6dce6;border-radius:999px;overflow:hidden;font:700 13px/1 inherit;margin:0 10px;flex:none}.lang-sw a{padding:7px 11px;color:#4b5563;text-decoration:none}.lang-sw a[aria-current]{background:#1d3f8b;color:#fff}</style><nav class="lang-sw" aria-label="Language / ภาษา"><a href="/guides/gps-time-attendance/" hreflang="th" lang="th" aria-current="true">TH</a><a href="/en/" hreflang="en" lang="en" title="English version not available: go to the English home page">EN</a></nav><a class="btn btn-primary" href="/#contact">ขอสาธิตระบบ</a><button class="menu-btn" type="button" aria-label="เมนู" onclick="document.getElementById('menu').classList.toggle('open')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  </div>
+</header>
+<main>
+<div class="chero g-hero"><div class="wrap">
+  <p class="crumb"><a href="/">หน้าแรก</a> / <a href="/guides/">บทความและคู่มือ</a></p>
+  <span class="eyebrow">ระบบงานบุคคล</span>
+  <h1>ลงเวลาทำงานด้วย GPS ผ่านมือถือ: ป้องกันการโกง และเคารพความเป็นส่วนตัว</h1>
+  <p class="lead">สำหรับฝ่ายบุคคลและผู้บริหารที่กำลังเลือกระบบลงเวลาให้บุคลากรที่ทำงานหลายจุดหรือออกพื้นที่</p>
+  <p class="g-meta">โดย ทีมงาน iDevApp · เผยแพร่ 16 ธันวาคม 2569</p>
+</div></div>
+<div class="wrap">
+<article class="prose">
+<p>เครื่องสแกนนิ้วหรือสแกนใบหน้าเหมาะกับสำนักงานที่ทุกคนเข้าประตูเดียวกัน แต่หน่วยงานจำนวนมากไม่ได้เป็นแบบนั้น โรงพยาบาลมีบุคลากรออกหน่วยและเยี่ยมบ้าน หน่วยงานภาครัฐมีเจ้าหน้าที่ประจำหลายสาขา บริษัทมีพนักงานขายที่ต้องเริ่มงานที่ลูกค้า การลงเวลาด้วย GPS จากมือถือจึงเป็นทางเลือกที่ใช้กันมากขึ้น แต่ต้องออกแบบให้ดี ไม่เช่นนั้นจะเจอปัญหาการโกงและข้อร้องเรียนเรื่องความเป็นส่วนตัว</p>
+
+<h2>หลักการทำงาน</h2>
+<p>ผู้ดูแลกำหนดจุดลงเวลา เช่น พิกัดของอาคาร พร้อมรัศมีที่ยอมรับ เมื่อบุคลากรกดลงเวลา แอปหรือเว็บอ่านพิกัดจากมือถือ แล้วเทียบว่าอยู่ในรัศมีหรือไม่ ระบบที่รัดกุมจะให้ถ่ายรูปยืนยันตัวตนจากกล้องในขณะนั้นด้วย</p>
+
+<h2>ตั้งรัศมีเท่าไรดี</h2>
+<p>GPS ในมือถือคลาดเคลื่อนได้ตั้งแต่ไม่กี่เมตรในที่โล่ง ไปจนถึงหลายสิบเมตรในอาคารหรือระหว่างตึกสูง ถ้าตั้งรัศมีแคบเกินไป คนที่อยู่ในอาคารจริงจะลงเวลาไม่ได้และต้องขอแก้เวลาบ่อย ถ้ากว้างเกินไปก็ลงเวลาจากร้านกาแฟข้างนอกได้ ในทางปฏิบัติ อาคารทั่วไปเริ่มที่ประมาณ 100-150 เมตรจากจุดกึ่งกลาง แล้วปรับตามข้อมูลการใช้งานจริงในสัปดาห์แรก หน่วยงานที่มีหลายอาคารควรตั้งหลายจุด แทนการตั้งจุดเดียวรัศมีกว้าง</p>
+
+<aside class="ad-box"><p class="ad-label">โฆษณา</p><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3825099327874088" data-ad-slot="6279420467" data-ad-format="auto" data-full-width-responsive="true"></ins></aside><h2>นอกพื้นที่ ต้องทำอย่างไร</h2>
+<p>งานบางอย่างตั้งใจทำนอกพื้นที่ เช่น ออกหน่วยแพทย์เคลื่อนที่ หรือไปประชุมที่อื่น ระบบควรให้เลือกได้ว่าจะไม่ให้ลงเวลา หรือให้ลงเวลาพร้อมระบุเหตุผลแล้วรอหัวหน้าอนุมัติ วิธีหลังยืดหยุ่นกว่าและยังตรวจสอบได้</p>
+
+<h2>วิธีโกงที่พบบ่อย และวิธีป้องกัน</h2>
+<table>
+<tr><th>วิธีโกง</th><th>วิธีป้องกัน</th></tr>
+<tr><td>ใช้แอปจำลองตำแหน่ง (Fake GPS)</td><td>ตรวจจับแอปจำลองตำแหน่ง และตรวจพิกัดที่กระโดดไกลผิดปกติในเวลาสั้น</td></tr>
+<tr><td>ฝากเพื่อนลงเวลาแทน</td><td>บังคับถ่ายรูปจากกล้องในหน้าลงเวลา และไม่ให้เลือกรูปจากคลังภาพ</td></tr>
+<tr><td>ใช้รูปเก่าซ้ำ</td><td>ตรวจรูปซ้ำ และฝังเวลาที่ถ่ายจากเซิร์ฟเวอร์</td></tr>
+<tr><td>ปรับเวลาในเครื่อง</td><td>ใช้เวลาของเซิร์ฟเวอร์เป็นหลัก และเตือนเมื่อเวลาเครื่องไม่ตรง</td></tr>
+</table>
+<p>ไม่มีระบบใดกันการโกงได้ร้อยเปอร์เซ็นต์ เป้าหมายคือทำให้การโกงยากพอและตรวจพบได้ ร่วมกับวัฒนธรรมองค์กรที่ชัดเจน</p>
+
+<h2>ใช้ร่วมกับเครื่องสแกนใบหน้า</h2>
+<p>หน่วยงานส่วนใหญ่ไม่จำเป็นต้องเลือกอย่างใดอย่างหนึ่ง คนที่ทำงานประจำในอาคารใช้เครื่องสแกน คนที่ออกพื้นที่ใช้มือถือ สิ่งสำคัญคือข้อมูลทั้งสองแหล่งต้องรวมเป็นรายงานเดียว ฝ่ายบุคคลจะได้ไม่ต้องรวมไฟล์เอง ระบบ <a href="/#products">I-Work</a> ของเรารวมข้อมูลจากเครื่องสแกนใบหน้า ZKTeco เข้ากับการลงเวลาด้วย GPS ด้วยเหตุผลนี้</p>
+
+<h2>รูปและพิกัดคือข้อมูลส่วนบุคคล</h2>
+<p>รูปใบหน้าและตำแหน่งที่อยู่ของบุคลากรเป็นข้อมูลส่วนบุคคล และข้อมูลชีวภาพที่ใช้ระบุตัวตน เช่น การจดจำใบหน้า ถือเป็นข้อมูลอ่อนไหวตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล องค์กรควร</p>
+<ul>
+<li>เก็บพิกัดเฉพาะตอนกดลงเวลา ไม่ติดตามตำแหน่งตลอดวัน</li>
+<li>แจ้งบุคลากรชัดเจนว่าเก็บอะไร เพื่ออะไร และเก็บนานเท่าไร</li>
+<li>กำหนดระยะเวลาเก็บรูปและพิกัด เช่น เก็บไว้เท่ารอบการตรวจสอบเงินเดือน แล้วลบอัตโนมัติ เก็บไว้เฉพาะเวลาเข้าออกที่ใช้ทำรายงาน</li>
+<li>จำกัดผู้ที่ดูรูปได้เฉพาะหัวหน้าและฝ่ายบุคคลที่เกี่ยวข้อง</li>
+</ul>
+
+<h2>ให้บุคลากรเห็นข้อมูลของตัวเอง</h2>
+<p>ข้อร้องเรียนส่วนใหญ่เกิดเมื่อบุคลากรรู้ตอนสิ้นเดือนว่าถูกหักเงินเพราะมาสาย ทั้งที่จำได้ว่าลงเวลาแล้ว การส่งสรุปเวลาทำงานให้แต่ละคนเป็นประจำ เช่น ทางอีเมลหรือ LINE OA ทำให้เจ้าตัวเห็นและขอแก้ไขได้ทันที ลดภาระฝ่ายบุคคลและสร้างความเชื่อใจในระบบ</p>
+
+<section class="related"><h2>บทความที่เกี่ยวข้อง</h2><ul><li><a href="/guides/merge-pdf/">วิธีรวมไฟล์ PDF หลายไฟล์เป็นไฟล์เดียว</a></li><li><a href="/guides/sign-pdf/">วิธีเซ็นเอกสาร PDF โดยไม่ต้องปริ้นและสแกน</a></li><li><a href="/guides/edit-thai-text-pdf/">แก้ข้อความภาษาไทยใน PDF: ทำไมสระลอย และแก้อย่างไรให้ถูก</a></li></ul></section>
+</article>
+</div>
+</main>
+<footer>
+  <div class="wrap foot">
+    <a class="brand" href="/"><img src="/img/idevapp-logo.png" alt="iDevApp" width="39" height="34"></a>
+    <div>© <span id="yr">2026</span> iDevApp</div>
+    <div class="foot-c"><a href="tel:0956380007">โทร 095-638-0007</a> · <a href="https://line.me/ti/p/gq9me8enag" target="_blank" rel="noopener">LINE</a> · <a href="mailto:idevapp2023@gmail.com">idevapp2023@gmail.com</a></div>
+    <nav class="foot-legal" aria-label="ข้อมูลเว็บไซต์"><a href="/about/">เกี่ยวกับเรา</a> · <a href="/guides/">บทความและคู่มือ</a> · <a href="/contact/">ติดต่อเรา</a> · <a href="/privacy/">นโยบายความเป็นส่วนตัว</a> · <a href="/terms/">ข้อกำหนดการใช้งาน</a></nav>
+  </div>
+</footer>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script src="/tools/assets/ads.js" defer></script>
+</body>
+</html>
