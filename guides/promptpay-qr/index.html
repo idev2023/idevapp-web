@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ทำ QR Code พร้อมเพย์รับเงินหน้าร้าน ฟรี พร้อมวิธีกัน QR ปลอมและสลิปปลอม | iDevApp</title>
+<meta name="description" content="วิธีสร้าง QR พร้อมเพย์จากเบอร์มือถือหรือเลขบัตรประชาชน แบบระบุยอดและไม่ระบุยอด ข้อดีข้อเสียเทียบกับ QR จากแอปธนาคาร และวิธีป้องกัน QR ถูกแปะทับและสลิปปลอม">
+<link rel="canonical" href="https://idevapp.me/guides/promptpay-qr/">
+<meta property="og:title" content="ทำ QR Code พร้อมเพย์รับเงินหน้าร้าน ฟรี พร้อมวิธีกัน QR ปลอมและสลิปปลอม | iDevApp">
+<meta property="og:description" content="วิธีสร้าง QR พร้อมเพย์จากเบอร์มือถือหรือเลขบัตรประชาชน แบบระบุยอดและไม่ระบุยอด ข้อดีข้อเสียเทียบกับ QR จากแอปธนาคาร และวิธีป้องกัน QR ถูกแปะทับและสลิปปลอม">
+<meta property="og:image" content="https://idevapp.me/img/og.jpg">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="th_TH">
+<meta name="theme-color" content="#1d3f8b">
+<link rel="icon" type="image/png" href="/img/favicon.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/plugins/assets/docs.css">
+<link rel="stylesheet" href="/guides/assets/guides.css">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3825099327874088" crossorigin="anonymous"></script>
+<meta name="google-adsense-account" content="ca-pub-3825099327874088">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"ทำ QR Code พร้อมเพย์รับเงิน และป้องกัน QR ปลอม สลิปปลอม","description":"วิธีสร้าง QR พร้อมเพย์จากเบอร์มือถือหรือเลขบัตรประชาชน แบบระบุยอดและไม่ระบุยอด ข้อดีข้อเสียเทียบกับ QR จากแอปธนาคาร และวิธีป้องกัน QR ถูกแปะทับและสลิปปลอม","datePublished":"2026-12-16","dateModified":"2026-12-16","inLanguage":"th","mainEntityOfPage":"https://idevapp.me/guides/promptpay-qr/","author":{"@type":"Organization","name":"iDevApp","url":"https://idevapp.me/"},"publisher":{"@type":"Organization","name":"iDevApp","logo":{"@type":"ImageObject","url":"https://idevapp.me/img/idevapp-logo.png"}}}</script>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="/" aria-label="iDevApp หน้าแรก"><img src="/img/idevapp-logo.png" alt="iDevApp" width="46" height="40"></a>
+    <ul>
+      <li><a href="/#products">ผลิตภัณฑ์</a></li>
+      <li><a href="/plugins/">ปลั๊กอิน WordPress</a></li>
+      <li><a href="/tools/">เครื่องมือฟรี</a></li>
+      <li><a href="/guides/" aria-current="page">บทความ</a></li>
+      <li><a href="/about/">เกี่ยวกับเรา</a></li>
+      <li><a href="/contact/">ติดต่อ</a></li>
+    </ul>
+    <a class="btn btn-primary" href="/contact/">ติดต่อเรา</a>
+  </div>
+</header>
+<main>
+<div class="chero g-hero"><div class="wrap">
+  <p class="crumb"><a href="/">หน้าแรก</a> / <a href="/guides/">บทความและคู่มือ</a></p>
+  <span class="eyebrow">QR Code</span>
+  <h1>ทำ QR Code พร้อมเพย์รับเงิน และป้องกัน QR ปลอม สลิปปลอม</h1>
+  <p class="lead">สำหรับร้านค้า คลินิก ร้านยา และคนขายของออนไลน์ ที่อยากให้ลูกค้าสแกนจ่ายได้ทันที</p>
+  <p class="g-meta">โดย ทีมงาน iDevApp · เผยแพร่ 16 ธันวาคม 2569</p>
+</div></div>
+<div class="wrap">
+<article class="prose">
+<p>QR พร้อมเพย์ทำให้ลูกค้าจ่ายเงินได้จากแอปธนาคารทุกแอปโดยไม่ต้องพิมพ์เลขบัญชี ร้านไม่ต้องมีเครื่องรูดบัตร และเงินเข้าบัญชีทันที บทความนี้อธิบายว่า QR พร้อมเพย์ทำงานอย่างไร สร้างเองอย่างไร และต้องระวังอะไรบ้าง</p>
+
+<h2>QR พร้อมเพย์คืออะไร</h2>
+<p>QR พร้อมเพย์ใช้มาตรฐาน Thai QR Payment ซึ่งพัฒนาจากมาตรฐาน EMVCo ข้อมูลใน QR เป็นข้อความสั้นๆ ที่บอกแอปธนาคารว่าให้โอนเงินไปยังพร้อมเพย์หมายเลขใด และ (ถ้ามี) จำนวนเงินเท่าไร ตัว QR ไม่ได้เชื่อมต่อกับระบบใดและไม่มีวันหมดอายุ เมื่อลูกค้าสแกน แอปธนาคารของลูกค้าจะแสดงชื่อบัญชีปลายทางให้ตรวจก่อนกดยืนยัน</p>
+<p>พร้อมเพย์ผูกได้กับเบอร์มือถือ เลขบัตรประชาชน หรือเลขประจำตัวผู้เสียภาษี (สำหรับนิติบุคคล) ต้องผูกพร้อมเพย์กับบัญชีธนาคารไว้ก่อน ผ่านแอปหรือสาขาของธนาคาร</p>
+
+<h2>QR แบบระบุยอด กับ ไม่ระบุยอด</h2>
+<table>
+<tr><th></th><th>ไม่ระบุยอด</th><th>ระบุยอด</th></tr>
+<tr><td>ลูกค้าต้องทำอะไร</td><td>สแกนแล้วพิมพ์จำนวนเงินเอง</td><td>สแกนแล้วกดยืนยันได้เลย</td></tr>
+<tr><td>เหมาะกับ</td><td>ป้ายตั้งหน้าร้าน ใช้ได้ทุกบิล</td><td>ส่งให้ลูกค้าทางแชต ใบแจ้งหนี้ ค่าสมาชิก ราคาเดียว</td></tr>
+<tr><td>ความเสี่ยง</td><td>ลูกค้าพิมพ์ยอดผิด</td><td>ต้องสร้าง QR ใหม่ทุกครั้งที่ยอดเปลี่ยน</td></tr>
+</table>
+
+<aside class="ad-box"><p class="ad-label">โฆษณา</p><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3825099327874088" data-ad-slot="6279420467" data-ad-format="auto" data-full-width-responsive="true"></ins></aside><h2>วิธีสร้าง QR พร้อมเพย์ด้วยเครื่องมือฟรี</h2>
+<ol>
+<li>เปิด <a href="/tools/qr-code/">เครื่องมือสร้าง QR Code</a> แล้วเลือกแท็บ "พร้อมเพย์"</li>
+<li>กรอกเบอร์มือถือ เลขบัตรประชาชน หรือเลขผู้เสียภาษีที่ผูกพร้อมเพย์ไว้</li>
+<li>ใส่จำนวนเงินถ้าต้องการระบุยอด หรือเว้นว่างไว้</li>
+<li>ปรับสีและขนาดได้ แต่ควรใช้จุดสีเข้มบนพื้นขาวเพื่อให้สแกนง่าย</li>
+<li><b>สแกนทดสอบด้วยแอปธนาคารของคุณเอง</b> ตรวจว่าชื่อบัญชีที่ขึ้นเป็นของคุณ แล้วจึงดาวน์โหลดเป็น PNG (ใช้บนจอหรือส่งทางแชต) หรือ SVG (พิมพ์ป้ายใหญ่)</li>
+</ol>
+<p class="tip">QR ที่สร้างจากเครื่องมือนี้ประมวลผลในเบราว์เซอร์ หมายเลขพร้อมเพย์ไม่ถูกส่งมาที่เซิร์ฟเวอร์ของเรา และเราไม่ได้เป็นตัวกลางรับเงิน เงินโอนเข้าบัญชีของคุณโดยตรง</p>
+
+<h2>เทียบกับ QR จากแอปธนาคาร หรือ QR ร้านค้า</h2>
+<p>แอปธนาคารส่วนใหญ่สร้าง QR รับเงินได้เช่นกัน และธนาคารมีบริการ QR สำหรับร้านค้าที่แจ้งเตือนเมื่อมีเงินเข้าและสรุปยอดขายให้ ถ้าร้านมีลูกค้าจำนวนมาก บริการร้านค้าของธนาคารช่วยตรวจยอดได้สะดวกกว่า ส่วน QR ที่สร้างเองเหมาะกับร้านเล็ก งานขายของออนไลน์ หรือเมื่อต้องการออกแบบป้ายเอง ใส่โลโก้ หรือใส่ QR ลงในใบเสร็จ ซึ่งระบบคลินิกและร้านยาของเราใช้วิธีนี้พิมพ์ QR ระบุยอดลงในใบเสร็จแต่ละใบ</p>
+
+<h2>ระวัง QR ถูกแปะทับ</h2>
+<p>มิจฉาชีพบางรายนำสติกเกอร์ QR ของตัวเองไปแปะทับป้าย QR ของร้าน เงินจึงเข้าบัญชีคนร้ายแทน วิธีป้องกัน</p>
+<ul>
+<li>เขียนชื่อบัญชีที่ถูกต้องไว้บนป้ายตัวใหญ่ เช่น "ชื่อบัญชี: นาย ... (ร้าน ...)" แล้วบอกลูกค้าให้ตรวจชื่อก่อนกดยืนยัน</li>
+<li>ใส่ป้ายในกรอบหรือเคลือบ และตรวจป้ายทุกวันตอนเปิดร้าน</li>
+<li>ใช้ QR ระบุยอดที่แสดงบนจอหรือพิมพ์ในใบเสร็จ แทนป้ายถาวรเมื่อทำได้</li>
+</ul>
+
+<h2>ระวังสลิปปลอม</h2>
+<p>สลิปโอนเงินเป็นเพียงรูปภาพ ปลอมได้ง่าย อย่าตรวจยอดจากสลิปที่ลูกค้ายื่นให้ดูอย่างเดียว</p>
+<ul>
+<li>ตรวจว่าเงินเข้าจริงจากแอปธนาคารหรือการแจ้งเตือนของธนาคาร</li>
+<li>สแกน QR บนสลิปด้วยแอปธนาคาร (เมนูตรวจสอบสลิป) ซึ่งธนาคารหลายแห่งรองรับ เพื่อยืนยันว่ารายการมีอยู่จริง</li>
+<li>สำหรับยอดสูง รอให้เงินเข้าก่อนส่งมอบสินค้า</li>
+</ul>
+
+<h2>คำถามที่พบบ่อย</h2>
+<h3>ใช้เลขบัตรประชาชนทำ QR ปลอดภัยไหม</h3>
+<p>ทำได้ แต่เลขบัตรจะถูกเข้ารหัสอยู่ใน QR ใครที่สแกนด้วยแอปอ่าน QR ทั่วไปจะเห็นเลขนั้น ถ้าเป็นป้ายตั้งหน้าร้าน แนะนำให้ใช้เบอร์มือถือหรือเลขผู้เสียภาษีของกิจการแทน</p>
+<h3>QR มีวันหมดอายุไหม</h3>
+<p>ไม่มี ใช้ได้ตราบเท่าที่พร้อมเพย์ยังผูกกับบัญชีเดิม ถ้าย้ายพร้อมเพย์ไปบัญชีอื่น QR เดิมจะโอนเข้าบัญชีใหม่โดยอัตโนมัติ</p>
+<h3>พิมพ์ป้ายขนาดเท่าไรดี</h3>
+<p>อ่านต่อใน <a href="/guides/qr-code-print/">ทำ QR Code สำหรับงานพิมพ์ให้สแกนติดง่าย</a></p>
+<div class="cta"><a class="btn btn-primary" href="/tools/qr-code/">สร้าง QR พร้อมเพย์</a></div>
+
+<section class="related"><h2>บทความที่เกี่ยวข้อง</h2><ul><li><a href="/guides/merge-pdf/">วิธีรวมไฟล์ PDF หลายไฟล์เป็นไฟล์เดียว</a></li><li><a href="/guides/sign-pdf/">วิธีเซ็นเอกสาร PDF โดยไม่ต้องปริ้นและสแกน</a></li><li><a href="/guides/edit-thai-text-pdf/">แก้ข้อความภาษาไทยใน PDF: ทำไมสระลอย และแก้อย่างไรให้ถูก</a></li></ul></section>
+</article>
+</div>
+</main>
+<footer>
+  <div class="wrap foot">
+    <a class="brand" href="/"><img src="/img/idevapp-logo.png" alt="iDevApp" width="39" height="34"></a>
+    <div>© <span id="yr">2026</span> iDevApp</div>
+    <div class="foot-c"><a href="tel:0956380007">โทร 095-638-0007</a> · <a href="https://line.me/ti/p/gq9me8enag" target="_blank" rel="noopener">LINE</a> · <a href="mailto:idevapp2023@gmail.com">idevapp2023@gmail.com</a></div>
+    <nav class="foot-legal" aria-label="ข้อมูลเว็บไซต์"><a href="/about/">เกี่ยวกับเรา</a> · <a href="/guides/">บทความและคู่มือ</a> · <a href="/contact/">ติดต่อเรา</a> · <a href="/privacy/">นโยบายความเป็นส่วนตัว</a> · <a href="/terms/">ข้อกำหนดการใช้งาน</a></nav>
+  </div>
+</footer>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script src="/tools/assets/ads.js" defer></script>
+</body>
+</html>

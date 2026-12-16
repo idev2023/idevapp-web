@@ -23,6 +23,8 @@ json.dump(EN, open(os.path.join(HERE, 'en.json'), 'w', encoding='utf8'), ensure_
 TH = re.compile(r'[฀-๿]')
 ASSET = re.compile(r'\.(css|js|png|jpe?g|webp|gif|svg|ico|zip|json|pdf|woff2?|mp4|webm)(\?.*)?$', re.I)
 missing = {}
+# Thai-only pages (no /en/ copy): links to them from English pages stay as they are
+TH_ONLY = ('about/', 'contact/', 'privacy/', 'terms/', 'guides/')
 
 SWITCH_CSS = ('<style id="lang-sw-css">.lang-sw{display:inline-flex;border:1px solid #d6dce6;border-radius:999px;overflow:hidden;font:700 13px/1 inherit;'
               'margin:0 10px;flex:none}.lang-sw a{padding:7px 11px;color:#4b5563;text-decoration:none}.lang-sw a[aria-current]{background:#1d3f8b;color:#fff}'
@@ -100,20 +102,20 @@ def relink(attr, v, base):
         return v
     if v.startswith('/'):
         path = v.split('#')[0].split('?')[0]
-        if ASSET.search(path) or path.startswith(('/updates/', '/img/', '/en/')): return v
+        if ASSET.search(path) or path.startswith(('/updates/', '/img/', '/en/')) or path.lstrip('/').startswith(TH_ONLY): return v
         return '/en' + v
     # relative: assets point back to the original files, pages stay relative (they exist under /en/ too)
     if ASSET.search(v.split('#')[0].split('?')[0]):
         return os.path.normpath(os.path.join(base, v)).replace('\\', '/')
     return v
 
-pages = sorted(p for p in glob.glob('**/*.html', root_dir=ROOT, recursive=True) if not p.startswith(('en/', '.')))
+pages = sorted(p for p in glob.glob('**/*.html', root_dir=ROOT, recursive=True) if not p.startswith(('en/', '.') + TH_ONLY))
 for rel in pages:
     src = os.path.join(ROOT, rel)
     s = open(src, encoding='utf8').read()
     th_url = page_url(rel); en_url = '/en' + th_url
     open(src, 'w', encoding='utf8').write(add_switch(s, th_url, en_url, 'th'))
-    e = translate(s, rel, rel)
+    e = translate(re.sub(r'<section class="faq tool-guides".*?</section>\s*', '', s, flags=re.S), rel, rel)  # Thai-only guide links
     e = re.sub(r'<html lang="th"', '<html lang="en"', e, count=1)
     e = e.replace('<link rel="canonical" href="%s%s">' % (SITE, th_url), '<link rel="canonical" href="%s%s">' % (SITE, en_url))
     e = re.sub(r'<meta property="og:locale" content="[^"]*">', '<meta property="og:locale" content="en_US">', e)
