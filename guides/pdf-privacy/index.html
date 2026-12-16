@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ใช้เครื่องมือ PDF ออนไลน์อย่างปลอดภัย: อัปโหลด vs ทำในเครื่อง และการลบข้อมูลให้หายจริง | iDevApp</title>
+<meta name="description" content="เอกสารที่มีข้อมูลส่วนบุคคลควรใช้เครื่องมือ PDF แบบไหน วิธีตรวจว่าเว็บอัปโหลดไฟล์หรือไม่ การปิดทับที่ไม่ได้ลบจริง และวิธีปิดข้อมูลให้ปลอดภัยตาม PDPA">
+<link rel="canonical" href="https://idevapp.me/guides/pdf-privacy/">
+<meta property="og:title" content="ใช้เครื่องมือ PDF ออนไลน์อย่างปลอดภัย: อัปโหลด vs ทำในเครื่อง และการลบข้อมูลให้หายจริง | iDevApp">
+<meta property="og:description" content="เอกสารที่มีข้อมูลส่วนบุคคลควรใช้เครื่องมือ PDF แบบไหน วิธีตรวจว่าเว็บอัปโหลดไฟล์หรือไม่ การปิดทับที่ไม่ได้ลบจริง และวิธีปิดข้อมูลให้ปลอดภัยตาม PDPA">
+<meta property="og:image" content="https://idevapp.me/img/og.jpg">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="th_TH">
+<meta name="theme-color" content="#1d3f8b">
+<link rel="icon" type="image/png" href="/img/favicon.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/plugins/assets/docs.css">
+<link rel="stylesheet" href="/guides/assets/guides.css">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3825099327874088" crossorigin="anonymous"></script>
+<meta name="google-adsense-account" content="ca-pub-3825099327874088">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"ใช้เครื่องมือ PDF ออนไลน์อย่างไรให้ข้อมูลไม่รั่ว","description":"เอกสารที่มีข้อมูลส่วนบุคคลควรใช้เครื่องมือ PDF แบบไหน วิธีตรวจว่าเว็บอัปโหลดไฟล์หรือไม่ การปิดทับที่ไม่ได้ลบจริง และวิธีปิดข้อมูลให้ปลอดภัยตาม PDPA","datePublished":"2026-12-16","dateModified":"2026-12-16","inLanguage":"th","mainEntityOfPage":"https://idevapp.me/guides/pdf-privacy/","author":{"@type":"Organization","name":"iDevApp","url":"https://idevapp.me/"},"publisher":{"@type":"Organization","name":"iDevApp","logo":{"@type":"ImageObject","url":"https://idevapp.me/img/idevapp-logo.png"}}}</script>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="/" aria-label="iDevApp หน้าแรก"><img src="/img/idevapp-logo.png" alt="iDevApp" width="46" height="40"></a>
+    <ul>
+      <li><a href="/#products">ผลิตภัณฑ์</a></li>
+      <li><a href="/plugins/">ปลั๊กอิน WordPress</a></li>
+      <li><a href="/tools/">เครื่องมือฟรี</a></li>
+      <li><a href="/guides/" aria-current="page">บทความ</a></li>
+      <li><a href="/about/">เกี่ยวกับเรา</a></li>
+      <li><a href="/contact/">ติดต่อ</a></li>
+    </ul>
+    <a class="btn btn-primary" href="/contact/">ติดต่อเรา</a>
+  </div>
+</header>
+<main>
+<div class="chero g-hero"><div class="wrap">
+  <p class="crumb"><a href="/">หน้าแรก</a> / <a href="/guides/">บทความและคู่มือ</a></p>
+  <span class="eyebrow">ความปลอดภัย</span>
+  <h1>ใช้เครื่องมือ PDF ออนไลน์อย่างไรให้ข้อมูลไม่รั่ว</h1>
+  <p class="lead">เอกสารที่เราแก้กันทุกวันมักมีเลขบัตรประชาชน เบอร์โทร และข้อมูลสุขภาพ รู้ไว้ก่อนเลือกเครื่องมือ</p>
+  <p class="g-meta">โดย ทีมงาน iDevApp · เผยแพร่ 16 ธันวาคม 2569</p>
+</div></div>
+<div class="wrap">
+<article class="prose">
+<p>สำเนาบัตรประชาชน สลิปเงินเดือน ใบรับรองแพทย์ สัญญาเช่า เอกสารเหล่านี้คือสิ่งที่คนนำไปรวม แก้ หรือเซ็นด้วยเครื่องมือ PDF ออนไลน์บ่อยที่สุด และเป็นข้อมูลส่วนบุคคลที่ พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 ให้ความคุ้มครอง ถ้าเป็นเอกสารของลูกค้าหรือผู้ป่วยที่หน่วยงานดูแลอยู่ การส่งไฟล์ไปยังบริการภายนอกโดยไม่จำเป็นยิ่งต้องระวัง</p>
+
+<h2>เครื่องมือออนไลน์มีสองแบบ</h2>
+<h3>แบบอัปโหลดไปประมวลผลที่เซิร์ฟเวอร์</h3>
+<p>ไฟล์ของคุณถูกส่งไปยังเซิร์ฟเวอร์ของผู้ให้บริการ ประมวลผลที่นั่น แล้วส่งไฟล์ผลลัพธ์กลับมา ผู้ให้บริการที่ดีจะลบไฟล์ภายในเวลาที่กำหนด แต่คุณต้องเชื่อตามที่เขาบอก และไฟล์อาจผ่านหลายประเทศระหว่างทาง</p>
+<h3>แบบทำงานในเบราว์เซอร์</h3>
+<p>เว็บไซต์ส่งโปรแกรม (JavaScript) มาให้เบราว์เซอร์ของคุณ แล้วเบราว์เซอร์อ่านและแก้ไฟล์บนเครื่องของคุณเอง ไฟล์ไม่ได้ออกจากเครื่อง เครื่องมือ <a href="/tools/merge-pdf/">รวม PDF</a> <a href="/tools/edit-pdf/">แก้ไข PDF</a> และ <a href="/tools/qr-code/">สร้าง QR Code</a> ของ iDevApp ทำงานแบบนี้</p>
+
+<h2>ตรวจเองได้ว่าเว็บอัปโหลดไฟล์หรือไม่</h2>
+<p>ไม่ต้องเชื่อคำโฆษณาของใคร รวมถึงของเรา ลองตรวจด้วยตัวเองได้สองวิธี</p>
+<ol>
+<li><b>ตัดอินเทอร์เน็ตแล้วลองใช้:</b> เปิดหน้าเครื่องมือให้โหลดเสร็จ ปิด Wi-Fi และอินเทอร์เน็ตมือถือ แล้วเลือกไฟล์และสั่งประมวลผล ถ้ายังได้ไฟล์ผลลัพธ์ แปลว่าทำในเครื่อง (ยกเว้นฟีเจอร์ที่ต้องโหลดฟอนต์หรือส่วนเสริมเพิ่มเป็นครั้งแรก)</li>
+<li><b>ดูแท็บ Network:</b> บนคอมพิวเตอร์ กด F12 เปิด Developer Tools เลือกแท็บ Network แล้วเลือกไฟล์ ถ้าเว็บอัปโหลดจะเห็นคำขอแบบ POST ขนาดใกล้เคียงไฟล์ของคุณ</li>
+</ol>
+
+<aside class="ad-box"><p class="ad-label">โฆษณา</p><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3825099327874088" data-ad-slot="6279420467" data-ad-format="auto" data-full-width-responsive="true"></ins></aside><h2>ปิดทับ ไม่เท่ากับ ลบ</h2>
+<p>นี่คือความผิดพลาดที่พบบ่อยที่สุด และเคยทำให้เอกสารลับของหน่วยงานใหญ่หลายแห่งทั่วโลกรั่วไหล การวาดกล่องสีดำหรือสีขาวทับข้อความใน PDF แค่ซ่อนไม่ให้มองเห็น ข้อความเดิมยังอยู่ในไฟล์ ใครก็ตามที่ลากคลุมแล้วคัดลอก หรือเปิดด้วยโปรแกรมแก้ไข ก็อ่านได้</p>
+<p>ลองทดสอบไฟล์ของคุณ: เปิดไฟล์ที่ปิดทับแล้ว กด Ctrl+A (หรือ Command+A) เพื่อเลือกข้อความทั้งหมด คัดลอกไปวางใน Notepad ถ้ายังเห็นข้อความที่ปิดไว้ แปลว่ายังไม่ได้ลบ</p>
+<h3>วิธีลบให้หายจริง</h3>
+<ol>
+<li>ใน <a href="/tools/edit-pdf/">เครื่องมือแก้ไข PDF</a> ใช้ "ลบ" ลากกรอบปิดข้อมูลที่ต้องการซ่อน</li>
+<li>ตอนบันทึก เลือก <b>"บันทึกเป็นรูปภาพ"</b> ทุกหน้าจะถูกแปลงเป็นรูป ข้อความและรูปเดิมที่ถูกปิดจะหายไปจากไฟล์จริง</li>
+<li>ข้อเสียคือไฟล์ใหญ่ขึ้น และค้นหาหรือคัดลอกข้อความในไฟล์ไม่ได้ ซึ่งสำหรับเอกสารที่จะส่งต่อมักไม่เป็นปัญหา</li>
+<li>ทดสอบด้วยวิธีเลือกข้อความทั้งหมดอีกครั้ง</li>
+</ol>
+
+<h2>ข้อมูลที่ซ่อนอยู่ในไฟล์ที่คุณอาจไม่รู้</h2>
+<ul>
+<li><b>Metadata:</b> ชื่อผู้สร้างไฟล์ ชื่อโปรแกรม วันที่สร้าง ซึ่งอาจเป็นชื่อจริงหรือชื่อเครื่องของคุณ</li>
+<li><b>หน้าที่ถูกซ่อนหรือเลเยอร์:</b> ไฟล์จากโปรแกรมออกแบบบางตัวมีเลเยอร์ที่ปิดการแสดงผลไว้</li>
+<li><b>ความคิดเห็นและไฟล์แนบ:</b> PDF แนบไฟล์อื่นไว้ข้างในได้</li>
+<li><b>ข้อมูลตำแหน่งในรูปถ่าย:</b> รูปจากมือถือมักมีพิกัด GPS ถ้าใส่รูปลงใน PDF โดยไม่ได้ปรับแต่ง ข้อมูลนี้อาจติดไปด้วยในบางโปรแกรม</li>
+</ul>
+<p>เมื่อเลือก "บันทึกเป็นรูปภาพ" ในเครื่องมือของเรา ไฟล์ใหม่จะถูกสร้างจากภาพของแต่ละหน้า จึงไม่มี metadata ความคิดเห็น ไฟล์แนบ หรือเลเยอร์ที่ซ่อนอยู่ของไฟล์เดิมติดมาด้วย</p>
+
+<h2>แนวปฏิบัติสำหรับหน่วยงาน</h2>
+<ul>
+<li>กำหนดให้เจ้าหน้าที่ใช้เครื่องมือที่ทำงานในเครื่องสำหรับเอกสารที่มีข้อมูลส่วนบุคคล</li>
+<li>ส่งเฉพาะข้อมูลที่จำเป็น เช่น ปิดเลขบัตรประชาชนบางหลักเมื่อผู้รับไม่ต้องใช้ครบ 13 หลัก</li>
+<li>รับรองสำเนาโดยระบุวัตถุประสงค์การใช้งานทุกครั้ง</li>
+<li>อย่าย่อลิงก์ที่มีข้อมูลส่วนตัวหรือรหัสเข้าถึงไฟล์อยู่ในลิงก์ เพราะลิงก์สั้นเดาได้ง่ายกว่าลิงก์ยาว</li>
+<li>ลบไฟล์ชั่วคราวในโฟลเดอร์ดาวน์โหลดเมื่อเสร็จงาน โดยเฉพาะบนเครื่องที่ใช้ร่วมกัน</li>
+</ul>
+
+<section class="related"><h2>บทความที่เกี่ยวข้อง</h2><ul><li><a href="/guides/merge-pdf/">วิธีรวมไฟล์ PDF หลายไฟล์เป็นไฟล์เดียว</a></li><li><a href="/guides/sign-pdf/">วิธีเซ็นเอกสาร PDF โดยไม่ต้องปริ้นและสแกน</a></li><li><a href="/guides/edit-thai-text-pdf/">แก้ข้อความภาษาไทยใน PDF: ทำไมสระลอย และแก้อย่างไรให้ถูก</a></li></ul></section>
+</article>
+</div>
+</main>
+<footer>
+  <div class="wrap foot">
+    <a class="brand" href="/"><img src="/img/idevapp-logo.png" alt="iDevApp" width="39" height="34"></a>
+    <div>© <span id="yr">2026</span> iDevApp</div>
+    <div class="foot-c"><a href="tel:0956380007">โทร 095-638-0007</a> · <a href="https://line.me/ti/p/gq9me8enag" target="_blank" rel="noopener">LINE</a> · <a href="mailto:idevapp2023@gmail.com">idevapp2023@gmail.com</a></div>
+    <nav class="foot-legal" aria-label="ข้อมูลเว็บไซต์"><a href="/about/">เกี่ยวกับเรา</a> · <a href="/guides/">บทความและคู่มือ</a> · <a href="/contact/">ติดต่อเรา</a> · <a href="/privacy/">นโยบายความเป็นส่วนตัว</a> · <a href="/terms/">ข้อกำหนดการใช้งาน</a></nav>
+  </div>
+</footer>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script src="/tools/assets/ads.js" defer></script>
+</body>
+</html>

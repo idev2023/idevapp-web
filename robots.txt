@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /tiwphakko/admin/
+Disallow: /quote/
+
+Sitemap: https://idevapp.me/sitemap.xml
