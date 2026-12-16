@@ -2,6 +2,8 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://idevapp.me/about/</loc></url>
   <url><loc>https://idevapp.me/contact/</loc></url>
+  <url><loc>https://idevapp.me/en/about/</loc></url>
+  <url><loc>https://idevapp.me/en/contact/</loc></url>
   <url><loc>https://idevapp.me/en/i-clinic-pro/</loc></url>
   <url><loc>https://idevapp.me/en/i-clinic-pro/setup/</loc></url>
   <url><loc>https://idevapp.me/en/</loc></url>
@@ -18,22 +20,30 @@
   <url><loc>https://idevapp.me/en/plugins/idev-store/</loc></url>
   <url><loc>https://idevapp.me/en/plugins/idev-thai-holidays/</loc></url>
   <url><loc>https://idevapp.me/en/plugins/</loc></url>
+  <url><loc>https://idevapp.me/en/privacy/</loc></url>
   <url><loc>https://idevapp.me/en/products/i-office/</loc></url>
   <url><loc>https://idevapp.me/en/products/i-queue/</loc></url>
   <url><loc>https://idevapp.me/en/products/i-sos/</loc></url>
   <url><loc>https://idevapp.me/en/products/i-work/</loc></url>
+  <url><loc>https://idevapp.me/en/terms/</loc></url>
   <url><loc>https://idevapp.me/en/themes/</loc></url>
   <url><loc>https://idevapp.me/en/tools/edit-pdf/</loc></url>
   <url><loc>https://idevapp.me/en/tools/</loc></url>
   <url><loc>https://idevapp.me/en/tools/merge-pdf/</loc></url>
   <url><loc>https://idevapp.me/en/tools/qr-code/</loc></url>
   <url><loc>https://idevapp.me/en/tools/short-link/</loc></url>
+  <url><loc>https://idevapp.me/guides/asset-inventory-qr/</loc></url>
+  <url><loc>https://idevapp.me/guides/clinic-website-pdpa/</loc></url>
+  <url><loc>https://idevapp.me/guides/clinic-website-wordpress/</loc></url>
   <url><loc>https://idevapp.me/guides/edit-thai-text-pdf/</loc></url>
+  <url><loc>https://idevapp.me/guides/gps-time-attendance/</loc></url>
+  <url><loc>https://idevapp.me/guides/hospital-queue-line/</loc></url>
   <url><loc>https://idevapp.me/guides/</loc></url>
   <url><loc>https://idevapp.me/guides/merge-pdf/</loc></url>
   <url><loc>https://idevapp.me/guides/pdf-privacy/</loc></url>
   <url><loc>https://idevapp.me/guides/promptpay-qr/</loc></url>
   <url><loc>https://idevapp.me/guides/qr-code-print/</loc></url>
+  <url><loc>https://idevapp.me/guides/scan-documents-phone/</loc></url>
   <url><loc>https://idevapp.me/guides/sign-pdf/</loc></url>
   <url><loc>https://idevapp.me/i-clinic-pro/</loc></url>
   <url><loc>https://idevapp.me/i-clinic-pro/setup/</loc></url>

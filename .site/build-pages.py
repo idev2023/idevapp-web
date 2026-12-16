@@ -17,7 +17,7 @@ FOOT_LINKS = ('<nav class="foot-legal" aria-label="ข้อมูลเว็�
               '<a href="/contact/">ติดต่อเรา</a> · <a href="/privacy/">นโยบายความเป็นส่วนตัว</a> · <a href="/terms/">ข้อกำหนดการใช้งาน</a></nav>')
 
 TPL = '''<!doctype html>
-<html lang="th">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -28,7 +28,7 @@ TPL = '''<!doctype html>
 <meta property="og:description" content="{desc}">
 <meta property="og:image" content="https://idevapp.me/img/og.jpg">
 <meta property="og:type" content="{ogtype}">
-<meta property="og:locale" content="th_TH">
+<meta property="og:locale" content="{locale}">{hreflang}
 <meta name="theme-color" content="#1d3f8b">
 <link rel="icon" type="image/png" href="/img/favicon.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
@@ -45,15 +45,8 @@ TPL = '''<!doctype html>
 <header>
   <div class="wrap nav">
     <a class="brand" href="/" aria-label="iDevApp หน้าแรก"><img src="/img/idevapp-logo.png" alt="iDevApp" width="46" height="40"></a>
-    <ul>
-      <li><a href="/#products">ผลิตภัณฑ์</a></li>
-      <li><a href="/plugins/">ปลั๊กอิน WordPress</a></li>
-      <li><a href="/tools/">เครื่องมือฟรี</a></li>
-      <li><a href="/guides/"{cur_guides}>บทความ</a></li>
-      <li><a href="/about/"{cur_about}>เกี่ยวกับเรา</a></li>
-      <li><a href="/contact/"{cur_contact}>ติดต่อ</a></li>
-    </ul>
-    <a class="btn btn-primary" href="/contact/">ติดต่อเรา</a>
+    <ul id="menu"><li><a href="/#products">ผลิตภัณฑ์</a></li></ul>
+    {switch}<a class="btn btn-primary" href="/#contact">ขอสาธิตระบบ</a>
   </div>
 </header>
 <main>
@@ -87,6 +80,20 @@ TPL = '''<!doctype html>
 AD = ('<aside class="ad-box"><p class="ad-label">โฆษณา</p><ins class="adsbygoogle" style="display:block" data-ad-client="%s" '
       'data-ad-slot="6279420467" data-ad-format="auto" data-full-width-responsive="true"></ins></aside>' % PUB)
 
+
+SWITCH_CSS = ('<style id="lang-sw-css">.lang-sw{display:inline-flex;border:1px solid #d6dce6;border-radius:999px;overflow:hidden;font:700 13px/1 inherit;margin:0 10px;flex:none}'
+              '.lang-sw a{padding:7px 11px;color:#4b5563;text-decoration:none}.lang-sw a[aria-current]{background:#1d3f8b;color:#fff}</style>')
+EN_CHROME = [('aria-label="iDevApp หน้าแรก"', 'aria-label="iDevApp home"'), ('>ขอสาธิตระบบ<', '>Request a demo<'),
+             ('aria-label="ข้อมูลเว็บไซต์"', 'aria-label="Site information"'), ('>เกี่ยวกับเรา<', '>About us<'), ('>บทความและคู่มือ<', '>Guides (Thai)<'),
+             ('>ติดต่อเรา<', '>Contact us<'), ('>นโยบายความเป็นส่วนตัว<', '>Privacy policy<'), ('>ข้อกำหนดการใช้งาน<', '>Terms of use<'),
+             ('>โทร 095-638-0007<', '>Tel. 095-638-0007<'), ('>หน้าแรก<', '>Home<'), ('>โฆษณา<', '>Advertisement<'), ('>ผลิตภัณฑ์<', '>Products<'), ('>ปลั๊กอิน WordPress<', '>WordPress plugins<'),
+             ('>ธีม WordPress<', '>WordPress themes<'), ('>เครื่องมือฟรี<', '>Free tools<'), ('>บทความ<', '>Guides (TH)<'), ('>ติดต่อ<', '>Contact<'), ('aria-label="เมนู"', 'aria-label="Menu"')]
+def to_english(s):
+    for a, b in EN_CHROME: s = s.replace(a, b)
+    # site links go to the English pages, except the Thai-only guides and app pages
+    s = re.sub(r'href="/(?!en/|guides/|tiwphakko/|img/|tools/assets/|plugins/assets/)([^"]*)"', lambda m: 'href="/en/%s"' % m.group(1), s)
+    return s
+
 TH_MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม']
 def thai_date(iso):
     d = datetime.date.fromisoformat(iso)
@@ -119,14 +126,25 @@ def build(p, guides):
                   '"author":{"@type":"Organization","name":"iDevApp","url":"https://idevapp.me/"},'
                   '"publisher":{"@type":"Organization","name":"iDevApp","logo":{"@type":"ImageObject","url":"https://idevapp.me/img/idevapp-logo.png"}}}</script>'
                   % (json_str(p['h1']), json_str(p['description']), p['date'], p.get('updated', p['date']), url))
+    lang = p.get('lang', 'th')
+    pair = EN_OF.get(p['path']) or p.get('th_path')
+    hreflang = switch = ''
+    if not pair and lang == 'th':  # Thai-only page: EN goes to the English home page
+        switch = SWITCH_CSS + ('<nav class="lang-sw" aria-label="Language / ภาษา"><a href="%s" hreflang="th" lang="th" aria-current="true">TH</a>'
+                               '<a href="/en/" hreflang="en" lang="en" title="English version not available: go to the English home page">EN</a></nav>' % p['path'])
+    if pair:
+        th, en = (p['path'], pair) if lang == 'th' else (pair, p['path'])
+        hreflang = ('\n<link rel="alternate" hreflang="th" href="%s%s">\n<link rel="alternate" hreflang="en" href="%s%s">\n<link rel="alternate" hreflang="x-default" href="%s%s">' % (SITE, th, SITE, en, SITE, th))
+        switch = SWITCH_CSS + ('<nav class="lang-sw" aria-label="Language / ภาษา"><a href="%s" hreflang="th" lang="th"%s>TH</a><a href="%s" hreflang="en" lang="en"%s>EN</a></nav>'
+                  % (th, ' aria-current="true"' if lang == 'th' else '', en, ' aria-current="true"' if lang == 'en' else ''))
     out = TPL.format(
         title=html.escape(p['title']), desc=html.escape(p['description']), url=url, pub=PUB,
         ogtype='article' if kind == 'article' else 'website', jsonld=jsonld,
-        cur_guides=' aria-current="page"' if p['path'].startswith('/guides/') else '',
-        cur_about=' aria-current="page"' if p['path'] == '/about/' else '',
-        cur_contact=' aria-current="page"' if p['path'] == '/contact/' else '',
+        lang=lang, locale='en_US' if lang == 'en' else 'th_TH', hreflang=hreflang, switch=switch,
         crumb=crumb, eyebrow=p['eyebrow'], h1=html.escape(p['h1']), lead=p['lead'], meta=meta,
         body=body.strip(), foot_links=FOOT_LINKS)
+    out = NAV['apply'](out, pair if lang == 'en' else p['path'])
+    if lang == 'en': out = to_english(out)
     dst = os.path.join(ROOT, p['path'].strip('/'), 'index.html')
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     open(dst, 'w', encoding='utf8').write(out)
@@ -135,7 +153,11 @@ def build(p, guides):
 def json_str(s):
     import json; return json.dumps(s, ensure_ascii=False)
 
+EN_OF = {}
+NAV = runpy.run_path(os.path.join(ROOT, '.site', 'apply-nav.py'))
 pages = [runpy.run_path(f)['PAGE'] for f in sorted(glob.glob(os.path.join(ROOT, '.site', 'pages', '*.py')))]
+for p in pages:
+    if p.get('th_path'): EN_OF[p['th_path']] = p['path']
 guides = sorted([p for p in pages if p.get('kind') == 'article'], key=lambda g: g.get('order', 99))
 for p in pages: print('built', os.path.relpath(build(p, guides), ROOT))
 

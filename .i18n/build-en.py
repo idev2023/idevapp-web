@@ -23,8 +23,10 @@ json.dump(EN, open(os.path.join(HERE, 'en.json'), 'w', encoding='utf8'), ensure_
 TH = re.compile(r'[฀-๿]')
 ASSET = re.compile(r'\.(css|js|png|jpe?g|webp|gif|svg|ico|zip|json|pdf|woff2?|mp4|webm)(\?.*)?$', re.I)
 missing = {}
-# Thai-only pages (no /en/ copy): links to them from English pages stay as they are
+# pages made by .site/build-pages.py, which writes their English versions itself (guides are Thai-only:
+# links to them from English pages stay as they are)
 TH_ONLY = ('about/', 'contact/', 'privacy/', 'terms/', 'guides/')
+NO_EN = ('guides/',)
 
 SWITCH_CSS = ('<style id="lang-sw-css">.lang-sw{display:inline-flex;border:1px solid #d6dce6;border-radius:999px;overflow:hidden;font:700 13px/1 inherit;'
               'margin:0 10px;flex:none}.lang-sw a{padding:7px 11px;color:#4b5563;text-decoration:none}.lang-sw a[aria-current]{background:#1d3f8b;color:#fff}'
@@ -102,7 +104,7 @@ def relink(attr, v, base):
         return v
     if v.startswith('/'):
         path = v.split('#')[0].split('?')[0]
-        if ASSET.search(path) or path.startswith(('/updates/', '/img/', '/en/')) or path.lstrip('/').startswith(TH_ONLY): return v
+        if ASSET.search(path) or path.startswith(('/updates/', '/img/', '/en/')) or path.lstrip('/').startswith(NO_EN): return v
         return '/en' + v
     # relative: assets point back to the original files, pages stay relative (they exist under /en/ too)
     if ASSET.search(v.split('#')[0].split('?')[0]):
