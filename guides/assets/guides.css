@@ -29,3 +29,47 @@
 .foot-legal{flex-basis:100%;font-size:14px}
 .foot-legal a{color:inherit}
 .ad-box:has(ins[data-ad-status="unfilled"]){display:none}
+
+/* Rich article layout (opt-in: wrap the article body in <div class="g-rich">) */
+.g-rich h2{position:relative;padding-left:16px;scroll-margin-top:90px}
+.g-rich h2:before{content:"";position:absolute;left:0;top:.28em;bottom:.28em;width:5px;border-radius:4px;background:linear-gradient(var(--orange),var(--navy))}
+.g-rich .g-intro{font-size:19px;color:var(--ink-2)}
+.g-rich .g-toc{background:var(--bg-2);border:1px solid var(--line);border-radius:var(--r);padding:16px 22px;margin:22px 0 30px}
+.g-rich .g-toc b{display:block;color:var(--navy);margin-bottom:6px}
+.g-rich .g-toc ol{columns:2;column-gap:28px;margin:0;padding-left:20px;font-size:16px}
+.g-rich .g-toc a{color:var(--ink);text-decoration:none}
+.g-rich .g-toc a:hover{color:var(--orange-d)}
+.g-rich .g-figure{margin:26px 0;text-align:center}
+.g-rich .g-figure img{max-width:100%;height:auto;border-radius:14px;box-shadow:var(--shadow);border:1px solid var(--line);background:#fff}
+.g-rich .g-figure.narrow img{max-width:520px;width:100%}
+.g-rich figcaption{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.5}
+.g-rich .g-shots{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0}
+.g-rich .g-shots figure{margin:0;text-align:center}
+.g-rich .g-shots img{width:100%;height:auto;border-radius:12px;border:1px solid var(--line);box-shadow:var(--shadow);transition:transform .2s}
+.g-rich .g-shots a:hover img{transform:translateY(-3px)}
+.g-rich .g-compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0 22px}
+.g-rich .g-compare>div{border-radius:14px;padding:16px 18px;font-size:16px;line-height:1.7}
+.g-rich .g-compare .bad{background:#fff4f2;border:1px solid #f6c7bd}
+.g-rich .g-compare .good{background:#eefaf5;border:1px solid #b9e6d4}
+.g-rich .g-compare b{display:block;font-size:17px;margin-bottom:6px}
+.g-rich .g-compare ul{margin:0;padding-left:20px}
+.g-rich .g-features{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:18px 0 24px}
+.g-rich .g-features li{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px 14px 52px;position:relative;font-size:16px;line-height:1.6;margin:0}
+.g-rich .g-features li:before{content:"✓";position:absolute;left:16px;top:14px;width:24px;height:24px;border-radius:50%;background:#e6f6f0;color:var(--teal-2);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+.g-rich .g-features b{display:block;color:var(--navy);font-size:16.5px}
+.g-rich ol.g-steps{list-style:none;counter-reset:s;padding:0;margin:16px 0 22px}
+.g-rich ol.g-steps>li{counter-increment:s;position:relative;padding:4px 0 14px 52px;margin:0;border-left:2px solid var(--line);margin-left:17px;padding-left:34px}
+.g-rich ol.g-steps>li:last-child{border-left-color:transparent}
+.g-rich ol.g-steps>li:before{content:counter(s);position:absolute;left:-18px;top:0;width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px #fff}
+.g-rich .g-download{display:flex;gap:20px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,var(--navy-d),var(--navy) 55%,var(--teal));color:#fff;border-radius:20px;padding:24px 26px;margin:22px 0 28px;box-shadow:var(--shadow)}
+.g-rich .g-download .d-info{flex:1 1 320px}
+.g-rich .g-download b{display:block;font-size:22px;line-height:1.3}
+.g-rich .g-download p{margin:6px 0 0;font-size:15px;color:#d6e2ff;line-height:1.6}
+.g-rich .g-download code{background:rgba(255,255,255,.14);color:#fff;font-size:12px;word-break:break-all;white-space:normal}
+.g-rich .g-download .btn{font-size:17px;padding:14px 24px}
+.g-rich .g-note{font-size:14.5px;color:var(--muted);margin-top:-14px}
+.g-rich pre{background:var(--code);color:#dbe4ff;padding:16px 18px;border-radius:12px;overflow-x:auto;line-height:1.7;margin:0 0 18px;font-size:14px}
+.g-rich pre code{background:none;color:inherit;padding:0;white-space:pre;word-break:normal}
+.g-rich .warn ul{margin:6px 0 0;padding-left:20px}
+.g-rich .g-summary{background:#eef6ff;border:1px solid #cfe0fb;border-radius:16px;padding:18px 22px;margin:10px 0 18px}
+@media (max-width:720px){.g-rich .g-shots,.g-rich .g-compare,.g-rich .g-features{grid-template-columns:1fr}.g-rich .g-toc ol{columns:1}}
