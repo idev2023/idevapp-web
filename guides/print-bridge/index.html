@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แชร์ Printer USB ในองค์กรโดยไม่ต้องเปิด SMB ด้วย Print Bridge | iDevApp</title>
+<meta name="description" content="แชร์ printer USB ให้หลายเครื่องสั่งพิมพ์ผ่าน RAW TCP 9100 โดยไม่ต้องเปิด File and Printer Sharing พร้อมจำกัด IP ขนาดงาน จำนวนการเชื่อมต่อ และ log ทุกงานพิมพ์">
+<link rel="canonical" href="https://idevapp.me/guides/print-bridge/">
+<meta property="og:title" content="แชร์ Printer USB ในองค์กรโดยไม่ต้องเปิด SMB ด้วย Print Bridge | iDevApp">
+<meta property="og:description" content="แชร์ printer USB ให้หลายเครื่องสั่งพิมพ์ผ่าน RAW TCP 9100 โดยไม่ต้องเปิด File and Printer Sharing พร้อมจำกัด IP ขนาดงาน จำนวนการเชื่อมต่อ และ log ทุกงานพิมพ์">
+<meta property="og:image" content="https://idevapp.me/img/og.jpg">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="th_TH">
+<meta name="theme-color" content="#1d3f8b">
+<link rel="icon" type="image/png" href="/img/favicon.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/plugins/assets/docs.css">
+<link rel="stylesheet" href="/guides/assets/guides.css">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3825099327874088" crossorigin="anonymous"></script>
+<meta name="google-adsense-account" content="ca-pub-3825099327874088">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"แชร์ Printer USB ในองค์กรโดยไม่ต้องเปิด SMB","description":"แชร์ printer USB ให้หลายเครื่องสั่งพิมพ์ผ่าน RAW TCP 9100 โดยไม่ต้องเปิด File and Printer Sharing พร้อมจำกัด IP ขนาดงาน จำนวนการเชื่อมต่อ และ log ทุกงานพิมพ์","datePublished":"2026-12-18","dateModified":"2026-12-18","inLanguage":"th","mainEntityOfPage":"https://idevapp.me/guides/print-bridge/","author":{"@type":"Organization","name":"iDevApp","url":"https://idevapp.me/"},"publisher":{"@type":"Organization","name":"iDevApp","logo":{"@type":"ImageObject","url":"https://idevapp.me/img/idevapp-logo.png"}}}</script>
+<style id="site-nav-css">.nav{position:relative}.nav .brand span{display:none}.menu-btn{display:none;background:none;border:0;padding:8px;cursor:pointer;color:#262b3a;flex:none}.nav ul#menu{display:flex;gap:22px;list-style:none;margin:0 auto;padding:0}.nav ul#menu a{white-space:nowrap}@media (max-width:1180px){.nav ul#menu{gap:14px}.nav ul#menu a{font-size:14px}}@media (max-width:1060px){.nav>.btn{display:none}}@media (max-width:980px){.nav ul#menu{display:none}.nav ul#menu.open{display:flex;flex-direction:column;position:absolute;top:72px;left:0;right:0;background:#fff;padding:12px 20px 20px;gap:4px;border-bottom:1px solid #e3e7ef;box-shadow:0 12px 32px -12px rgba(20,30,60,.18);z-index:60}.nav ul#menu.open a{display:block;padding:10px 0;font-size:16px}.menu-btn{display:block}.nav .lang-sw{margin-left:auto}}</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="/" aria-label="iDevApp หน้าแรก"><img src="/img/idevapp-logo.png" alt="iDevApp" width="46" height="40"></a>
+    <ul id="menu">
+      <li><a href="/#products">ผลิตภัณฑ์</a></li>
+      <li><a href="/plugins/">ปลั๊กอิน WordPress</a></li>
+      <li><a href="/themes/">ธีม WordPress</a></li>
+      <li><a href="/tools/">เครื่องมือฟรี</a></li>
+      <li><a href="/guides/" aria-current="page">บทความ</a></li>
+      <li><a href="/about/">เกี่ยวกับเรา</a></li>
+      <li><a href="/contact/">ติดต่อ</a></li>
+    </ul>
+    <style id="lang-sw-css">.lang-sw{display:inline-flex;border:1px solid #d6dce6;border-radius:999px;overflow:hidden;font:700 13px/1 inherit;margin:0 10px;flex:none}.lang-sw a{padding:7px 11px;color:#4b5563;text-decoration:none}.lang-sw a[aria-current]{background:#1d3f8b;color:#fff}</style><nav class="lang-sw" aria-label="Language / ภาษา"><a href="/guides/print-bridge/" hreflang="th" lang="th" aria-current="true">TH</a><a href="/en/" hreflang="en" lang="en" title="English version not available: go to the English home page">EN</a></nav><a class="btn btn-primary" href="/#contact">ขอสาธิตระบบ</a><button class="menu-btn" type="button" aria-label="เมนู" onclick="document.getElementById('menu').classList.toggle('open')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  </div>
+</header>
+<main>
+<div class="chero g-hero"><div class="wrap">
+  <p class="crumb"><a href="/">หน้าแรก</a> / <a href="/guides/">บทความและคู่มือ</a></p>
+  <span class="eyebrow">ความปลอดภัยระบบไอที</span>
+  <h1>แชร์ Printer USB ในองค์กรโดยไม่ต้องเปิด SMB</h1>
+  <p class="lead">ใช้ RAW TCP 9100 แทนการแชร์ไฟล์ ปิดพอร์ต 139/445 ได้ และยังควบคุมได้ว่าเครื่องไหนสั่งพิมพ์ได้</p>
+  <p class="g-meta">โดย ทีมงาน iDevApp · เผยแพร่ 18 ธันวาคม 2569</p>
+</div></div>
+<div class="wrap">
+<article class="prose">
+<p>ในองค์กรส่วนใหญ่มักมี printer ที่ต่อ USB อยู่กับคอมพิวเตอร์เครื่องเดียว แต่มีหลายเครื่องที่ต้องสั่งพิมพ์ วิธีที่ใช้กันทั่วไปคือเปิด <strong>File and Printer Sharing (SMB)</strong> แล้วแชร์ printer ผ่าน Windows ซึ่งตั้งค่าง่าย แต่ก็เปิดช่องทางที่มัลแวร์และ ransomware ใช้แพร่กระจายในเครือข่ายไปด้วย บทความนี้แนะนำ <strong>Print Bridge</strong> เครื่องมือที่เราเขียนขึ้นเพื่อแชร์ printer USB โดยไม่ต้องเปิด SMB</p>
+<figure style="margin:24px 0;text-align:center"><img src="/guides/print-bridge/cover.webp" alt="Print Bridge แชร์ Printer USB โดยไม่ต้องเปิด SMB" width="1200" height="630" loading="lazy" style="max-width:100%;height:auto;border:1px solid #e3e7ef;border-radius:12px"><figcaption style="font-size:14px;color:#6b7280;margin-top:8px">Client ส่งงานพิมพ์ทาง TCP 9100 ไปที่ Host แล้ว Host ส่งต่อเข้า printer ทาง USB</figcaption></figure>
+
+<h2>ทำไมไม่ควรเปิด SMB เพื่อแชร์ printer</h2>
+<ul>
+<li>SMB ใช้พอร์ต 139 และ 445 ซึ่งเป็นเป้าหมายหลักของการโจมตี เช่น WannaCry และ ransomware อีกหลายตระกูล</li>
+<li>การเปิด File and Printer Sharing มักทำให้เครื่องนั้นแชร์อย่างอื่นได้ด้วย ไม่ใช่แค่ printer</li>
+<li>หลายองค์กรมีนโยบายปิด SMB บนเครื่องผู้ใช้อยู่แล้ว การเปิดเพื่อ printer เครื่องเดียวจึงขัดกับนโยบาย</li>
+</ul>
+
+<h2>Print Bridge ทำงานอย่างไร</h2>
+<p>Print Bridge ใช้โปรโตคอล <strong>RAW TCP พอร์ต 9100</strong> แบบเดียวกับ printer เครือข่ายทั่วไป แบ่งเป็นสองฝั่ง</p>
+<ul>
+<li><strong>เครื่อง Host</strong> คือเครื่องที่เสียบ printer USB อยู่ จะรันบริการเบื้องหลังที่รับงานพิมพ์ทางพอร์ต 9100 แล้วส่งต่อเข้า printer</li>
+<li><strong>เครื่อง Client</strong> คือเครื่องอื่นที่จะสั่งพิมพ์ จะเพิ่ม printer แบบ Standard TCP/IP ที่ชี้ไปหาเครื่อง Host</li>
+</ul>
+<p>เครื่อง Client มองเห็นเครื่อง Host เป็น printer เครือข่ายตัวหนึ่ง จึงใช้ได้กับ printer ทุกรุ่นที่มีไดรเวอร์ Windows และใช้กับโปรแกรมใดก็ได้ที่สั่งพิมพ์ได้ตามปกติ</p>
+
+<aside class="ad-box"><p class="ad-label">โฆษณา</p><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3825099327874088" data-ad-slot="6279420467" data-ad-format="auto" data-full-width-responsive="true"></ins></aside><h2>ความสามารถหลัก</h2>
+<ul>
+<li>ติดตั้งผ่านหน้าจอด้วยไฟล์ .exe ไฟล์เดียว ไม่ต้องลงโปรแกรมเสริม</li>
+<li>กำหนดเครื่องที่สั่งพิมพ์ได้ เป็น IP รายเครื่องหรือทั้ง subnet และตั้ง Firewall ให้เปิดเฉพาะ IP ในรายการ</li>
+<li>จำกัดขนาดงานพิมพ์ต่องาน (ค่าเริ่มต้น 50 MB) และจำนวนการเชื่อมต่อพร้อมกัน</li>
+<li>หยุดการแชร์ชั่วคราวได้ด้วยปุ่มเดียว โดยไม่ต้องถอนการติดตั้ง</li>
+<li>บันทึก log ทุกงานพิมพ์ และทุกการเชื่อมต่อที่ถูกปฏิเสธ</li>
+<li>ฝั่ง Client ติดตั้งไดรเวอร์จากไฟล์ .inf หรือ .zip ได้ในโปรแกรม</li>
+<li>ใช้ชื่อเครื่องแทน IP ได้ ในกรณีที่เครื่อง Host รับ IP จาก DHCP</li>
+<li>ติดตั้งแบบไม่มีหน้าต่างผ่าน GPO หรือ script ได้</li>
+</ul>
+
+<h2>ดาวน์โหลด</h2>
+<p><a class="btn btn-primary" href="/updates/files/print-bridge-1.4.2.zip" download>ดาวน์โหลด Print Bridge 1.4.2 (ZIP, 197 KB)</a></p>
+<ul>
+<li>ในไฟล์มี <code>PrintBridge-Host-Setup.exe</code>, <code>PrintBridge-Client-Setup.exe</code>, <code>README.txt</code> และโฟลเดอร์ <code>driver</code></li>
+<li>รองรับ Windows 10 และ 11 ต้องใช้สิทธิ์ Administrator</li>
+<li>SHA-256: <code style="word-break:break-all">c964eadaa12458f37df1ad88d3994b52af70acfab974deab2a22394cc10fd3e0</code></li>
+<li>ไฟล์ยังไม่ได้เซ็น code signing ถ้า Windows SmartScreen เตือน ให้กด More info แล้วกด Run anyway หรือคลิกขวาที่ไฟล์ zip &gt; Properties &gt; ติ๊ก Unblock ก่อนแตกไฟล์</li>
+</ul>
+
+<h2>ขั้นตอนที่ 1: ติดตั้งเครื่อง Host</h2>
+<ol>
+<li>ติดตั้ง printer USB ในเครื่อง Host และลองพิมพ์หน้าทดสอบให้ออกก่อน</li>
+<li>ดับเบิลคลิก <code>PrintBridge-Host-Setup.exe</code> แล้วกด Yes ที่หน้าต่าง UAC</li>
+<li>เลือก printer ที่จะแชร์ พอร์ตใช้ค่าเริ่มต้น 9100</li>
+<li>ใส่ IP หรือ subnet ของเครื่องที่อนุญาตให้สั่งพิมพ์ บรรทัดละ 1 รายการ</li>
+<li>ตั้งเพดานขนาดงานและจำนวนการเชื่อมต่อ หรือใช้ค่าเริ่มต้น</li>
+<li>กด <strong>ติดตั้ง</strong> แล้วรอให้สถานะขึ้น "กำลังทำงาน" สีเขียว</li>
+<li>จด IP หรือชื่อเครื่อง Host ไว้ใช้ตอนติดตั้ง Client</li>
+</ol>
+<figure style="margin:24px 0;text-align:center"><img src="/guides/print-bridge/host.webp" alt="หน้าตั้งค่า Print Bridge เครื่อง Host" width="598" height="789" loading="lazy" style="max-width:100%;height:auto;border:1px solid #e3e7ef;border-radius:12px"><figcaption style="font-size:14px;color:#6b7280;margin-top:8px">หน้าตั้งค่าเครื่อง Host พร้อมการตั้งค่าความปลอดภัย</figcaption></figure>
+<p>เครื่อง Host ควรเปิดเครื่องไว้ตลอดและปิดโหมด Sleep ส่วนหน้าตั้งค่าไม่ต้องเปิดค้างไว้ เพราะบริการรันเบื้องหลังเองทุกครั้งที่เปิดเครื่อง ถ้าต้องการแก้ค่าภายหลัง ให้เปิดจาก Start menu &gt; Print Bridge Settings</p>
+
+<h2>ขั้นตอนที่ 2: ติดตั้งไดรเวอร์ที่เครื่อง Client</h2>
+<p>เครื่อง Client ต้องมีไดรเวอร์ของรุ่น printer ที่ใช้ เปิด <code>PrintBridge-Client-Setup.exe</code> ไปที่แท็บ <strong>2. ไดรเวอร์</strong> แล้วกด <strong>ติดตั้งจากไฟล์</strong> หรือ <strong>ติดตั้งจากโฟลเดอร์</strong> ถ้าไดรเวอร์จากผู้ผลิตเป็นไฟล์ .exe ให้แตกไฟล์ออกมาก่อน เช่นด้วย 7-Zip</p>
+<figure style="margin:24px 0;text-align:center"><img src="/guides/print-bridge/client-driver.webp" alt="แท็บไดรเวอร์ของ Print Bridge Client" width="598" height="672" loading="lazy" style="max-width:100%;height:auto;border:1px solid #e3e7ef;border-radius:12px"><figcaption style="font-size:14px;color:#6b7280;margin-top:8px">แท็บไดรเวอร์ แสดงไดรเวอร์ที่มีในเครื่องและปุ่มติดตั้งเพิ่ม</figcaption></figure>
+
+<h2>ขั้นตอนที่ 3: เพิ่ม printer ที่เครื่อง Client</h2>
+<ol>
+<li>ไปที่แท็บ <strong>1. ติดตั้ง printer</strong></li>
+<li>ใส่ IP หรือชื่อเครื่อง Host แล้วกด <strong>ตรวจชื่อ / การเชื่อมต่อ</strong> ต้องขึ้นเครื่องหมายถูกสีเขียว</li>
+<li>ตั้งชื่อ printer ที่จะแสดงในเครื่อง และเลือกไดรเวอร์</li>
+<li>กด <strong>ติดตั้ง printer</strong> โปรแกรมจะพิมพ์หน้าทดสอบให้</li>
+</ol>
+<figure style="margin:24px 0;text-align:center"><img src="/guides/print-bridge/client-install.webp" alt="แท็บติดตั้ง printer ของ Print Bridge Client" width="597" height="671" loading="lazy" style="max-width:100%;height:auto;border:1px solid #e3e7ef;border-radius:12px"><figcaption style="font-size:14px;color:#6b7280;margin-top:8px">แท็บติดตั้ง printer ฝั่ง Client</figcaption></figure>
+<p>หลังติดตั้งแล้ว สั่งพิมพ์จากโปรแกรมใดก็ได้ตามปกติ ถ้าต้องการลบ printer หรือพิมพ์หน้าทดสอบอีกครั้ง ให้ใช้แท็บ <strong>3. printer ในเครื่อง</strong></p>
+<figure style="margin:24px 0;text-align:center"><img src="/guides/print-bridge/client-printers.webp" alt="แท็บ printer ในเครื่องของ Print Bridge Client" width="598" height="671" loading="lazy" style="max-width:100%;height:auto;border:1px solid #e3e7ef;border-radius:12px"><figcaption style="font-size:14px;color:#6b7280;margin-top:8px">แท็บ printer ในเครื่อง ใช้ลบหรือพิมพ์หน้าทดสอบ</figcaption></figure>
+
+<h2>ติดตั้งหลายเครื่องพร้อมกัน</h2>
+<p>ถ้าต้องติดตั้งหลายเครื่อง ใช้คำสั่งแบบไม่มีหน้าต่างผ่าน GPO Startup Script หรือเครื่องมือกระจายซอฟต์แวร์ได้</p>
+<pre><code>PrintBridge-Host-Setup.exe -Printer "&lt;ชื่อ printer&gt;" -Allow 192.168.1.0/24 -MaxJobMB 50 -Quiet
+PrintBridge-Client-Setup.exe -HostIP PRN-HOST01 -Name "Printer (Bridge)" -Driver "&lt;ชื่อไดรเวอร์&gt;" -Default -Quiet</code></pre>
+
+<h2>ข้อควรรู้ด้านความปลอดภัย</h2>
+<ul>
+<li>RAW 9100 ไม่เข้ารหัสและไม่มีการยืนยันตัวตน เหมือน printer เครือข่ายทั่วไป จึงควรใช้ใน LAN ภายในเท่านั้น</li>
+<li>จำกัดรายการ IP ที่อนุญาตให้แคบที่สุด ถ้าทำได้ให้ระบุทีละเครื่อง</li>
+<li>เปิดการจำกัดขนาดงานและการเชื่อมต่อไว้เสมอ เพื่อกันเครื่อง Host ล่ม</li>
+<li>เครื่อง Host ควรจอง IP ไว้ใน DHCP หรือให้ Client ใช้ชื่อเครื่องแทน IP</li>
+<li>ใช้ไดรเวอร์จากเว็บผู้ผลิต printer เท่านั้น</li>
+</ul>
+
+<h2>สรุป</h2>
+<p>Print Bridge ช่วยให้แชร์ printer USB ในองค์กรได้โดยไม่ต้องเปิด SMB ลดช่องทางการโจมตีในเครือข่าย และยังควบคุมได้ว่าเครื่องไหนสั่งพิมพ์ได้ พร้อม log สำหรับตรวจสอบย้อนหลัง ดาวน์โหลดไปใช้ได้ฟรี ถ้ามีข้อเสนอแนะหรือพบปัญหา ติดต่อทีมงานได้เลย</p>
+<div class="cta"><a class="btn btn-primary" href="/updates/files/print-bridge-1.4.2.zip" download>ดาวน์โหลด Print Bridge</a> <a class="btn" href="/contact/">ติดต่อทีมงาน</a></div>
+
+<section class="related"><h2>บทความที่เกี่ยวข้อง</h2><ul><li><a href="/guides/merge-pdf/">วิธีรวมไฟล์ PDF หลายไฟล์เป็นไฟล์เดียว</a></li><li><a href="/guides/sign-pdf/">วิธีเซ็นเอกสาร PDF โดยไม่ต้องปริ้นและสแกน</a></li><li><a href="/guides/edit-thai-text-pdf/">แก้ข้อความภาษาไทยใน PDF: ทำไมสระลอย และแก้อย่างไรให้ถูก</a></li></ul></section>
+</article>
+</div>
+</main>
+<footer>
+  <div class="wrap foot">
+    <a class="brand" href="/"><img src="/img/idevapp-logo.png" alt="iDevApp" width="39" height="34"></a>
+    <div>© <span id="yr">2026</span> iDevApp</div>
+    <div class="foot-c"><a href="tel:0956380007">โทร 095-638-0007</a> · <a href="https://line.me/ti/p/gq9me8enag" target="_blank" rel="noopener">LINE</a> · <a href="mailto:idevapp2023@gmail.com">idevapp2023@gmail.com</a></div>
+    <nav class="foot-legal" aria-label="ข้อมูลเว็บไซต์"><a href="/about/">เกี่ยวกับเรา</a> · <a href="/guides/">บทความและคู่มือ</a> · <a href="/contact/">ติดต่อเรา</a> · <a href="/privacy/">นโยบายความเป็นส่วนตัว</a> · <a href="/terms/">ข้อกำหนดการใช้งาน</a></nav>
+  </div>
+</footer>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script src="/tools/assets/ads.js" defer></script>
+</body>
+</html>
