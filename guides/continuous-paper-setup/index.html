@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตั้งค่ากระดาษต่อเนื่อง 9x5.5 และ 9x11 นิ้ว ไม่ให้พิมพ์เลื่อน | iDevApp</title>
+<meta name="description" content="วิธีตั้งขนาดกระดาษต่อเนื่องใน Windows และเครื่องพิมพ์หัวเข็ม เช่น Epson LQ-590 ให้พิมพ์ตรงทุกแผ่น พร้อมวิธีนับรูหาความยาว และไฟล์ทดสอบให้ดาวน์โหลด">
+<link rel="canonical" href="https://idevapp.me/guides/continuous-paper-setup/">
+<meta property="og:title" content="ตั้งค่ากระดาษต่อเนื่อง 9x5.5 และ 9x11 นิ้ว ไม่ให้พิมพ์เลื่อน | iDevApp">
+<meta property="og:description" content="วิธีตั้งขนาดกระดาษต่อเนื่องใน Windows และเครื่องพิมพ์หัวเข็ม เช่น Epson LQ-590 ให้พิมพ์ตรงทุกแผ่น พร้อมวิธีนับรูหาความยาว และไฟล์ทดสอบให้ดาวน์โหลด">
+<meta property="og:image" content="https://idevapp.me/guides/img/page-drift.webp">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="th_TH">
+<meta name="theme-color" content="#1d3f8b">
+<link rel="icon" type="image/png" href="/img/favicon.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/plugins/assets/docs.css">
+<link rel="stylesheet" href="/guides/assets/guides.css?v=2">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3825099327874088" crossorigin="anonymous"></script>
+<meta name="google-adsense-account" content="ca-pub-3825099327874088">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"ตั้งค่ากระดาษต่อเนื่องให้พิมพ์ตรงทุกแผ่น ไม่เลื่อนลงเรื่อยๆ","description":"วิธีตั้งขนาดกระดาษต่อเนื่องใน Windows และเครื่องพิมพ์หัวเข็ม เช่น Epson LQ-590 ให้พิมพ์ตรงทุกแผ่น พร้อมวิธีนับรูหาความยาว และไฟล์ทดสอบให้ดาวน์โหลด","datePublished":"2026-12-25","dateModified":"2026-12-25","inLanguage":"th","mainEntityOfPage":"https://idevapp.me/guides/continuous-paper-setup/","author":{"@type":"Organization","name":"ทีม iDevApp","url":"https://idevapp.me/about/#team"},"image":"https://idevapp.me/guides/img/page-drift.webp","publisher":{"@type":"Organization","name":"iDevApp","logo":{"@type":"ImageObject","url":"https://idevapp.me/img/idevapp-logo.png"}}}</script>
+<style id="site-nav-css">.nav{position:relative}.nav .brand span{display:none}.menu-btn{display:none;background:none;border:0;padding:8px;cursor:pointer;color:#262b3a;flex:none}.nav ul#menu{display:flex;gap:22px;list-style:none;margin:0 auto;padding:0}.nav ul#menu a{white-space:nowrap}@media (max-width:1180px){.nav ul#menu{gap:14px}.nav ul#menu a{font-size:14px}}@media (max-width:1060px){.nav>.btn{display:none}}@media (max-width:980px){.nav ul#menu{display:none}.nav ul#menu.open{display:flex;flex-direction:column;position:absolute;top:72px;left:0;right:0;background:#fff;padding:12px 20px 20px;gap:4px;border-bottom:1px solid #e3e7ef;box-shadow:0 12px 32px -12px rgba(20,30,60,.18);z-index:60}.nav ul#menu.open a{display:block;padding:10px 0;font-size:16px}.menu-btn{display:block}.nav .lang-sw{margin-left:auto}}</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="/" aria-label="iDevApp หน้าแรก"><img src="/img/idevapp-logo.png" alt="iDevApp" width="46" height="40"></a>
+    <ul id="menu">
+      <li><a href="/#products">ผลิตภัณฑ์</a></li>
+      <li><a href="/plugins/">ปลั๊กอิน WordPress</a></li>
+      <li><a href="/themes/">ธีม WordPress</a></li>
+      <li><a href="/tools/">เครื่องมือฟรี</a></li>
+      <li><a href="/guides/" aria-current="page">บทความ</a></li>
+      <li><a href="/about/">เกี่ยวกับเรา</a></li>
+      <li><a href="/contact/">ติดต่อ</a></li>
+    </ul>
+    <style id="lang-sw-css">.lang-sw{display:inline-flex;border:1px solid #d6dce6;border-radius:999px;overflow:hidden;font:700 13px/1 inherit;margin:0 10px;flex:none}.lang-sw a{padding:7px 11px;color:#4b5563;text-decoration:none}.lang-sw a[aria-current]{background:#1d3f8b;color:#fff}</style><nav class="lang-sw" aria-label="Language / ภาษา"><a href="/guides/continuous-paper-setup/" hreflang="th" lang="th" aria-current="true">TH</a><a href="/en/" hreflang="en" lang="en" title="English version not available: go to the English home page">EN</a></nav><a class="btn btn-primary" href="/#contact">ขอสาธิตระบบ</a><button class="menu-btn" type="button" aria-label="เมนู" onclick="document.getElementById('menu').classList.toggle('open')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  </div>
+</header>
+<main>
+<div class="chero g-hero"><div class="wrap">
+  <p class="crumb"><a href="/">หน้าแรก</a> / <a href="/guides/">บทความและคู่มือ</a></p>
+  <span class="eyebrow">เครื่องพิมพ์หัวเข็ม</span>
+  <h1>ตั้งค่ากระดาษต่อเนื่องให้พิมพ์ตรงทุกแผ่น ไม่เลื่อนลงเรื่อยๆ</h1>
+  <p class="lead">สำหรับคนที่พิมพ์ใบเสร็จ ใบส่งของ หรือแบบฟอร์มหลายชั้นด้วยเครื่องหัวเข็ม แล้วข้อความเลื่อนจนทับรอยปรุ</p>
+  <p class="g-meta">เขียนโดย <a href="/about/#team">ทีม iDevApp</a> · ทีมพัฒนาระบบและดูแลความปลอดภัยไซเบอร์<br>เผยแพร่ 25 ธันวาคม 2569</p>
+</div></div>
+<div class="wrap">
+<article class="prose">
+<p>อาการที่พบบ่อยของเครื่องพิมพ์หัวเข็มคือ แผ่นแรกพิมพ์ตรงช่อง แผ่นที่สองเลื่อนลงนิดหนึ่ง พอถึงแผ่นที่ห้าข้อความไปทับรอยปรุ หลายคนแก้ด้วยการเลื่อนกระดาษเองทุกครั้ง แต่สาเหตุส่วนใหญ่ไม่ได้อยู่ที่การใส่กระดาษ อยู่ที่ <b>ความยาวหน้าที่ตั้งไว้ไม่เท่ากับกระดาษจริง</b></p>
+<p>คู่มือแก้ปัญหาของ Epson ก็ระบุสาเหตุเดียวกัน คือขนาดกระดาษในโปรแกรมหรือไดรเวอร์ หรือความยาวหน้าที่ตั้งในเครื่องพิมพ์ ไม่ตรงกับกระดาษที่ใช้</p>
+
+<h2>ทำไมยิ่งพิมพ์ยิ่งเลื่อน</h2>
+<p>กระดาษต่อเนื่องไม่มีขอบให้เครื่องตรวจทุกแผ่นเหมือนกระดาษ A4 เครื่องจึงเลื่อนกระดาษตามความยาวที่ถูกสั่ง ถ้าความยาวนั้นผิด ระยะที่ผิดจะสะสมไปทุกแผ่น</p>
+<figure class="g-fig"><img src="/guides/img/page-drift.webp" alt="เปรียบเทียบตำแหน่งพิมพ์ 4 แผ่น เมื่อตั้งความยาวหน้าตรงกับกระดาษ และเมื่อตั้งเป็น A4" width="1300" height="803" loading="lazy"><figcaption>กระดาษจริงยาว 11 นิ้ว ถ้าตั้งเป็น A4 ตำแหน่งพิมพ์จะเลื่อนลงแผ่นละประมาณ 1.8 ซม. (คำนวณจากส่วนต่างความยาว)</figcaption></figure>
+<p>แม้ผิดนิดเดียวก็สะสมได้ เช่น กระดาษยาว 5.5 นิ้ว เท่ากับ 13.97 ซม. ถ้าปัดเป็น 14 ซม. จะเลื่อนแผ่นละ 0.3 มม. ดูไม่ออกในแผ่นแรกๆ แต่ครบ 50 แผ่นจะเลื่อนไป 1.5 ซม. จึงควรตั้งค่าเป็นนิ้ว หรือใส่ทศนิยมให้ครบ</p>
+
+<h2>วัดกระดาษให้ถูกก่อน</h2>
+<p>วัดจากรอยปรุถึงรอยปรุถัดไป ถ้าไม่มีไม้บรรทัด ให้นับรูด้านข้าง รูของกระดาษต่อเนื่องมาตรฐานห่างกันครึ่งนิ้ว นับได้กี่รูแล้วหารสอง ก็ได้ความยาวเป็นนิ้ว</p>
+<figure class="g-fig"><img src="/guides/img/paper-parts.webp" alt="ส่วนประกอบของกระดาษต่อเนื่อง แสดงรอยปรุ รูหนามเตย และความยาวหน้า 5.5 นิ้ว" width="1300" height="712" loading="lazy"><figcaption>ความยาวหน้าวัดจากรอยปรุถึงรอยปรุ ไม่มีไม้บรรทัดก็นับรูแทนได้</figcaption></figure>
+<table>
+<tr><th>ความยาวกระดาษ</th><th>จำนวนรูต่อข้าง</th><th>ค่าที่ใส่เป็นซม.</th></tr>
+<tr><td>5.5 นิ้ว (ครึ่งแผ่น)</td><td>11 รู</td><td>13.97</td></tr>
+<tr><td>7 นิ้ว</td><td>14 รู</td><td>17.78</td></tr>
+<tr><td>11 นิ้ว (เต็มแผ่น)</td><td>22 รู</td><td>27.94</td></tr>
+<tr><td>12 นิ้ว</td><td>24 รู</td><td>30.48</td></tr>
+</table>
+<p>ส่วนความกว้าง ให้วัดทั้งแผ่นรวมแถบรูสองข้าง แล้วเทียบกับที่เขียนข้างกล่อง ความกว้างไม่ทำให้พิมพ์เลื่อนลง แต่ถ้าผิดมาก ข้อความอาจชิดซ้ายหรือขวาเกินไป</p>
+
+<aside class="ad-box"><p class="ad-label">โฆษณา</p><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3825099327874088" data-ad-slot="6279420467" data-ad-format="auto" data-full-width-responsive="true"></ins></aside><h2>ตั้งความยาวให้ตรงกันสามจุด</h2>
+<figure class="g-fig"><img src="/guides/img/three-places.webp" alt="สามจุดที่ต้องตั้งความยาวหน้าให้ตรงกัน คือ โปรแกรม ไดรเวอร์ และเครื่องพิมพ์" width="1300" height="426" loading="lazy"><figcaption>ถ้าจุดใดจุดหนึ่งไม่ตรง ตำแหน่งพิมพ์ก็มีโอกาสเลื่อน</figcaption></figure>
+
+<h3>จุดที่ 1: สร้างขนาดกระดาษใน Windows</h3>
+<ol>
+<li>กด <b>Windows + R</b> พิมพ์ <code>printui /s</code> แล้วกด Enter จะเปิดหน้าต่าง Print Server Properties หรือเปิดจาก Devices and Printers เลือกเครื่องพิมพ์หนึ่งครั้ง แล้วกด Print server properties</li>
+<li>ที่แท็บ <b>Forms</b> ถ้ามีปุ่ม Change Form Settings ให้กดก่อน (ต้องใช้สิทธิ์ผู้ดูแลเครื่อง)</li>
+<li>ติ๊ก <b>Create a new form</b> แล้วเลือกหน่วยเป็น <b>English</b> (นิ้ว)</li>
+<li>ใส่ Width และ Height เช่น 9 และ 5.5 ส่วนขอบกระดาษใส่ 0 ไว้ก่อน</li>
+<li>ตั้งชื่อที่จำง่าย เช่น <code>CONT 9x5.5</code> แล้วกด <b>Save Form</b></li>
+</ol>
+
+<h3>จุดที่ 2: เลือกฟอร์มในไดรเวอร์และในโปรแกรม</h3>
+<ol>
+<li>คลิกขวาที่เครื่องพิมพ์ เลือก Printing preferences แล้วเลือกขนาดกระดาษที่เพิ่งสร้าง และเลือกแหล่งกระดาษเป็น Tractor</li>
+<li>เปิด Printer properties &gt; Advanced &gt; Printing Defaults แล้วตั้งแบบเดียวกัน เพื่อให้ผู้ใช้ทุกคนในเครื่องได้ค่าเดียวกัน</li>
+<li>ในโปรแกรมที่สั่งพิมพ์ ตั้งขนาดหน้าเป็นฟอร์มเดียวกัน และพิมพ์ที่ขนาด 100% (Actual size) ไม่ใช้ Fit to page</li>
+<li>ถ้าพิมพ์จากเบราว์เซอร์ ให้เลือกขนาดกระดาษในหน้าต่างพิมพ์ และปิดหัวกระดาษท้ายกระดาษ (Headers and footers)</li>
+</ol>
+
+<h3>จุดที่ 3: ความยาวหน้าในตัวเครื่องพิมพ์</h3>
+<p>เครื่องพิมพ์มีค่าความยาวหน้าของตัวเอง ใช้เมื่อโปรแกรมไม่ได้ส่งขนาดกระดาษมา เช่น โปรแกรมรุ่นเก่าที่ส่งข้อความตรงเข้าเครื่อง ใน Epson LQ-590 ชื่อเมนูคือ <b>Page length for front tractor</b> และ <b>rear tractor</b> เลือกได้ตั้งแต่ 3 ถึง 17 นิ้ว รวมถึง 5.5 และ 11 นิ้ว ตั้งในโหมด Default Setting ซึ่งเครื่องจะพิมพ์วิธีตั้งออกมาให้</p>
+<p class="warn">อย่าเพิ่งปิดเครื่องขณะอยู่ในโหมดนี้ คู่มือ LQ-590 ระบุว่าถ้าปิดเครื่องก่อนออกจากโหมด ค่าที่แก้จะไม่ถูกบันทึก</p>
+
+<h2>ทดสอบด้วยไฟล์ 5 แผ่น</h2>
+<p>เราทำไฟล์ทดสอบไว้ให้ดาวน์โหลด เลือกให้ตรงกับกระดาษ แล้วพิมพ์ทั้ง 5 แผ่นที่ขนาด 100%</p>
+<figure class="g-fig"><img src="/guides/img/continuous-test.webp" alt="หน้าแรกของไฟล์ทดสอบกระดาษต่อเนื่อง 9 คูณ 5.5 นิ้ว" width="992" height="607" loading="lazy"><figcaption>ไฟล์ทดสอบมี 5 แผ่น มีสเกลเป็นนิ้วและเส้นหนาที่ระยะ 1 นิ้วจากขอบบน</figcaption></figure>
+<div class="cta"><a class="btn btn-primary" href="/guides/files/continuous-test-9x5.5in.pdf" download>ไฟล์ทดสอบ 9 × 5.5 นิ้ว (PDF)</a> <a class="btn btn-ghost" href="/guides/files/continuous-test-9x11in.pdf" download>ไฟล์ทดสอบ 9 × 11 นิ้ว (PDF)</a></div>
+<p>วัดระยะจากรอยปรุถึงเส้นหนาของทุกแผ่น แล้วเทียบกับตารางนี้</p>
+<table>
+<tr><th>ผลที่ได้</th><th>สาเหตุที่น่าจะเป็น</th><th>วิธีแก้</th></tr>
+<tr><td>เลื่อนลงทีละแผ่น</td><td>ความยาวที่ตั้งไว้มากกว่ากระดาษจริง</td><td>ตรวจทั้งสามจุด ดูว่ามีจุดไหนยังเป็น A4 หรือไม่</td></tr>
+<tr><td>เลื่อนขึ้นทีละแผ่น</td><td>ความยาวที่ตั้งไว้น้อยกว่ากระดาษจริง</td><td>ตรวจทั้งสามจุด และวัดกระดาษใหม่</td></tr>
+<tr><td>ผิดเท่ากันทุกแผ่น</td><td>ตำแหน่งเริ่มพิมพ์ (top of form) ไม่ตรง</td><td>ปรับด้วย Micro Adjust ในหัวข้อถัดไป</td></tr>
+<tr><td>เลื่อนไม่สม่ำเสมอ</td><td>กระดาษลื่นหรือติดระหว่างป้อน</td><td>ดูว่ารูเข้าหนามเตยตรงกันสองข้าง กล่องกระดาษวางตรงแนว และคันปรับความหนาตรงกับจำนวนชั้นกระดาษ</td></tr>
+</table>
+
+<h2>พิมพ์ผิดเท่ากันทุกแผ่น: ใช้ Micro Adjust</h2>
+<p>สำหรับ LQ-590 ทำตามนี้ รุ่นอื่นปุ่มอาจต่างกัน</p>
+<ol>
+<li>เปิดเครื่อง แล้วกด <b>Load/Eject</b> ให้กระดาษเลื่อนมาที่ตำแหน่งเริ่มพิมพ์</li>
+<li>กด <b>Pause</b> ค้างประมาณ 3 วินาที จนไฟ Pause กะพริบ</li>
+<li>กด <b>LF/FF</b> หรือ <b>Load/Eject</b> เพื่อขยับตำแหน่งขึ้นหรือลง ครั้งละ 1/180 นิ้ว (ประมาณ 0.14 มม.)</li>
+<li>กด <b>Pause</b> อีกครั้งเพื่อออก ค่าจะอยู่ต่อแม้ปิดเครื่อง</li>
+</ol>
+<p class="warn">อย่าหมุนลูกบิดข้างเครื่องเพื่อปรับตำแหน่ง Epson เตือนว่าอาจทำให้เครื่องเสียหายหรือจำตำแหน่งไม่ได้</p>
+<p>ถ้ารอยปรุไม่ตรงขอบฉีก ให้ใช้วิธีเดียวกัน แต่ทำตอนที่กระดาษอยู่ในตำแหน่งฉีก (ไฟ Tear Off/Bin กะพริบ)</p>
+
+<h2>เช็กลิสต์ก่อนใช้งานจริง</h2>
+<ol>
+<li>วัดกระดาษหรือนับรู ได้ความยาวเป็นนิ้ว</li>
+<li>สร้างฟอร์มใน Windows ด้วยหน่วยนิ้ว</li>
+<li>เลือกฟอร์มนั้นทั้งใน Printing preferences, Printing Defaults และโปรแกรม</li>
+<li>ตั้ง Page length ในเครื่องพิมพ์ให้ตรง</li>
+<li>พิมพ์ไฟล์ทดสอบ 5 แผ่น แล้ววัดทุกแผ่น</li>
+<li>จดค่าติดไว้ที่เครื่อง เผื่อเปลี่ยนคอมพิวเตอร์หรือลงไดรเวอร์ใหม่</li>
+</ol>
+<p>ถ้ามีหลายเครื่องต้องสั่งพิมพ์มาที่เครื่องนี้ ต้องสร้างฟอร์มที่คอมพิวเตอร์ทุกเครื่องที่ติดตั้งไดรเวอร์เอง ดูวิธีแชร์เครื่องพิมพ์ได้ใน <a href="/guides/print-bridge/">แชร์ Printer USB ในองค์กรโดยไม่ต้องเปิด SMB</a></p>
+
+<h2>แหล่งอ้างอิง</h2>
+<ul>
+<li><a href="https://files.support.epson.com/htmldocs/lq590_/lq590_rf/paper_8.htm" target="_blank" rel="noopener">Epson LQ-590 Reference Guide: Micro Adjust</a></li>
+<li><a href="https://support2.epson.net/manuals/english/sidm/lq_590_2090/REF_G/CP_3.HTM" target="_blank" rel="noopener">Epson LQ-590/2090 Reference Guide: Default-setting mode</a></li>
+<li><a href="https://www.epson.eu/en_EU/faq/KA-01649" target="_blank" rel="noopener">Epson: สร้างฟอร์มกระดาษใหม่ใน Windows</a></li>
+<li><a href="https://www.manualslib.com/manual/48447/Epson-Lq-670.html?page=132" target="_blank" rel="noopener">คู่มือ Epson LQ-670: สาเหตุที่ตำแหน่งพิมพ์เปลี่ยนไปในแต่ละแผ่น</a></li>
+</ul>
+
+<aside class="g-author"><img src="/img/idevapp-logo.png" alt="" width="56" height="49"><div><p><b>ทีม iDevApp</b> พัฒนาระบบงานให้องค์กร สถานพยาบาล และธุรกิจในประเทศไทย บทความเขียนจากประสบการณ์พัฒนาระบบ ดูแลเครือข่าย และความปลอดภัยไซเบอร์ในงานจริง โดยผู้เขียนถือใบรับรอง ISC2 Certified in Cybersecurity (CC)</p><p><a href="/about/#team">เกี่ยวกับทีมผู้เขียน</a></p></div></aside>
+<section class="related"><h2>บทความที่เกี่ยวข้อง</h2><ul><li><a href="/guides/merge-pdf/">วิธีรวมไฟล์ PDF หลายไฟล์เป็นไฟล์เดียว</a></li><li><a href="/guides/print-bridge/">แชร์ Printer USB ในองค์กรโดยไม่ต้องเปิด SMB</a></li><li><a href="/guides/sign-pdf/">วิธีเซ็นเอกสาร PDF โดยไม่ต้องปริ้นและสแกน</a></li></ul></section>
+</article>
+</div>
+</main>
+<footer>
+  <div class="wrap foot">
+    <a class="brand" href="/"><img src="/img/idevapp-logo.png" alt="iDevApp" width="39" height="34"></a>
+    <div>© <span id="yr">2026</span> iDevApp</div>
+    <div class="foot-c"><a href="tel:0956380007">โทร 095-638-0007</a> · <a href="https://line.me/ti/p/gq9me8enag" target="_blank" rel="noopener">LINE</a> · <a href="mailto:idevapp2023@gmail.com">idevapp2023@gmail.com</a></div>
+    <nav class="foot-legal" aria-label="ข้อมูลเว็บไซต์"><a href="/about/">เกี่ยวกับเรา</a> · <a href="/guides/">บทความและคู่มือ</a> · <a href="/contact/">ติดต่อเรา</a> · <a href="/privacy/">นโยบายความเป็นส่วนตัว</a> · <a href="/terms/">ข้อกำหนดการใช้งาน</a></nav>
+  </div>
+</footer>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script src="/tools/assets/ads.js" defer></script>
+</body>
+</html>
