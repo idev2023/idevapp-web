@@ -37,3 +37,6 @@
 .g-author img{flex:none}
 .g-author p{margin:0 0 4px}
 .prose pre{overflow-x:auto;max-width:100%}
+.g-card a{overflow:hidden;padding:0 0 18px}
+.g-card img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-bottom:1px solid var(--line);margin:0 0 14px}
+.g-card b,.g-card span,.g-card small{padding:0 20px}
