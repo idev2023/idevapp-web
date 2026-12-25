@@ -182,7 +182,7 @@ guides = sorted([p for p in pages if p.get('kind') == 'article'], key=lambda g: 
 for p in pages: print('built', os.path.relpath(build(p, guides), ROOT))
 
 # latest articles on the Thai home page (between the guides:start / guides:end marks)
-FEATURED = ['/guides/print-bridge/', '/guides/pdf-privacy/', '/guides/qr-code-print/', '/guides/edit-thai-text-pdf/', '/guides/asset-inventory-qr/', '/guides/sign-pdf/']
+FEATURED = ['/guides/continuous-paper-setup/', '/guides/print-bridge/', '/guides/pdf-privacy/', '/guides/qr-code-print/', '/guides/edit-thai-text-pdf/', '/guides/asset-inventory-qr/']
 cards = []
 for path in FEATURED:
     g = next(x for x in guides if x['path'] == path)
