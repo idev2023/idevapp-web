@@ -19,6 +19,15 @@ body='''
 <li><b>Guides</b> on using the tools and related topics, currently in Thai, at <a href="/guides/">Guides</a>.</li>
 </ul>
 
+<h2 id="team">Who writes the guides</h2>
+<p>Our guides are written by the team that builds these systems and looks after networks and cybersecurity day to day. The author holds or has completed:</p>
+<ul>
+<li><b>ISC2</b> Certified in Cybersecurity (CC)</li>
+<li><b>Cisco Networking Academy</b> Ethical Hacker and Junior Cybersecurity Analyst courses</li>
+<li><b>NCSA Thailand</b> Advanced Cybersecurity Program (Cloud &amp; Digital Forensics), Cybersecurity Professional, Foundation and Basic Cybersecurity courses</li>
+</ul>
+<p>Screenshots use made-up or demo data. Legal topics such as PDPA are covered from a system builder's point of view and are not legal advice.</p>
+
 <h2>Why we make free tools</h2>
 <p>In our customers' daily work we kept seeing the same small problems: merging receipts into one file for a reimbursement claim, fixing a typo in an official letter that only exists as a PDF, or making a PromptPay QR code for a shop counter. Many online tools upload your documents to their servers, which is a poor fit for files with personal or patient data, and many of them place Thai vowels and tone marks in the wrong position.</p>
 <p>So our tools process files entirely in your browser: PDFs and images are never sent to our servers. We test them with many Thai fonts so the text comes out right. The tools are free, and ads from Google AdSense help cover the cost of running the site.</p>

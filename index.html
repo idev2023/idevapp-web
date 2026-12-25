@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>iDevApp | ระบบงานสำหรับองค์กร โรงพยาบาล ภาครัฐ และเอกชน</title>
 <meta name="description" content="iDevApp พัฒนาระบบงานสำหรับโรงพยาบาล หน่วยงานภาครัฐ และบริษัทเอกชน: I-Office ทะเบียนครุภัณฑ์และงานซ่อม, I-Queue ระบบคิวรับบริการแสดงผลที่หน้าจอและผ่านมือถือ, I-Work ลงเวลาทำงานด้วย GPS และรายงานผลการทำงาน, I-SOS ระบบแจ้งเหตุฉุกเฉิน และ I-Appointment ระบบนัดหมายล่วงหน้าและลงทะเบียนสมาชิก">
+<link rel="canonical" href="https://idevapp.me/">
 <meta property="og:title" content="iDevApp ระบบงานสำหรับทุกองค์กร">
 <meta property="og:description" content="I-Office · I-Work · I-SOS · I-Queue · I-Appointment ระบบงานสำหรับโรงพยาบาล หน่วยงานภาครัฐ และบริษัทเอกชน">
 <meta property="og:image" content="img/og.jpg">
@@ -513,6 +514,25 @@ footer{border-top:1px solid var(--line);padding:36px 0;color:var(--muted);font-s
   </div>
 </section>
 
+<!-- GUIDES (Thai only; the list is written by .site/build-pages.py) -->
+<style>.hg ul{list-style:none;margin:36px 0 28px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:20px}.hg li a{display:block;height:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;text-decoration:none;color:var(--ink);padding-bottom:18px}.hg li a:hover{border-color:var(--navy)}.hg li img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#fff;padding:6px;border-bottom:1px solid var(--line)}.hg li b,.hg li span,.hg li small{display:block;padding:0 18px}.hg li b{font-size:18px;line-height:1.45;color:var(--navy);margin:14px 0 6px}.hg li span{font-size:15.5px;line-height:1.6;color:var(--ink-2)}.hg li small{color:var(--muted);margin-top:8px}</style>
+<section id="guides" class="hg">
+  <div class="wrap">
+    <h2>บทความและคู่มือ</h2>
+    <p class="lead">วิธีทำและผลทดสอบจากทีมที่พัฒนาระบบและดูแลความปลอดภัยไซเบอร์</p>
+    <ul><!-- guides:start -->
+<li><a href="/guides/print-bridge/"><img src="/guides/print-bridge/cover.webp" alt="" loading="lazy"><b>แชร์ Printer USB ในองค์กรโดยไม่ต้องเปิด SMB</b><span>ใช้ RAW TCP 9100 แทนการแชร์ไฟล์ ปิดพอร์ต 139/445 ได้ และยังควบคุมได้ว่าเครื่องไหนสั่งพิมพ์ได้</span><small>อัปเดต 18 ธันวาคม 2569</small></a></li>
+<li><a href="/guides/pdf-privacy/"><img src="/guides/img/pdf-privacy-test.webp" alt="" loading="lazy"><b>ใช้เครื่องมือ PDF ออนไลน์อย่างไรให้ข้อมูลไม่รั่ว</b><span>เอกสารที่เราแก้กันทุกวันมักมีเลขบัตรประชาชน เบอร์โทร และข้อมูลสุขภาพ รู้ไว้ก่อนเลือกเครื่องมือ</span><small>อัปเดต 25 ธันวาคม 2569</small></a></li>
+<li><a href="/guides/qr-code-print/"><img src="/guides/img/qr-length.webp" alt="" loading="lazy"><b>ทำ QR Code สำหรับงานพิมพ์ให้สแกนติดง่าย</b><span>QR ที่สแกนไม่ติดหนึ่งครั้งอาจทำให้เสียลูกค้าไปหนึ่งคน หลักไม่กี่ข้อนี้ช่วยได้</span><small>อัปเดต 25 ธันวาคม 2569</small></a></li>
+<li><a href="/guides/edit-thai-text-pdf/"><img src="/guides/img/thai-vowels.webp" alt="" loading="lazy"><b>แก้ข้อความภาษาไทยใน PDF: ทำไมสระลอย และแก้อย่างไรให้ถูก</b><span>เข้าใจว่า PDF เก็บข้อความไทยอย่างไร แล้วจะรู้ว่าทำไมโปรแกรมหลายตัวแก้ไทยแล้วเพี้ยน</span><small>อัปเดต 25 ธันวาคม 2569</small></a></li>
+<li><a href="/guides/asset-inventory-qr/"><img src="/img/labels.webp" alt="" loading="lazy"><b>ตรวจนับครุภัณฑ์ประจำปีด้วย QR Code ให้เสร็จเร็วและตรวจสอบได้</b><span>งานที่หน่วยงานภาครัฐและโรงพยาบาลต้องทำทุกปี ทำด้วยกระดาษใช้เวลาหลายสัปดาห์ ทำด้วยมือถือเหลือไม่กี่วัน</span><small>อัปเดต 25 ธันวาคม 2569</small></a></li>
+<li><a href="/guides/sign-pdf/"><img src="/guides/img/sign-draw.webp" alt="" loading="lazy"><b>วิธีเซ็นเอกสาร PDF โดยไม่ต้องปริ้นและสแกน</b><span>ใส่ลายเซ็นลงเอกสารได้ในไม่กี่นาที พร้อมความรู้ว่าลายเซ็นแบบนี้ใช้ได้กับงานแบบไหน</span><small>อัปเดต 25 ธันวาคม 2569</small></a></li>
+<!-- guides:end --></ul>
+    <a class="btn btn-ghost" href="/guides/">ดูบทความทั้งหมด</a>
+  </div>
+</section>
+<!-- /GUIDES -->
+
 <!-- CTA -->
 <section class="cta" id="contact">
   <div class="wrap">
@@ -537,9 +557,6 @@ footer{border-top:1px solid var(--line);padding:36px 0;color:var(--muted);font-s
 </section>
 </main>
 
-<style>.site-ad{max-width:860px;margin:10px auto 34px;padding:10px 20px;text-align:center}.site-ad .ad-label{margin:0 0 6px;font-size:12px;color:#8a93a3;letter-spacing:.04em}.site-ad:has(ins[data-ad-status="unfilled"]){display:none}</style>
-<aside class="site-ad"><p class="ad-label">โฆษณา</p><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3825099327874088" data-ad-slot="6279420467" data-ad-format="auto" data-full-width-responsive="true"></ins></aside>
-<script src="/tools/assets/ads.js" defer></script>
 <footer>
   <div class="wrap foot">
     <a class="brand" href="#top"><img src="img/idevapp-logo.png" alt="iDevApp" width="41" height="36"></a>

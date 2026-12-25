@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://idevapp.me/guides/hospital-queue-line/">
 <meta property="og:title" content="ระบบคิวโรงพยาบาลแจ้งเตือนผ่าน LINE: ลดความแออัดหน้าห้องตรวจได้อย่างไร | iDevApp">
 <meta property="og:description" content="หลักการออกแบบระบบคิวโรงพยาบาลและคลินิกที่แจ้งเตือนผ่าน LINE Official Account ตั้งแต่ซักประวัติ พบแพทย์ ถึงรับยา จุดที่ต้องคิด และข้อควรระวังเรื่องข้อมูลผู้ป่วย">
-<meta property="og:image" content="https://idevapp.me/img/og.jpg">
+<meta property="og:image" content="https://idevapp.me/guides/img/queue-flow.webp">
 <meta property="og:type" content="article">
 <meta property="og:locale" content="th_TH">
 <meta name="theme-color" content="#1d3f8b">
@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="/guides/assets/guides.css">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3825099327874088" crossorigin="anonymous"></script>
 <meta name="google-adsense-account" content="ca-pub-3825099327874088">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"ระบบคิวแจ้งเตือนผ่าน LINE: ลดคนรอหน้าห้องตรวจได้อย่างไร","description":"หลักการออกแบบระบบคิวโรงพยาบาลและคลินิกที่แจ้งเตือนผ่าน LINE Official Account ตั้งแต่ซักประวัติ พบแพทย์ ถึงรับยา จุดที่ต้องคิด และข้อควรระวังเรื่องข้อมูลผู้ป่วย","datePublished":"2026-12-16","dateModified":"2026-12-16","inLanguage":"th","mainEntityOfPage":"https://idevapp.me/guides/hospital-queue-line/","author":{"@type":"Organization","name":"iDevApp","url":"https://idevapp.me/"},"publisher":{"@type":"Organization","name":"iDevApp","logo":{"@type":"ImageObject","url":"https://idevapp.me/img/idevapp-logo.png"}}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"ระบบคิวแจ้งเตือนผ่าน LINE: ลดคนรอหน้าห้องตรวจได้อย่างไร","description":"หลักการออกแบบระบบคิวโรงพยาบาลและคลินิกที่แจ้งเตือนผ่าน LINE Official Account ตั้งแต่ซักประวัติ พบแพทย์ ถึงรับยา จุดที่ต้องคิด และข้อควรระวังเรื่องข้อมูลผู้ป่วย","datePublished":"2026-12-16","dateModified":"2026-12-25","inLanguage":"th","mainEntityOfPage":"https://idevapp.me/guides/hospital-queue-line/","author":{"@type":"Organization","name":"ทีม iDevApp","url":"https://idevapp.me/about/#team"},"image":"https://idevapp.me/guides/img/queue-flow.webp","publisher":{"@type":"Organization","name":"iDevApp","logo":{"@type":"ImageObject","url":"https://idevapp.me/img/idevapp-logo.png"}}}</script>
 <style id="site-nav-css">.nav{position:relative}.nav .brand span{display:none}.menu-btn{display:none;background:none;border:0;padding:8px;cursor:pointer;color:#262b3a;flex:none}.nav ul#menu{display:flex;gap:22px;list-style:none;margin:0 auto;padding:0}.nav ul#menu a{white-space:nowrap}@media (max-width:1180px){.nav ul#menu{gap:14px}.nav ul#menu a{font-size:14px}}@media (max-width:1060px){.nav>.btn{display:none}}@media (max-width:980px){.nav ul#menu{display:none}.nav ul#menu.open{display:flex;flex-direction:column;position:absolute;top:72px;left:0;right:0;background:#fff;padding:12px 20px 20px;gap:4px;border-bottom:1px solid #e3e7ef;box-shadow:0 12px 32px -12px rgba(20,30,60,.18);z-index:60}.nav ul#menu.open a{display:block;padding:10px 0;font-size:16px}.menu-btn{display:block}.nav .lang-sw{margin-left:auto}}</style>
 </head>
 <body>
@@ -46,7 +46,7 @@
   <span class="eyebrow">ระบบงานโรงพยาบาล</span>
   <h1>ระบบคิวแจ้งเตือนผ่าน LINE: ลดคนรอหน้าห้องตรวจได้อย่างไร</h1>
   <p class="lead">บทเรียนจากการทำระบบคิวให้โรงพยาบาล ใช้ได้กับคลินิก ร้านยา และหน่วยงานบริการประชาชน</p>
-  <p class="g-meta">โดย ทีมงาน iDevApp · เผยแพร่ 16 ธันวาคม 2569</p>
+  <p class="g-meta">เขียนโดย <a href="/about/#team">ทีม iDevApp</a> · ทีมพัฒนาระบบและดูแลความปลอดภัยไซเบอร์<br>เผยแพร่ 16 ธันวาคม 2569 · ปรับปรุง 25 ธันวาคม 2569</p>
 </div></div>
 <div class="wrap">
 <article class="prose">
@@ -71,6 +71,7 @@
 <tr><td>พบแพทย์</td><td>เหลือ 10 คิว, 5 คิว และถึงคิว</td><td>รอนาน ผู้ป่วยมักไปไกลจากห้องตรวจ</td></tr>
 <tr><td>รับยา</td><td>เหลือ 5 คิว และถึงคิว</td><td>ผู้ป่วยมักรออยู่ใกล้ห้องยาอยู่แล้ว</td></tr>
 </table>
+<figure class="g-fig"><img src="/guides/img/queue-flow.webp" alt="ผังจุดแจ้งเตือนคิว ซักประวัติ พบแพทย์ และรับยา" width="1300" height="425" loading="lazy"><figcaption>ผังจุดแจ้งเตือนของผู้ป่วยหนึ่งคน ตั้งแต่ซักประวัติถึงรับยา</figcaption></figure>
 <p>ทุกข้อความควรบอกชัดว่าต้องไปที่ไหน เช่น "ห้องตรวจอายุรกรรม 6" ไม่ใช่แค่เลขคิว และควรใช้สีหรือไอคอนแยกประเภทคิว ให้ผู้สูงอายุอ่านเข้าใจได้ทันที</p>
 
 <h2>อย่าทิ้งจอแสดงคิว</h2>
@@ -89,6 +90,7 @@
 <p>หลังเปิดใช้งาน ลองเก็บตัวเลขง่ายๆ เช่น สัดส่วนผู้ป่วยที่ลงทะเบียนรับแจ้งเตือน จำนวนผู้ป่วยที่ไม่อยู่เมื่อถูกเรียก และความเห็นของพยาบาลหน้าห้อง ถ้าคนไม่อยู่ตอนถูกเรียกเพิ่มขึ้น อาจต้องเลื่อนการแจ้งเตือนให้เร็วขึ้น ถ้าคนลงทะเบียนน้อย มักเป็นเพราะป้าย QR ไม่ชัดหรือไม่มีเจ้าหน้าที่แนะนำ ดูวิธีทำป้าย QR ที่สแกนง่ายได้ใน <a href="/guides/qr-code-print/">ทำ QR Code สำหรับงานพิมพ์ให้สแกนติดง่าย</a></p>
 <div class="cta"><a class="btn btn-primary" href="/#products">ดูระบบ I-Queue</a></div>
 
+<aside class="g-author"><img src="/img/idevapp-logo.png" alt="" width="56" height="49"><div><p><b>ทีม iDevApp</b> พัฒนาระบบงานให้องค์กร สถานพยาบาล และธุรกิจในประเทศไทย บทความเขียนจากประสบการณ์พัฒนาระบบ ดูแลเครือข่าย และความปลอดภัยไซเบอร์ในงานจริง โดยผู้เขียนถือใบรับรอง ISC2 Certified in Cybersecurity (CC)</p><p><a href="/about/#team">เกี่ยวกับทีมผู้เขียน</a></p></div></aside>
 <section class="related"><h2>บทความที่เกี่ยวข้อง</h2><ul><li><a href="/guides/merge-pdf/">วิธีรวมไฟล์ PDF หลายไฟล์เป็นไฟล์เดียว</a></li><li><a href="/guides/print-bridge/">แชร์ Printer USB ในองค์กรโดยไม่ต้องเปิด SMB</a></li><li><a href="/guides/sign-pdf/">วิธีเซ็นเอกสาร PDF โดยไม่ต้องปริ้นและสแกน</a></li></ul></section>
 </article>
 </div>

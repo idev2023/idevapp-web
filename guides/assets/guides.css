@@ -29,3 +29,11 @@
 .foot-legal{flex-basis:100%;font-size:14px}
 .foot-legal a{color:inherit}
 .ad-box:has(ins[data-ad-status="unfilled"]){display:none}
+.g-fig{margin:24px 0;text-align:center}
+.g-fig img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px}
+.g-fig-s img{max-width:min(100%,300px)}
+.g-fig figcaption{font-size:14.5px;line-height:1.6;color:var(--muted);margin-top:8px}
+.g-author{display:flex;gap:16px;align-items:flex-start;background:var(--bg-2);border-radius:14px;padding:18px 20px;margin:36px 0 0;font-size:16px;line-height:1.7}
+.g-author img{flex:none}
+.g-author p{margin:0 0 4px}
+.prose pre{overflow-x:auto;max-width:100%}
