@@ -8,5 +8,5 @@ lead='วิธีทำงานเอกสารและ QR Code ให้�
 body='''
 <ul class="g-list">{{GUIDE_LIST}}</ul>
 <h2>เครื่องมือที่ใช้ประกอบบทความ</h2>
-<p>ทุกบทความใช้เครื่องมือฟรีของเราเป็นตัวอย่าง ได้แก่ <a href="/tools/merge-pdf/">รวมไฟล์ PDF</a>, <a href="/tools/edit-pdf/">แก้ไข PDF</a>, <a href="/tools/qr-code/">สร้าง QR Code</a> และ <a href="/tools/short-link/">ย่อลิงก์</a> แต่หลักการในบทความใช้ได้กับโปรแกรมอื่นด้วย หากมีหัวข้อที่อยากให้เขียน <a href="/contact/">บอกเราได้</a></p>
+<p>หลายบทความใช้เครื่องมือฟรีของเราเป็นตัวอย่าง ได้แก่ <a href="/tools/merge-pdf/">รวมไฟล์ PDF</a>, <a href="/tools/edit-pdf/">แก้ไข PDF</a>, <a href="/tools/qr-code/">สร้าง QR Code</a> และ <a href="/tools/short-link/">ย่อลิงก์</a> แต่หลักการในบทความใช้ได้กับโปรแกรมอื่นด้วย หากมีหัวข้อที่อยากให้เขียน <a href="/contact/">บอกเราได้</a></p>
 ''')

@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://idevapp.me/guides/qr-code-print/">
 <meta property="og:title" content="ทำ QR Code สำหรับงานพิมพ์ให้สแกนติดง่าย: ขนาด สี ขอบขาว และโลโก้ | iDevApp">
 <meta property="og:description" content="หลักการทำ QR Code บนป้าย โปสเตอร์ นามบัตร และสติกเกอร์ให้สแกนติดง่าย ขนาดตามระยะสแกน สีที่ควรใช้ ขอบขาว ระดับความทนทาน การใส่โลโก้ และ QR แบบเปลี่ยนปลายทางได้">
-<meta property="og:image" content="https://idevapp.me/img/og.jpg">
+<meta property="og:image" content="https://idevapp.me/guides/img/qr-length.webp">
 <meta property="og:type" content="article">
 <meta property="og:locale" content="th_TH">
 <meta name="theme-color" content="#1d3f8b">
@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="/guides/assets/guides.css">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3825099327874088" crossorigin="anonymous"></script>
 <meta name="google-adsense-account" content="ca-pub-3825099327874088">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"ทำ QR Code สำหรับงานพิมพ์ให้สแกนติดง่าย","description":"หลักการทำ QR Code บนป้าย โปสเตอร์ นามบัตร และสติกเกอร์ให้สแกนติดง่าย ขนาดตามระยะสแกน สีที่ควรใช้ ขอบขาว ระดับความทนทาน การใส่โลโก้ และ QR แบบเปลี่ยนปลายทางได้","datePublished":"2026-12-16","dateModified":"2026-12-16","inLanguage":"th","mainEntityOfPage":"https://idevapp.me/guides/qr-code-print/","author":{"@type":"Organization","name":"iDevApp","url":"https://idevapp.me/"},"publisher":{"@type":"Organization","name":"iDevApp","logo":{"@type":"ImageObject","url":"https://idevapp.me/img/idevapp-logo.png"}}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"ทำ QR Code สำหรับงานพิมพ์ให้สแกนติดง่าย","description":"หลักการทำ QR Code บนป้าย โปสเตอร์ นามบัตร และสติกเกอร์ให้สแกนติดง่าย ขนาดตามระยะสแกน สีที่ควรใช้ ขอบขาว ระดับความทนทาน การใส่โลโก้ และ QR แบบเปลี่ยนปลายทางได้","datePublished":"2026-12-16","dateModified":"2026-12-25","inLanguage":"th","mainEntityOfPage":"https://idevapp.me/guides/qr-code-print/","author":{"@type":"Organization","name":"ทีม iDevApp","url":"https://idevapp.me/about/#team"},"image":"https://idevapp.me/guides/img/qr-length.webp","publisher":{"@type":"Organization","name":"iDevApp","logo":{"@type":"ImageObject","url":"https://idevapp.me/img/idevapp-logo.png"}}}</script>
 <style id="site-nav-css">.nav{position:relative}.nav .brand span{display:none}.menu-btn{display:none;background:none;border:0;padding:8px;cursor:pointer;color:#262b3a;flex:none}.nav ul#menu{display:flex;gap:22px;list-style:none;margin:0 auto;padding:0}.nav ul#menu a{white-space:nowrap}@media (max-width:1180px){.nav ul#menu{gap:14px}.nav ul#menu a{font-size:14px}}@media (max-width:1060px){.nav>.btn{display:none}}@media (max-width:980px){.nav ul#menu{display:none}.nav ul#menu.open{display:flex;flex-direction:column;position:absolute;top:72px;left:0;right:0;background:#fff;padding:12px 20px 20px;gap:4px;border-bottom:1px solid #e3e7ef;box-shadow:0 12px 32px -12px rgba(20,30,60,.18);z-index:60}.nav ul#menu.open a{display:block;padding:10px 0;font-size:16px}.menu-btn{display:block}.nav .lang-sw{margin-left:auto}}</style>
 </head>
 <body>
@@ -46,7 +46,7 @@
   <span class="eyebrow">QR Code</span>
   <h1>ทำ QR Code สำหรับงานพิมพ์ให้สแกนติดง่าย</h1>
   <p class="lead">QR ที่สแกนไม่ติดหนึ่งครั้งอาจทำให้เสียลูกค้าไปหนึ่งคน หลักไม่กี่ข้อนี้ช่วยได้</p>
-  <p class="g-meta">โดย ทีมงาน iDevApp · เผยแพร่ 16 ธันวาคม 2569</p>
+  <p class="g-meta">เขียนโดย <a href="/about/#team">ทีม iDevApp</a> · ทีมพัฒนาระบบและดูแลความปลอดภัยไซเบอร์<br>เผยแพร่ 16 ธันวาคม 2569 · ปรับปรุง 25 ธันวาคม 2569</p>
 </div></div>
 <div class="wrap">
 <article class="prose">
@@ -56,6 +56,8 @@
 <p>QR Code เก็บข้อมูลด้วยจุดสี่เหลี่ยมเล็กๆ (module) ลิงก์ยาว 120 ตัวอักษร ต้องใช้จุดมากกว่าลิงก์ยาว 25 ตัวอักษรหลายเท่า เมื่อพิมพ์ในขนาดเท่ากัน จุดแต่ละจุดจึงเล็กลงและกล้องอ่านยากขึ้น โดยเฉพาะกล้องมือถือรุ่นเก่าหรือในที่แสงน้อย</p>
 <p>ลิงก์จาก Google Forms, Google Drive หรือลิงก์ที่มีพารามิเตอร์ติดตามมักยาวมาก ให้ย่อลิงก์ก่อน เช่น ใช้ <a href="/tools/short-link/">เครื่องมือย่อลิงก์</a> แล้วนำลิงก์สั้นมาสร้าง QR จะได้ QR ที่มีจุดน้อยและสแกนได้ไวกว่าอย่างเห็นได้ชัด</p>
 
+<p>เราลองสร้าง QR จากลิงก์แบบฟอร์มยาว 128 ตัวอักษร เทียบกับลิงก์สั้น 26 ตัวอักษร ที่ระดับความทนทาน M เท่ากัน ลิงก์ยาวได้ QR ขนาด 49 × 49 จุด ลิงก์สั้นได้ 29 × 29 จุด เมื่อจำลองภาพจากกล้องที่เบลอเล็กน้อยแล้วย่อลงเรื่อยๆ QR ลิงก์สั้นยังอ่านได้ที่ขนาดเล็กกว่าเกือบครึ่ง</p>
+<figure class="g-fig"><img src="/guides/img/qr-length.webp" alt="เปรียบเทียบ QR ของลิงก์ยาวกับลิงก์สั้น" width="1300" height="844" loading="lazy"><figcaption>ทดสอบด้วยโปรแกรมอ่าน QR (ZXing) บนภาพจำลอง กล้องมือถือจริงอาจได้ตัวเลขต่างไป แต่ลำดับเหมือนกัน</figcaption></figure>
 <h2>2. ขนาดขึ้นกับระยะสแกน</h2>
 <p>หลักง่ายๆ ที่ใช้กันทั่วไปคือ ด้านกว้างของ QR ควรเป็นอย่างน้อย 1 ใน 10 ของระยะที่คนจะยืนสแกน</p>
 <table>
@@ -78,6 +80,7 @@
 <h2>4. อย่าตัดขอบขาวรอบ QR</h2>
 <p>มาตรฐาน QR Code กำหนดให้มีพื้นที่ว่างรอบตัว QR (quiet zone) กว้างอย่างน้อย 4 เท่าของจุดหนึ่งจุด กล้องใช้ขอบนี้แยก QR ออกจากสิ่งรอบข้าง นักออกแบบหลายคนตัดขอบนี้ทิ้งเพื่อให้ดูชิดสวย ซึ่งทำให้สแกนยากขึ้นมาก เครื่องมือของเราเปิดตัวเลือก "เว้นขอบขาวรอบ QR Code" ไว้เป็นค่าเริ่มต้น เมื่อวางลงในงานออกแบบ อย่าให้ข้อความหรือเส้นกรอบรุกเข้ามาในขอบนี้</p>
 
+<p>ในการทดสอบวาง QR ที่ตัดขอบขาวออกหมดลงบนพื้นสีเข้ม โปรแกรมอ่าน QR ทั้งสองตัวที่เราลอง (ZXing และ OpenCV) อ่านไม่ได้เลย พอเว้นขอบขาวกลับเข้าไปก็อ่านได้ทั้งคู่</p>
 <h2>5. ระดับความทนทาน และการใส่โลโก้</h2>
 <p>QR Code มีระบบแก้ไขข้อผิดพลาด (error correction) สี่ระดับ คือ L (กู้ข้อมูลได้ราว 7%), M (15%), Q (25%) และ H (30%) ระดับสูงทำให้ QR ยังอ่านได้แม้มีรอยเปื้อนหรือถูกบังบางส่วน แต่ต้องใช้จุดมากขึ้น</p>
 <ul>
@@ -86,6 +89,7 @@
 <li>ถ้าใส่โลโก้ตรงกลาง ต้องใช้ H และโลโก้ไม่ควรใหญ่เกินราว 20% ของด้านกว้าง เครื่องมือของเราตั้งเป็นระดับสูงสุดให้อัตโนมัติเมื่อใส่โลโก้</li>
 </ul>
 
+<figure class="g-fig"><img src="/guides/img/qr-damage.webp" alt="QR สี่ระดับความทนทานที่ถูกบังตรงกลาง" width="1300" height="604" loading="lazy"><figcaption>ผลทดสอบบังตรงกลาง QR ของลิงก์สั้นเดียวกัน ด้วยโปรแกรมอ่าน QR บนภาพที่คมชัด งานพิมพ์จริงควรเผื่อไว้มาก จึงแนะนำโลโก้ไม่เกินราว 20%</figcaption></figure>
 <h2>6. ทดสอบก่อนสั่งพิมพ์ทุกครั้ง</h2>
 <ol>
 <li>พิมพ์ทดสอบที่ขนาดจริงบนกระดาษธรรมดา</li>
@@ -98,6 +102,7 @@
 <p>QR ที่เก็บลิงก์ไว้ในตัว (Static QR) ใช้ได้ตลอดไป แต่ถ้าลิงก์ปลายทางเปลี่ยน ต้องพิมพ์ป้ายใหม่ ถ้าคาดว่าจะเปลี่ยนปลายทางในอนาคต เช่น เมนูที่ปรับทุกฤดู หรือแบบฟอร์มที่เปิดใหม่ทุกปี ให้สร้างลิงก์สั้นก่อน แล้วทำ QR จากลิงก์สั้น เมื่อต้องการเปลี่ยนปลายทางก็แก้ที่ลิงก์สั้นโดยไม่ต้องพิมพ์ป้ายใหม่ สำหรับลิงก์สั้น idevapp.me/s/… ตอนนี้ยังแก้ปลายทางเองไม่ได้ <a href="/contact/">ติดต่อเรา</a>เพื่อขอเปลี่ยนปลายทางได้</p>
 <div class="cta"><a class="btn btn-primary" href="/tools/qr-code/">สร้าง QR Code</a> <a class="btn btn-ghost" href="/tools/short-link/">ย่อลิงก์</a></div>
 
+<aside class="g-author"><img src="/img/idevapp-logo.png" alt="" width="56" height="49"><div><p><b>ทีม iDevApp</b> พัฒนาระบบงานให้องค์กร สถานพยาบาล และธุรกิจในประเทศไทย บทความเขียนจากประสบการณ์พัฒนาระบบ ดูแลเครือข่าย และความปลอดภัยไซเบอร์ในงานจริง โดยผู้เขียนถือใบรับรอง ISC2 Certified in Cybersecurity (CC)</p><p><a href="/about/#team">เกี่ยวกับทีมผู้เขียน</a></p></div></aside>
 <section class="related"><h2>บทความที่เกี่ยวข้อง</h2><ul><li><a href="/guides/merge-pdf/">วิธีรวมไฟล์ PDF หลายไฟล์เป็นไฟล์เดียว</a></li><li><a href="/guides/print-bridge/">แชร์ Printer USB ในองค์กรโดยไม่ต้องเปิด SMB</a></li><li><a href="/guides/sign-pdf/">วิธีเซ็นเอกสาร PDF โดยไม่ต้องปริ้นและสแกน</a></li></ul></section>
 </article>
 </div>

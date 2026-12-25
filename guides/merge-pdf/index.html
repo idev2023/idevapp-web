@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://idevapp.me/guides/merge-pdf/">
 <meta property="og:title" content="วิธีรวมไฟล์ PDF หลายไฟล์เป็นไฟล์เดียว ทั้งบนคอมและมือถือ | iDevApp">
 <meta property="og:description" content="สอนรวมไฟล์ PDF และรูปภาพเป็นไฟล์เดียวทีละขั้น เรียงลำดับ ตัดหน้าที่ไม่ใช้ ใช้กับไฟล์ที่ล็อกรหัสผ่าน พร้อมวิธีแก้ปัญหาที่พบบ่อย">
-<meta property="og:image" content="https://idevapp.me/img/og.jpg">
+<meta property="og:image" content="https://idevapp.me/guides/img/merge-list.webp">
 <meta property="og:type" content="article">
 <meta property="og:locale" content="th_TH">
 <meta name="theme-color" content="#1d3f8b">
@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="/guides/assets/guides.css">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3825099327874088" crossorigin="anonymous"></script>
 <meta name="google-adsense-account" content="ca-pub-3825099327874088">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"วิธีรวมไฟล์ PDF หลายไฟล์เป็นไฟล์เดียว","description":"สอนรวมไฟล์ PDF และรูปภาพเป็นไฟล์เดียวทีละขั้น เรียงลำดับ ตัดหน้าที่ไม่ใช้ ใช้กับไฟล์ที่ล็อกรหัสผ่าน พร้อมวิธีแก้ปัญหาที่พบบ่อย","datePublished":"2026-12-16","dateModified":"2026-12-16","inLanguage":"th","mainEntityOfPage":"https://idevapp.me/guides/merge-pdf/","author":{"@type":"Organization","name":"iDevApp","url":"https://idevapp.me/"},"publisher":{"@type":"Organization","name":"iDevApp","logo":{"@type":"ImageObject","url":"https://idevapp.me/img/idevapp-logo.png"}}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"วิธีรวมไฟล์ PDF หลายไฟล์เป็นไฟล์เดียว","description":"สอนรวมไฟล์ PDF และรูปภาพเป็นไฟล์เดียวทีละขั้น เรียงลำดับ ตัดหน้าที่ไม่ใช้ ใช้กับไฟล์ที่ล็อกรหัสผ่าน พร้อมวิธีแก้ปัญหาที่พบบ่อย","datePublished":"2026-12-16","dateModified":"2026-12-25","inLanguage":"th","mainEntityOfPage":"https://idevapp.me/guides/merge-pdf/","author":{"@type":"Organization","name":"ทีม iDevApp","url":"https://idevapp.me/about/#team"},"image":"https://idevapp.me/guides/img/merge-list.webp","publisher":{"@type":"Organization","name":"iDevApp","logo":{"@type":"ImageObject","url":"https://idevapp.me/img/idevapp-logo.png"}}}</script>
 <style id="site-nav-css">.nav{position:relative}.nav .brand span{display:none}.menu-btn{display:none;background:none;border:0;padding:8px;cursor:pointer;color:#262b3a;flex:none}.nav ul#menu{display:flex;gap:22px;list-style:none;margin:0 auto;padding:0}.nav ul#menu a{white-space:nowrap}@media (max-width:1180px){.nav ul#menu{gap:14px}.nav ul#menu a{font-size:14px}}@media (max-width:1060px){.nav>.btn{display:none}}@media (max-width:980px){.nav ul#menu{display:none}.nav ul#menu.open{display:flex;flex-direction:column;position:absolute;top:72px;left:0;right:0;background:#fff;padding:12px 20px 20px;gap:4px;border-bottom:1px solid #e3e7ef;box-shadow:0 12px 32px -12px rgba(20,30,60,.18);z-index:60}.nav ul#menu.open a{display:block;padding:10px 0;font-size:16px}.menu-btn{display:block}.nav .lang-sw{margin-left:auto}}</style>
 </head>
 <body>
@@ -46,7 +46,7 @@
   <span class="eyebrow">คู่มือ PDF</span>
   <h1>วิธีรวมไฟล์ PDF หลายไฟล์เป็นไฟล์เดียว</h1>
   <p class="lead">ใช้ได้ทั้งคอมพิวเตอร์และมือถือ ไม่ต้องลงโปรแกรม และไม่ต้องอัปโหลดเอกสารขึ้นเว็บใด</p>
-  <p class="g-meta">โดย ทีมงาน iDevApp · เผยแพร่ 16 ธันวาคม 2569</p>
+  <p class="g-meta">เขียนโดย <a href="/about/#team">ทีม iDevApp</a> · ทีมพัฒนาระบบและดูแลความปลอดภัยไซเบอร์<br>เผยแพร่ 16 ธันวาคม 2569 · ปรับปรุง 25 ธันวาคม 2569</p>
 </div></div>
 <div class="wrap">
 <article class="prose">
@@ -71,12 +71,14 @@
 <li>เปิดไฟล์ที่ได้ตรวจอีกครั้งก่อนส่ง โดยเฉพาะลำดับหน้าและหน้าที่เป็นรูปถ่าย</li>
 </ol>
 
+<figure class="g-fig"><img src="/guides/img/merge-list.webp" alt="หน้ารวมไฟล์ PDF มีไฟล์ตัวอย่าง 3 ไฟล์เรียงตามลำดับ" width="1290" height="1700" loading="lazy"><figcaption>เลือก 3 ไฟล์พร้อมกัน แต่ละไฟล์มีภาพตัวอย่างหน้า และปุ่มลูกศรสำหรับย้ายลำดับ (เอกสารสมมติ)</figcaption></figure>
 <aside class="ad-box"><p class="ad-label">โฆษณา</p><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3825099327874088" data-ad-slot="6279420467" data-ad-format="auto" data-full-width-responsive="true"></ins></aside><h2>ขั้นตอนรวมไฟล์บนมือถือ</h2>
 <p>บน Android และ iPhone ขั้นตอนเหมือนกัน แตกต่างแค่การเลือกไฟล์</p>
 <ul>
 <li><b>Android:</b> แตะกรอบเลือกไฟล์ จะมีตัวเลือก "ไฟล์" หรือ "รูปภาพ" ไฟล์ PDF ที่ได้จาก LINE มักอยู่ในโฟลเดอร์ Download หรือ LINE ในหน่วยความจำเครื่อง กดค้างเพื่อเลือกหลายไฟล์</li>
 <li><b>iPhone / iPad:</b> แตะกรอบเลือกไฟล์ แล้วเลือก "เลือกไฟล์" (Browse) สำหรับ PDF ในแอปไฟล์ หรือ "คลังรูปภาพ" สำหรับรูปถ่าย ไฟล์ที่ได้จะถูกบันทึกไว้ในแอปไฟล์ ในโฟลเดอร์ดาวน์โหลด</li>
 </ul>
+<figure class="g-fig g-fig-s"><img src="/guides/img/merge-mobile.webp" alt="หน้ารวมไฟล์ PDF บนมือถือ" width="800" height="1640" loading="lazy"><figcaption>หน้าจอเดียวกันบนมือถือ กดลูกศรเพื่อย้ายลำดับแทนการลาก</figcaption></figure>
 <p class="tip">มือถือมีหน่วยความจำน้อยกว่าคอมพิวเตอร์ ถ้ารวมไฟล์ใหญ่มากแล้วหน้าเว็บค้าง ให้แบ่งรวมเป็นสองรอบ แล้วนำไฟล์ที่ได้มารวมกันอีกครั้ง</p>
 
 <h2>รวมไฟล์ที่ล็อกหรือมีรหัสผ่าน</h2>
@@ -101,6 +103,7 @@
 </ul>
 <div class="cta"><a class="btn btn-primary" href="/tools/merge-pdf/">เปิดเครื่องมือรวมไฟล์ PDF</a></div>
 
+<aside class="g-author"><img src="/img/idevapp-logo.png" alt="" width="56" height="49"><div><p><b>ทีม iDevApp</b> พัฒนาระบบงานให้องค์กร สถานพยาบาล และธุรกิจในประเทศไทย บทความเขียนจากประสบการณ์พัฒนาระบบ ดูแลเครือข่าย และความปลอดภัยไซเบอร์ในงานจริง โดยผู้เขียนถือใบรับรอง ISC2 Certified in Cybersecurity (CC)</p><p><a href="/about/#team">เกี่ยวกับทีมผู้เขียน</a></p></div></aside>
 <section class="related"><h2>บทความที่เกี่ยวข้อง</h2><ul><li><a href="/guides/print-bridge/">แชร์ Printer USB ในองค์กรโดยไม่ต้องเปิด SMB</a></li><li><a href="/guides/sign-pdf/">วิธีเซ็นเอกสาร PDF โดยไม่ต้องปริ้นและสแกน</a></li><li><a href="/guides/edit-thai-text-pdf/">แก้ข้อความภาษาไทยใน PDF: ทำไมสระลอย และแก้อย่างไรให้ถูก</a></li></ul></section>
 </article>
 </div>

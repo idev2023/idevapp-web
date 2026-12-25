@@ -26,7 +26,7 @@ TPL = '''<!doctype html>
 <link rel="canonical" href="{url}">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
-<meta property="og:image" content="https://idevapp.me/img/og.jpg">
+<meta property="og:image" content="{ogimage}">
 <meta property="og:type" content="{ogtype}">
 <meta property="og:locale" content="{locale}">{hreflang}
 <meta name="theme-color" content="#1d3f8b">
@@ -37,8 +37,7 @@ TPL = '''<!doctype html>
 <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/plugins/assets/docs.css">
 <link rel="stylesheet" href="/guides/assets/guides.css">
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={pub}" crossorigin="anonymous"></script>
-<meta name="google-adsense-account" content="{pub}">
+{adloader}<meta name="google-adsense-account" content="{pub}">
 {jsonld}
 </head>
 <body>
@@ -72,10 +71,20 @@ TPL = '''<!doctype html>
   </div>
 </footer>
 <script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
-<script src="/tools/assets/ads.js" defer></script>
-</body>
+{adfill}</body>
 </html>
 '''
+
+# ads run only on articles; the other pages here (about, contact, legal, guide list) carry the account meta tag alone
+AD_LOADER = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=%s" crossorigin="anonymous"></script>\n' % PUB
+AD_FILL = '<script src="/tools/assets/ads.js" defer></script>\n'
+
+# byline and author box of every article
+AUTHOR = 'ทีม iDevApp'
+AUTHOR_ROLE = 'ทีมพัฒนาระบบและดูแลความปลอดภัยไซเบอร์'
+AUTHOR_BOX = ('<aside class="g-author"><img src="/img/idevapp-logo.png" alt="" width="56" height="49"><div><p><b>ทีม iDevApp</b> พัฒนาระบบงานให้องค์กร สถานพยาบาล และธุรกิจในประเทศไทย '
+              'บทความเขียนจากประสบการณ์พัฒนาระบบ ดูแลเครือข่าย และความปลอดภัยไซเบอร์ในงานจริง โดยผู้เขียนถือใบรับรอง ISC2 Certified in Cybersecurity (CC)</p>'
+              '<p><a href="/about/#team">เกี่ยวกับทีมผู้เขียน</a></p></div></aside>')
 
 AD = ('<aside class="ad-box"><p class="ad-label">โฆษณา</p><ins class="adsbygoogle" style="display:block" data-ad-client="%s" '
       'data-ad-slot="6279420467" data-ad-format="auto" data-full-width-responsive="true"></ins></aside>' % PUB)
@@ -108,24 +117,28 @@ def build(p, guides):
         parts = re.split(r'(?=<h2)', body)
         if len(parts) > 3: body = ''.join(parts[:3]) + AD + ''.join(parts[3:])
         related = [g for g in guides if g['path'] != p['path']][:3]
+        body += '\n' + AUTHOR_BOX
         body += ('\n<section class="related"><h2>บทความที่เกี่ยวข้อง</h2><ul>%s</ul></section>'
                  % ''.join('<li><a href="%s">%s</a></li>' % (g['path'], html.escape(g['h1'])) for g in related))
     if p['path'] == '/guides/':
         body = body.replace('{{GUIDE_LIST}}', ''.join(
             '<li class="g-card"><a href="%s"><b>%s</b><span>%s</span><small>อัปเดต %s</small></a></li>'
-            % (g['path'], html.escape(g['h1']), html.escape(g['description']), thai_date(g['date'])) for g in guides))
+            % (g['path'], html.escape(g['h1']), html.escape(g['description']), thai_date(g.get('updated', g['date']))) for g in guides))
     crumb = '<a href="/">หน้าแรก</a>'
     if kind == 'article': crumb += ' / <a href="/guides/">บทความและคู่มือ</a>'
     meta = ''
     jsonld = ''
+    pic = re.search(r'<img src="(/[^"]+)"', p['body'])
+    og_image = SITE + (pic.group(1) if kind == 'article' and pic else '/img/og.jpg')
     if kind == 'article':
-        meta = '<p class="g-meta">โดย ทีมงาน iDevApp · เผยแพร่ %s%s</p>' % (
+        meta = '<p class="g-meta">เขียนโดย <a href="/about/#team">%s</a> · %s<br>เผยแพร่ %s%s</p>' % (
+            AUTHOR, AUTHOR_ROLE,
             thai_date(p['date']), (' · ปรับปรุง ' + thai_date(p['updated'])) if p.get('updated') else '')
         jsonld = ('<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":%s,"description":%s,'
                   '"datePublished":"%s","dateModified":"%s","inLanguage":"th","mainEntityOfPage":"%s",'
-                  '"author":{"@type":"Organization","name":"iDevApp","url":"https://idevapp.me/"},'
+                  '"author":{"@type":"Organization","name":"ทีม iDevApp","url":"https://idevapp.me/about/#team"},"image":"%s",'
                   '"publisher":{"@type":"Organization","name":"iDevApp","logo":{"@type":"ImageObject","url":"https://idevapp.me/img/idevapp-logo.png"}}}</script>'
-                  % (json_str(p['h1']), json_str(p['description']), p['date'], p.get('updated', p['date']), url))
+                  % (json_str(p['h1']), json_str(p['description']), p['date'], p.get('updated', p['date']), url, og_image))
     lang = p.get('lang', 'th')
     pair = EN_OF.get(p['path']) or p.get('th_path')
     hreflang = switch = ''
@@ -140,6 +153,7 @@ def build(p, guides):
     out = TPL.format(
         title=html.escape(p['title']), desc=html.escape(p['description']), url=url, pub=PUB,
         ogtype='article' if kind == 'article' else 'website', jsonld=jsonld,
+        ogimage=og_image, adloader=AD_LOADER if kind == 'article' else '', adfill=AD_FILL if kind == 'article' else '',
         lang=lang, locale='en_US' if lang == 'en' else 'th_TH', hreflang=hreflang, switch=switch,
         crumb=crumb, eyebrow=p['eyebrow'], h1=html.escape(p['h1']), lead=p['lead'], meta=meta,
         body=body.strip(), foot_links=FOOT_LINKS)
@@ -161,9 +175,25 @@ for p in pages:
 guides = sorted([p for p in pages if p.get('kind') == 'article'], key=lambda g: g.get('order', 99))
 for p in pages: print('built', os.path.relpath(build(p, guides), ROOT))
 
+# latest articles on the Thai home page (between the guides:start / guides:end marks)
+FEATURED = ['/guides/print-bridge/', '/guides/pdf-privacy/', '/guides/qr-code-print/', '/guides/edit-thai-text-pdf/', '/guides/asset-inventory-qr/', '/guides/sign-pdf/']
+cards = []
+for path in FEATURED:
+    g = next(x for x in guides if x['path'] == path)
+    m = re.search(r'<img src="(/[^"]+)"', g['body'])
+    cards.append('<li><a href="%s"><img src="%s" alt="" loading="lazy"><b>%s</b><span>%s</span><small>อัปเดต %s</small></a></li>'
+                 % (path, m.group(1), html.escape(g['h1']), html.escape(g['lead']), thai_date(g.get('updated', g['date']))))
+home = os.path.join(ROOT, 'index.html')
+s = open(home, encoding='utf8').read()
+s = re.sub(r'(<!-- guides:start -->).*?(<!-- guides:end -->)', lambda m: m.group(1) + '\n' + '\n'.join(cards) + '\n' + m.group(2), s, flags=re.S)
+open(home, 'w', encoding='utf8').write(s)
+
+# lastmod only where the page has a real content date
+LASTMOD = {g['path']: g.get('updated', g['date']) for g in guides}
+LASTMOD['/guides/'] = max(LASTMOD.values())
+
 # sitemap: every public HTML page (Thai + English), not the admin/app screens
 SKIP = ('tiwphakko/admin/', 'tiwphakko/app/', '.')
-today = datetime.date.today().isoformat()
 urls = []
 for rel in sorted(glob.glob('**/index.html', root_dir=ROOT, recursive=True)):
     if rel.startswith(SKIP) or '/files/' in rel or rel.startswith('workers/'): continue
@@ -173,7 +203,7 @@ for rel in sorted(glob.glob('**/index.html', root_dir=ROOT, recursive=True)):
     urls.append(path)
 xml = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
 for u in urls:
-    xml.append('  <url><loc>%s%s</loc></url>' % (SITE, u))
+    xml.append('  <url><loc>%s%s</loc>%s</url>' % (SITE, u, '<lastmod>%s</lastmod>' % LASTMOD[u] if u in LASTMOD else ''))
 xml.append('</urlset>')
 open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf8').write('\n'.join(xml) + '\n')
 print('sitemap.xml: %d urls' % len(urls))

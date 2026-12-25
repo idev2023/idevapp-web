@@ -117,7 +117,7 @@ for rel in pages:
     s = open(src, encoding='utf8').read()
     th_url = page_url(rel); en_url = '/en' + th_url
     open(src, 'w', encoding='utf8').write(add_switch(s, th_url, en_url, 'th'))
-    e = translate(re.sub(r'<section class="faq tool-guides".*?</section>\s*', '', s, flags=re.S), rel, rel)  # Thai-only guide links
+    e = translate(re.sub(r'<section class="faq tool-guides".*?</section>\s*|<!-- GUIDES .*?<!-- /GUIDES -->\s*', '', s, flags=re.S), rel, rel)  # Thai-only guide links
     e = re.sub(r'<html lang="th"', '<html lang="en"', e, count=1)
     e = e.replace('<link rel="canonical" href="%s%s">' % (SITE, th_url), '<link rel="canonical" href="%s%s">' % (SITE, en_url))
     e = re.sub(r'<meta property="og:locale" content="[^"]*">', '<meta property="og:locale" content="en_US">', e)

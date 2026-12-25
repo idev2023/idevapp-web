@@ -7,7 +7,7 @@
   document.body.appendChild(box);
   let pushed = false;
   window.Ads.banner = show => {
-    show = !!show && !(window.Member && Member.isActive());
+    show = !!show && !!document.querySelector('script[src*="pagead2.googlesyndication.com"]') && !(window.Member && Member.isActive());
     box.style.display = show ? 'block' : 'none';
     document.body.style.setProperty('--ad-space', show ? 'calc(62px + env(safe-area-inset-bottom))' : '0px');
     if (show && !pushed) { pushed = true; try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {} }

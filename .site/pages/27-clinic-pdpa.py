@@ -1,5 +1,5 @@
 PAGE = dict(
-kind='article', order=8, date='2026-12-16',
+kind='article', order=8, date='2026-12-16', updated='2026-12-25',
 path='/guides/clinic-website-pdpa/',
 title='เว็บไซต์คลินิกกับ PDPA: คุกกี้ แบบฟอร์มนัดหมาย และข้อมูลผู้ป่วย | iDevApp',
 description='สิ่งที่เว็บไซต์คลินิก ร้านแว่น และร้านยาควรทำตาม PDPA: ประกาศความเป็นส่วนตัว แบนเนอร์คุกกี้และการบันทึกความยินยอม แบบฟอร์มนัดหมาย และการเก็บรูปบัตรประชาชน',
@@ -30,6 +30,8 @@ body='''
 </ul>
 <p>ปลั๊กอิน <a href="/plugins/idev-cookie-consent/">iDev Cookie Consent</a> ของเราทำสิ่งเหล่านี้สำหรับเว็บ WordPress รวมถึงการบันทึกความยินยอม</p>
 
+<figure class="g-fig"><img src="/guides/img/cookie-banner.webp" alt="แบนเนอร์คุกกี้ที่มีปุ่มไม่ยอมรับและยอมรับทั้งหมดที่เห็นชัดพอกัน" width="1500" height="161" loading="lazy"><figcaption>ปุ่ม "ไม่ยอมรับ" และ "ยอมรับทั้งหมด" ใช้สีและรูปแบบเดียวกัน เห็นชัดพอกัน</figcaption></figure>
+<figure class="g-fig"><img src="/guides/img/consent-log.webp" alt="หน้าบันทึกความยินยอมในหลังบ้าน WordPress" width="1300" height="780" loading="lazy"><figcaption>บันทึกความยินยอมเก็บเวลา รหัสความยินยอม ตัวเลือก และเวอร์ชันนโยบาย โดยไม่ต้องเก็บชื่อผู้ใช้ (ข้อมูลสาธิต)</figcaption></figure>
 <h2>3. แบบฟอร์มนัดหมายและลงทะเบียน</h2>
 <ul>
 <li><b>ถามเท่าที่จำเป็น:</b> การนัดหมายต้องการแค่ชื่อ เบอร์โทร และช่วงเวลา อย่าเพิ่มช่องเลขบัตรประชาชนหรือที่อยู่ถ้ายังไม่ต้องใช้</li>
