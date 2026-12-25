@@ -36,7 +36,7 @@ TPL = '''<!doctype html>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/plugins/assets/docs.css">
-<link rel="stylesheet" href="/guides/assets/guides.css">
+<link rel="stylesheet" href="/guides/assets/guides.css?v=2">
 {adloader}<meta name="google-adsense-account" content="{pub}">
 {jsonld}
 </head>
@@ -108,6 +108,12 @@ def thai_date(iso):
     d = datetime.date.fromisoformat(iso)
     return '%d %s %d' % (d.day, TH_MONTHS[d.month - 1], d.year + 543)
 
+def card_img(g):
+    """Card picture of an article: guides/img/card/<slug>.webp, 720x405. Every new article needs one."""
+    src = '/guides/img/card/%s.webp' % g['path'].strip('/').split('/')[-1]
+    if not os.path.exists(ROOT + src): raise SystemExit('missing card image: ' + src)
+    return src
+
 def build(p, guides):
     url = SITE + p['path']
     kind = p.get('kind', 'page')
@@ -122,8 +128,8 @@ def build(p, guides):
                  % ''.join('<li><a href="%s">%s</a></li>' % (g['path'], html.escape(g['h1'])) for g in related))
     if p['path'] == '/guides/':
         body = body.replace('{{GUIDE_LIST}}', ''.join(
-            '<li class="g-card"><a href="%s"><b>%s</b><span>%s</span><small>อัปเดต %s</small></a></li>'
-            % (g['path'], html.escape(g['h1']), html.escape(g['description']), thai_date(g.get('updated', g['date']))) for g in guides))
+            '<li class="g-card"><a href="%s"><img src="%s" alt="" width="720" height="405"%s><b>%s</b><span>%s</span><small>อัปเดต %s</small></a></li>'
+            % (g['path'], card_img(g), ' loading="lazy"' if i > 2 else '', html.escape(g['h1']), html.escape(g['description']), thai_date(g.get('updated', g['date']))) for i, g in enumerate(guides)))
     crumb = '<a href="/">หน้าแรก</a>'
     if kind == 'article': crumb += ' / <a href="/guides/">บทความและคู่มือ</a>'
     meta = ''
@@ -180,9 +186,8 @@ FEATURED = ['/guides/print-bridge/', '/guides/pdf-privacy/', '/guides/qr-code-pr
 cards = []
 for path in FEATURED:
     g = next(x for x in guides if x['path'] == path)
-    m = re.search(r'<img src="(/[^"]+)"', g['body'])
-    cards.append('<li><a href="%s"><img src="%s" alt="" loading="lazy"><b>%s</b><span>%s</span><small>อัปเดต %s</small></a></li>'
-                 % (path, m.group(1), html.escape(g['h1']), html.escape(g['lead']), thai_date(g.get('updated', g['date']))))
+    cards.append('<li><a href="%s"><img src="%s" alt="" width="720" height="405" loading="lazy"><b>%s</b><span>%s</span><small>อัปเดต %s</small></a></li>'
+                 % (path, card_img(g), html.escape(g['h1']), html.escape(g['lead']), thai_date(g.get('updated', g['date']))))
 home = os.path.join(ROOT, 'index.html')
 s = open(home, encoding='utf8').read()
 s = re.sub(r'(<!-- guides:start -->).*?(<!-- guides:end -->)', lambda m: m.group(1) + '\n' + '\n'.join(cards) + '\n' + m.group(2), s, flags=re.S)
